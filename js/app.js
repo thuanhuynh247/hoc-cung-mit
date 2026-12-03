@@ -17,10 +17,45 @@
 
   /* ---------- Lưu trữ ---------- */
   const KEY = 'hoc-cung-mit.v1';
-  const blank = () => ({ profiles: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true } });
+  const blank = () => ({ profiles: [], deleted: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true } });
   let DB = blank();
   try { const raw = localStorage.getItem(KEY); if (raw) DB = Object.assign(blank(), JSON.parse(raw)); } catch (e) { /* trình duyệt chặn lưu trữ */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
+  const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
+  const save = () => { saveLocal(); scheduleSync(); };
+
+  /* ---------- Đồng bộ tài khoản ba mẹ ---------- */
+  const Cloud = window.HCMCloud || { enabled: false, user: null };
+  let syncTimer = null, syncState = '';
+  const payload = () => ({ v: 1, profiles: DB.profiles, deleted: DB.deleted || [] });
+  const stamp = (p) => (p.updatedAt || p.created || 0);
+  const merge = (remote) => {
+    if (!remote) return;
+    const del = new Set([...(DB.deleted || []), ...(remote.deleted || [])]);
+    const map = new Map();
+    [...(remote.profiles || []), ...DB.profiles].forEach((p) => { if (!p || del.has(p.id)) return; const cur = map.get(p.id); if (!cur || stamp(p) > stamp(cur)) map.set(p.id, p); });
+    DB.profiles = [...map.values()].sort((a, b) => (a.created || 0) - (b.created || 0));
+    DB.deleted = [...del].slice(-200);
+    if (DB.current && !DB.profiles.some((p) => p.id === DB.current)) DB.current = null;
+  };
+  const refreshAcct = () => { const el = document.getElementById('sync-state'); if (el) el.textContent = syncState; };
+  const scheduleSync = () => {
+    if (!Cloud.enabled || !Cloud.user) return;
+    clearTimeout(syncTimer); syncState = 'Đang lưu…'; refreshAcct();
+    syncTimer = setTimeout(async () => {
+      try { await Cloud.push(payload()); syncState = 'Đã lưu vào tài khoản.'; } catch (e) { syncState = 'Chưa lưu được lên tài khoản (mất mạng?). Tiến độ vẫn giữ trên máy này.'; }
+      refreshAcct();
+    }, 1200);
+  };
+  const syncNow = async () => {
+    if (!Cloud.user) return;
+    try {
+      syncState = 'Đang tải tiến độ từ tài khoản…'; refreshAcct();
+      merge(await Cloud.pull()); saveLocal();
+      await Cloud.push(payload());
+      syncState = 'Đã đồng bộ với tài khoản.';
+    } catch (e) { console.warn(e); syncState = 'Chưa đồng bộ được. Kiểm tra mạng rồi tải lại trang.'; }
+    if (['profiles', 'home', 'parent'].includes(S.view)) render(); else refreshAcct();
+  };
   const me = () => DB.profiles.find((p) => p.id === DB.current);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const streak = (p) => { let n = 0; const d = new Date(); for (;;) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (p.days && p.days[k]) { n++; d.setDate(d.getDate() - 1); } else break; } return n; };
@@ -92,6 +127,16 @@
       <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${p.avatar}</span>${esc(p.name)}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
   };
 
+  const acctBox = (where) => {
+    if (!Cloud.enabled) return where === 'parent' ? `<section class="card"><h2>Tài khoản ba mẹ</h2><p class="note">Đăng nhập Gmail chỉ hoạt động trên trang chính thức của Học cùng Mít. Ở đây tiến độ được lưu trên máy này.</p></section>` : '';
+    const u = Cloud.user;
+    if (!u) return `<section class="acct ${where === 'parent' ? 'card' : ''}">${where === 'parent' ? '<h2>Tài khoản ba mẹ</h2>' : ''}<button class="gbtn" data-act="signin">${G_ICON}Ba mẹ đăng nhập Gmail để lưu tiến độ</button><p class="note">Không bắt buộc. Đăng nhập để các bé học tiếp trên điện thoại, máy tính khác mà không mất múi mít.</p></section>`;
+    const av = Cloud.avatar(u);
+    return `<section class="acct ${where === 'parent' ? 'card' : ''}">${where === 'parent' ? '<h2>Tài khoản ba mẹ</h2>' : ''}<div class="acct-row">${av ? `<img src="${esc(av)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>${esc(Cloud.name(u))}</b><br><small id="sync-state">${esc(syncState || 'Tiến độ các bé được lưu vào tài khoản này.')}</small></div><button class="ghost small" data-act="signout">Đăng xuất</button></div>
+      ${where === 'parent' ? (S.confirmCloud ? `<div class="row"><span class="err">Xoá toàn bộ dữ liệu của các bé trên máy chủ? Dữ liệu trên máy này vẫn giữ.</span><button class="btn danger" data-act="cloud-del-yes">Xoá trên máy chủ</button><button class="ghost" data-act="cloud-del-no">Không xoá</button></div>` : `<div class="row"><button class="ghost small" data-act="cloud-del-ask">Xoá dữ liệu trên máy chủ</button></div>`) : ''}</section>`;
+  };
+  const G_ICON = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
   /* ---------- Các màn hình ---------- */
   const V = {};
 
@@ -107,6 +152,7 @@
       <div class="row"><button class="btn" type="submit">Vào học</button><button class="ghost" type="button" data-act="cancel-add">Thôi</button></div>
       <p class="note">Tên chỉ lưu trên máy này, không gửi đi đâu.</p></form>` : ''}
     <p class="note center">Lần đầu dùng? Bấm “Thêm bạn mới”, gõ tên của bé và chọn một con vật.</p>
+    ${acctBox('profiles')}
   </main>`;
 
   V.home = () => {
@@ -246,15 +292,16 @@
         <div class="row">${S.confirmDel === p.id ? `<span class="err">Xoá hồ sơ ${esc(p.name)} và toàn bộ tiến độ?</span><button class="btn danger" data-act="del-yes" data-id="${p.id}">Xoá hẳn</button><button class="ghost" data-act="del-no">Không xoá</button>` : `<button class="ghost small" data-act="del-ask" data-id="${p.id}">Xoá hồ sơ này</button>`}</div></section>`;
     }).join('');
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Quay lại</button><h1 class="page-title">Góc phụ huynh</h1>
+      ${acctBox('parent')}
       ${rows || '<p>Chưa có hồ sơ nào.</p>'}
       <section class="card"><h2>Cài đặt</h2>
         <div class="row"><label for="eye">Nhắc bé nghỉ mắt sau</label><select id="eye" data-act="set-eye">${[[10, '10 phút'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [0, 'Không nhắc']].map(([v, l]) => `<option value="${v}" ${st.eyeMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label><input type="checkbox" data-act="set-read" ${st.autoRead ? 'checked' : ''}> Tự đọc to câu hỏi (cho bé chưa đọc thạo)</label></div>
         <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời</label></div></section>
-      <section class="card"><h2>Chuyển tiến độ sang máy khác</h2><p class="note">Tiến độ chỉ lưu trên trình duyệt này. Muốn chuyển sang máy khác: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
+      <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
-      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán 2 và Tiếng Việt 2 tập một (bộ Kết nối tri thức với cuộc sống). Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo, không thu thập thông tin của trẻ.</p></section>
+      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán 2 và Tiếng Việt 2 tập một (bộ Kết nối tri thức với cuộc sống). Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
 
@@ -314,7 +361,7 @@
     const Q = S.quiz, p = me();
     const score = Q.results.filter((x) => x === true).length, total = Q.items.length;
     const earned = score + (score === total ? 5 : 0);
-    p.mit = (p.mit || 0) + earned;
+    p.mit = (p.mit || 0) + earned; p.updatedAt = Date.now();
     p.stats = p.stats || {};
     Q.items.forEach((q, i) => { const s = p.stats[q.topic] || { n: 0, c: 0, best: 0, runs: 0 }; s.n++; if (Q.results[i]) s.c++; p.stats[q.topic] = s; });
     if (Q.mode === 'practice' && Q.topicIds.length === 1) { const s = p.stats[Q.topicIds[0]]; s.runs++; s.best = Math.max(s.best, starsFor(score, total)); }
@@ -365,9 +412,14 @@
       }
       case 'ws-back': S.ws.sheet = null; return render();
       case 'print': try { window.print(); } catch (err) { } return;
+      case 'signin': Cloud.signIn(); return;
+      case 'signout': Cloud.signOut().then(() => { syncState = ''; render(); }); return;
+      case 'cloud-del-ask': S.confirmCloud = true; return render();
+      case 'cloud-del-no': S.confirmCloud = false; return render();
+      case 'cloud-del-yes': S.confirmCloud = false; Cloud.deleteAll().then(() => { syncState = 'Đã xoá dữ liệu trên máy chủ.'; render(); }, () => { syncState = 'Chưa xoá được, thử lại sau.'; render(); }); return;
       case 'del-ask': S.confirmDel = b.dataset.id; return render();
       case 'del-no': S.confirmDel = null; return render();
-      case 'del-yes': DB.profiles = DB.profiles.filter((p) => p.id !== b.dataset.id); if (DB.current === b.dataset.id) DB.current = null; S.confirmDel = null; save(); return render();
+      case 'del-yes': DB.deleted = (DB.deleted || []).concat(b.dataset.id); DB.profiles = DB.profiles.filter((p) => p.id !== b.dataset.id); if (DB.current === b.dataset.id) DB.current = null; S.confirmDel = null; save(); return render();
       case 'export': {
         const text = btoa(unescape(encodeURIComponent(JSON.stringify({ profiles: DB.profiles }))));
         S.exportText = text; S.msg = 'Đã tạo mã.';
@@ -378,7 +430,7 @@
         try {
           const raw = document.getElementById('xfer').value.trim();
           const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
-          (data.profiles || []).forEach((np) => { const i = DB.profiles.findIndex((p) => p.id === np.id); if (i >= 0) DB.profiles[i] = np; else DB.profiles.push(np); });
+          merge({ profiles: data.profiles || [], deleted: [] });
           save(); S.msg = `Đã nhập ${data.profiles.length} hồ sơ.`;
         } catch (err) { S.msg = 'Mã không hợp lệ, hãy sao chép lại toàn bộ mã.'; }
         return render();
@@ -400,7 +452,7 @@
     if (e.target.id === 'add-form') {
       const name = document.getElementById('pname').value.trim(); if (!name) return;
       const av = (e.target.querySelector('input[name=av]:checked') || {}).value || AVATARS[0];
-      const p = { id: 'p' + Date.now().toString(36), name, avatar: av, mit: 0, stats: {}, history: [], days: {}, created: Date.now() };
+      const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
       DB.profiles.push(p); DB.current = p.id; save(); S.adding = false; return go('home');
     }
     if (e.target.id === 'gate-form') {
@@ -425,5 +477,9 @@
   });
 
   render();
+  if (Cloud.enabled) {
+    Cloud.ready.then((u) => { if (u) syncNow(); else render(); });
+    Cloud.onChange((u) => { if (u) syncNow(); else render(); });
+  }
   window.__HCM = { makeSet, ALL_TOPICS };
 })();

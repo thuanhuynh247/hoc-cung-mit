@@ -9,7 +9,8 @@ Webapp miễn phí giúp học sinh lớp 2 luyện tập và ôn thi **Toán** 
 - **Đề ôn giữa kì và cuối kì 1** cho từng môn, chấm thang 10, xem lại câu sai.
 - **Phiếu bài tập in được** (có đáp án ở trang cuối) cho ba mẹ.
 - **Góc phụ huynh**: tỉ lệ đúng theo từng bài, gợi ý bài cần ôn, nhắc nghỉ mắt, đọc to câu hỏi, chuyển tiến độ sang máy khác.
-- Không quảng cáo, không đăng nhập, không gửi dữ liệu của trẻ đi đâu (lưu trong trình duyệt).
+- **Đăng nhập Gmail của ba mẹ (không bắt buộc)**: tiến độ các bé đồng bộ giữa nhiều máy. Chưa đăng nhập thì mọi dữ liệu chỉ nằm trong trình duyệt.
+- Không quảng cáo. Ba mẹ xoá được dữ liệu trên máy chủ bất cứ lúc nào.
 
 Bài đọc hiểu là văn bản tự soạn theo chủ điểm của sách, không chép nguyên văn SGK.
 
@@ -18,5 +19,12 @@ Bài đọc hiểu là văn bản tự soạn theo chủ điểm của sách, kh
 - `js/toan.js`: ngân hàng sinh đề Toán
 - `js/tiengviet.js`: ngân hàng sinh đề Tiếng Việt
 - `js/app.js`: màn hình, tiến độ, chấm điểm
+- `js/cloud.js`, `js/config.js`: đăng nhập Google qua Supabase, đồng bộ tiến độ
+- `supabase/hoc-cung-mit.sql`: tạo bảng `hcm_tien_do` và quyền Row Level Security (chạy một lần trong Supabase SQL Editor)
 
 Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gốc, không có lệnh build).
+
+## Bật đăng nhập trên tên miền mới
+1. Supabase > SQL Editor: chạy `supabase/hoc-cung-mit.sql`.
+2. Supabase > Authentication > URL Configuration > Redirect URLs: thêm `https://<tên-miền>/**`.
+3. Google đã bật sẵn làm nhà cung cấp đăng nhập (dùng chung với Mít Hướng Nghiệp).
