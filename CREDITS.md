@@ -6,3 +6,7 @@
 - **Giọng đọc dự phòng** cho câu Toán có số ngẫu nhiên: giọng tiếng Việt có sẵn trên máy người dùng (Web Speech API). Trang không gửi câu hỏi đi đâu.
 - **Phông chữ**: Andika (SIL, OFL), Lexend và Nunito (OFL), tải từ Google Fonts.
 - **Nhân vật Mít** (quả mít) và các hình Toán (tia số, đồng hồ, lịch, cân, hình học): tự vẽ bằng SVG cho dự án này.
+
+## three.js (sân trường 3D)
+- Thư viện three.js r160, giấy phép MIT (© 2010-2023 three.js authors). Tệp js/vendor/three.min.js, giấy phép ở js/vendor/three-LICENSE.txt.
+- Mô hình sân trường, nhà, cây, cờ trong js/san-truong.js do dự án tự dựng bằng khối hình học, không dùng mô hình của nơi khác.

@@ -386,3 +386,30 @@ html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
 .rank-list .pts { display: flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 1.1rem; }
 .medal { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); font-family: var(--display); font-weight: 700; color: var(--muted); }
 .medal.m1 { background: #ffd34d; color: #6b4a00; } .medal.m2 { background: #d5dbe3; color: #3b4450; } .medal.m3 { background: #e9b48a; color: #5c3210; }
+
+/* ---------- Sân trường 3D ---------- */
+.yard.has3d { max-width: 980px; }
+.yard.has3d .yard-svg, .yard.has3d .yard-tip { display: none; }
+.st-wrap { position: relative; width: 100%; height: clamp(380px, 62vw, 600px); border-radius: 22px; overflow: hidden; border: 1.5px solid var(--line); background: #bfe3fb; touch-action: manipulation; }
+@media (max-width: 520px) { .st-wrap { height: clamp(440px, 128vw, 580px); } }
+.st-canvas { display: block; width: 100%; height: 100%; outline: none; }
+.st-canvas:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.st-ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.st-ui > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.st-label { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 11px 6px; border-radius: 12px; border: 2px solid #fff; background: rgba(255, 253, 247, .94); box-shadow: 0 3px 10px rgba(0, 0, 0, .18); font-family: var(--display); color: #333; cursor: pointer; white-space: nowrap; line-height: 1.15; min-height: 0; }
+.st-label b { font-size: .92rem; } .st-label small { font-family: var(--body, inherit); font-size: .72rem; color: #5b6b52; font-weight: 600; }
+.st-label:hover, .st-label:focus-visible { outline: 3px solid var(--warm); outline-offset: 1px; }
+.st-label::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: inherit; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateX(-50%) rotate(45deg); }
+.st-toan b { color: #2e6fb8; } .st-tv b { color: #b0532c; } .st-exam b { color: #6b4fa3; } .st-lib b { color: #2e7a4b; } .st-gift b { color: #c2410c; } .st-rank b { color: #a16207; }
+.st-star { position: absolute; top: -10px; right: -8px; font-style: normal; color: #ffb400; font-size: 1.1rem; text-shadow: 0 1px 0 #fff; }
+.st-tag { padding: 2px 9px; border-radius: 999px; background: rgba(29, 42, 27, .78); color: #fff; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.st-tag.me { background: var(--accent); }
+.st-tag.friend { background: rgba(161, 98, 7, .85); font-size: .7rem; }
+.st-bubble { max-width: 160px; padding: 5px 9px; border-radius: 12px; background: #fff; color: #333; font-size: .8rem; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); white-space: normal; text-align: center; }
+.st-bar { pointer-events: auto; left: auto !important; top: auto !important; right: 10px; bottom: 10px; transform: none !important; display: flex; flex-direction: column; gap: 6px; }
+.st-bar button { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid rgba(0, 0, 0, .12); background: rgba(255, 255, 255, .9); font-weight: 800; font-size: 1.1rem; color: #333; }
+.st-bar .st-simple { font-size: .75rem; }
+@media (max-width: 520px) { .st-bubble { max-width: 118px; font-size: .68rem; padding: 4px 7px; } .st-lib small, .st-gift small, .st-rank small { display: none; } .st-label { padding: 3px 8px 4px; } .st-label b { font-size: .8rem; } .st-label small { font-size: .66rem; } .st-bubble { max-width: 130px; font-size: .72rem; } }
+
+.st-label.edge b::after { content: ' →'; } .st-label.edge-l b::after { content: ''; } .st-label.edge-l b::before { content: '← '; }
+.st-label.edge::after { display: none; }

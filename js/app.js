@@ -288,6 +288,7 @@
     const sub = (k) => { const t = SUBJECTS[k].topics; return `${t.filter((x) => topicStat(p, x.id).best >= 2).length}/${t.length} bài vững`; };
     const bestExam = Math.max(-1, ...(p.history || []).filter((h) => h.exam && EXAMS.some((e) => e.id === h.exam)).map((h) => h.mark));
     const meta = { toan: sub('toan'), tv: sub('tv'), exam: bestExam >= 0 ? `cao nhất ${bestExam} điểm` : `${EXAMS.length} đề ôn`, lib: 'in ra giấy', gift: `${(p.stickers || []).length} nhãn` };
+    yardMeta = meta;
     const big = (k) => {
       const b = YARD[k], x = b.x, cx = x + 60;
       return `<g class="yb" data-act="yard-go" data-to="${k}" role="button" tabindex="0" aria-label="${b.label.toLowerCase()}, ${meta[k]}">
@@ -311,7 +312,7 @@
     };
     const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" aria-hidden="true"><rect x="-3" y="0" width="6" height="16" fill="#8a5a33"/><circle cx="0" cy="-6" r="14" fill="#4f9e4f"/><circle cx="-8" cy="0" r="9" fill="#5cb85c"/><circle cx="8" cy="-1" r="9" fill="#5cb85c"/></g>`;
     const av = AV_IMG[p.avatar];
-    return `<section class="yard" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
+    return `<section class="yard" id="yard-host" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
       <svg viewBox="0 0 400 304" class="yard-svg">
         <defs><linearGradient id="ysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3fb"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient></defs>
         <rect width="400" height="110" fill="url(#ysky)"/>
@@ -330,7 +331,7 @@
         <g aria-hidden="true"><path d="M246 228 l-4 -12 h-40 a5 5 0 0 1 -5 -5 v-11 a5 5 0 0 1 5 -5 h56 a5 5 0 0 1 5 5 v11 a5 5 0 0 1 -5 5 h-6 Z" fill="#fff" stroke="#c9b98a"/><text x="230" y="208.5" text-anchor="middle" class="ym" fill="#333">Vào lớp nào?</text></g>
         <g id="yard-me" class="yme" style="transform: translate(${yardHome[0]}px, ${yardHome[1]}px)" aria-hidden="true"><ellipse cx="0" cy="0" rx="16" ry="4" fill="#00000026"/>${av ? `<image href="img/e/${av}.svg" x="-20" y="-40" width="40" height="40"/>` : `<text y="-8" text-anchor="middle" font-size="32">${esc(p.avatar || '')}</text>`}</g>
       </svg>
-      <p class="note center yard-tip">Bấm vào một ngôi nhà để vào học.</p></section>`;
+      <p class="note center yard-tip">Bấm vào một ngôi nhà để vào học.${can3d() ? ' <button class="link" data-act="yard-3d">Xem sân trường 3D</button>' : ''}</p></section>`;
   };
   /* Bảng vàng: xếp hạng múi mít theo khối, tuần này (tính từ thứ Hai) hoặc từ trước đến nay */
   const openRank = () => { go('rank', { rank: { tab: 'tuan', scope: 'khoi', rows: null } }); loadRank(); };
@@ -363,6 +364,46 @@
       <div class="seg">${seg('rank-scope', 'khoi', 'Cả khối', R.scope === 'khoi')}${schoolKey(p) ? seg('rank-scope', 'truong', 'Trường của em', R.scope === 'truong') : ''}</div>
       ${hint}${body}
       <p class="note">Bảng vàng chỉ để vui và khích lệ. Học đều mỗi ngày quan trọng hơn đứng thứ mấy.</p></main>`;
+  };
+  /* Sân trường 3D (js/san-truong.js + three.js tải khi cần). Máy không hỗ trợ, tắt hiệu ứng hoặc ba mẹ chọn bản 2D thì giữ sân 2D ở trên. */
+  let yardMeta = {}, threeP = null, friendsCache = {};
+  const can3d = () => !!window.SanTruong && window.SanTruong.supported() && fxOn();
+  const use3d = () => can3d() && DB.settings.yard3d !== false;
+  const loadThree = () => threeP || (threeP = new Promise((res, rej) => { if (window.THREE) return res(); const sc = document.createElement('script'); sc.src = 'js/vendor/three.min.js'; sc.onload = () => res(); sc.onerror = () => { threeP = null; rej(new Error('three')); }; document.head.appendChild(sc); }));
+  const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+  const mitSrc = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascot('happy', 128).replace(/var\((--[a-z-]+)\)/g, (_, v) => cssVar(v)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  const avSrc = (a) => (AV_IMG[a] ? `img/e/${AV_IMG[a]}.svg` : 'img/e/smile.svg');
+  const loadFriends = (khoi) => {
+    if (friendsCache[khoi] || !Cloud.enabled || !Cloud.rankTop) return;
+    friendsCache[khoi] = [];
+    Cloud.rankTop({ khoi, tuan: ymd(mondayOf()), limit: 3 }).then((rows) => { friendsCache[khoi] = rows; if (S.view === 'home' && rows.length) mount3d(); }, () => { });
+  };
+  const mount3d = () => {
+    const host = document.getElementById('yard-host'), p = me(); if (!host || !p || !use3d()) return;
+    loadThree().then(() => {
+      if (S.view !== 'home' || !host.isConnected) return;
+      const m = yardMeta, todayN = (p.days && p.days[today()]) || 0;
+      const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5 && x.s.c / x.s.n < 0.7).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n)[0];
+      const done = (k) => SUBJECTS[k].topics.every((t) => topicStat(p, t.id).best >= 2);
+      const lines = [`Chào ${p.name}! Bấm vào một ngôi nhà để vào học nhé.`, todayN >= 3 ? 'Hôm nay em học chăm quá!' : `Hôm nay mình học đủ 3 lượt nha (${todayN}/3).`, weak ? `Ôn lại bài “${weak.t.name}” nhé!` : 'Thử đề ôn ở Phòng thi xem sao!', 'Bảng vàng ở cạnh cột cờ đó!'];
+      const friends = (friendsCache[G.id] || []).map((f) => ({ ten: f.ten, avatarSrc: avSrc(f.con_vat) }));
+      const ok = window.SanTruong.mount(host, {
+        name: p.name, avatarSrc: avSrc(p.avatar), mitSrc: mitSrc(), trophySrc: 'img/e/trophy.svg', mitLines: lines, friends,
+        buildings: {
+          toan: { label: 'Lớp Toán', sub: m.toan, icon: 'img/e/ruler.svg', star: done('toan') },
+          tv: { label: 'Lớp Tiếng Việt', sub: m.tv, icon: 'img/e/book.svg', star: done('tv') },
+          exam: { label: 'Phòng thi', sub: m.exam, icon: 'img/e/trophy.svg' },
+          lib: { label: 'Phiếu bài tập', sub: m.lib, icon: 'img/e/notebook.svg' },
+          gift: { label: 'Tủ nhãn dán', sub: m.gift, icon: 'img/e/gift.svg' },
+          rank: { label: 'Bảng vàng', sub: G.name }
+        },
+        onEnter: (k) => yardAction(k),
+        onSound: (n) => sfx(n),
+        onSimple: () => { DB.settings.yard3d = false; save(); window.SanTruong.pause(); render(); }
+      });
+      if (!ok) host.classList.remove('has3d');
+    }, () => { });
+    loadFriends(G.id);
   };
   let yardBusy = false;
   const yardAction = (to) => {
@@ -554,6 +595,7 @@
     useGrade();
     app.innerHTML = V[S.view]();
     app.setAttribute('data-view', S.view);
+    if (S.view === 'home') mount3d(); else if (window.SanTruong) window.SanTruong.pause();
     if (S.view === 'quiz') {
       const Q = S.quiz;
       if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
@@ -665,6 +707,7 @@
       case 'parent': return go('parent');
       case 'grade-open': if (S.view !== 'home') return go('home', { gradePick: true }); S.gradePick = !S.gradePick; return render();
       case 'yard-go': return yardGo(b.dataset.to);
+      case 'yard-3d': DB.settings.yard3d = true; save(); return render();
       case 'rank': return openRank();
       case 'rank-tab': S.rank.tab = b.dataset.v; return loadRank();
       case 'rank-scope': S.rank.scope = b.dataset.v; return loadRank();
