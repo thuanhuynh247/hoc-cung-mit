@@ -73,7 +73,7 @@
       syncState = 'Đang tải tiến độ từ tài khoản…'; refreshAcct();
       merge(await Cloud.pull()); saveLocal();
       await Cloud.push(payload());
-      syncState = 'Đã đồng bộ với tài khoản.';
+      syncState = 'Đã đồng bộ với tài khoản.'; rankSync();
     } catch (e) { console.warn(e); syncState = 'Chưa đồng bộ được. Kiểm tra mạng rồi tải lại trang.'; }
     if (['profiles', 'home', 'parent'].includes(S.view)) render(); else refreshAcct();
   };
@@ -81,6 +81,27 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const streak = (p) => { let n = 0; const d = new Date(); for (;;) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (p.days && p.days[k]) { n++; d.setDate(d.getDate() - 1); } else break; } return n; };
   const topicStat = (p, id) => (p.stats && p.stats[id]) || { n: 0, c: 0, best: 0, runs: 0 };
+  /* ---------- Bảng xếp hạng theo khối ---------- */
+  const TINH = ['An Giang', 'Bắc Ninh', 'Cà Mau', 'Cao Bằng', 'Cần Thơ', 'Đà Nẵng', 'Đắk Lắk', 'Điện Biên', 'Đồng Nai', 'Đồng Tháp', 'Gia Lai', 'Hà Nội', 'Hà Tĩnh', 'Hải Phòng', 'TP. Hồ Chí Minh', 'Huế', 'Hưng Yên', 'Khánh Hòa', 'Lai Châu', 'Lâm Đồng', 'Lạng Sơn', 'Lào Cai', 'Nghệ An', 'Ninh Bình', 'Phú Thọ', 'Quảng Ngãi', 'Quảng Ninh', 'Quảng Trị', 'Sơn La', 'Tây Ninh', 'Thái Nguyên', 'Thanh Hóa', 'Tuyên Quang', 'Vĩnh Long'];
+  const fold = (x) => (x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const schoolKey = (p) => { const k = fold(p.school).replace(/\b(truong|tieu hoc|th|ptcs|thcs|pt|lien cap)\b/g, '').replace(/[^a-z0-9]/g, ''); return k ? (k + '@' + fold(p.province).replace(/[^a-z0-9]/g, '')).slice(0, 80) : ''; };
+  const mondayOf = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  /* Múi mít trong tuần (từ thứ Hai), tính lại từ lịch sử làm bài nên không cần lưu thêm */
+  const weekMit = (p) => { const t0 = mondayOf().getTime(); return (p.history || []).filter((h) => h.t >= t0).reduce((a, h) => a + h.score + (h.score === h.total ? 5 : 0), 0); };
+  const rankRow = (p) => ({ id: p.id, khoi: (p.grade || 2), ten: (p.name || '').slice(0, 16), con_vat: (p.avatar || '').slice(0, 8), lop: (p.cls || '').slice(0, 8), truong: (p.school || '').slice(0, 60), truong_key: schoolKey(p), tinh: (p.province || '').slice(0, 30), tuan: ymd(mondayOf()), mit_tuan: Math.min(5000, weekMit(p)), mit_tong: Math.min(1000000, p.mit || 0) });
+  let rankTimer = null;
+  const rankSync = (removeIds = []) => {
+    if (!Cloud.enabled || !Cloud.user || !Cloud.rankSave) return;
+    clearTimeout(rankTimer);
+    rankTimer = setTimeout(async () => {
+      try {
+        const off = DB.profiles.filter((p) => !p.rank).map((p) => p.id).concat(removeIds);
+        await Cloud.rankRemove([...new Set(off)]);
+        await Cloud.rankSave(DB.profiles.filter((p) => p.rank && p.name).map(rankRow));
+      } catch (e) { console.warn('xep hang', e); }
+    }, 800);
+  };
   const starsFor = (score, total) => { const r = score / total; return r >= 0.9 ? 3 : r >= 0.7 ? 2 : r >= 0.5 ? 1 : 0; };
 
   /* ---------- Âm thanh, giọng đọc ---------- */
@@ -220,6 +241,14 @@
 
   /* ---------- Các màn hình ---------- */
   const V = {};
+  /* Lớp, trường, tỉnh của bé: không bắt buộc, dùng để lọc bảng xếp hạng "cùng trường" */
+  const schoolFields = (p, id) => {
+    const a = id ? `data-act="kid-field" data-id="${id}"` : '';
+    return `<div class="school-fields">
+      <label><span>Lớp</span><input ${a} data-f="cls" name="cls" maxlength="8" placeholder="Ví dụ: 1A" value="${esc(p.cls || '')}" autocomplete="off"></label>
+      <label class="wide"><span>Trường</span><input ${a} data-f="school" name="school" maxlength="60" placeholder="Ví dụ: Tiểu học Lê Lợi" value="${esc(p.school || '')}" autocomplete="off"></label>
+      <label class="wide"><span>Tỉnh, thành phố</span><select ${a} data-f="province" name="province"><option value="">Chọn tỉnh, thành phố</option>${TINH.map((t) => `<option ${p.province === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
+  };
   /* Chọn khối lớp: lớp chưa có nội dung hiện mờ, ghi "sắp có" */
   const gradeBtns = (cur, act) => GRADES.map((x) => x.soon
     ? `<button type="button" class="grade-btn soon" disabled><b>${x.name}</b><small>sắp có</small></button>`
@@ -235,9 +264,10 @@
     ${S.adding ? `<form class="card add-form" id="add-form"><h2>Bạn mới</h2>
       <label for="pname">Tên gọi ở nhà</label><input id="pname" maxlength="16" required placeholder="Ví dụ: Mít" autocomplete="off">
       <span class="lbl">Bé học lớp mấy?</span><div class="grade-row">${GRADES.map((x) => `<label class="grade-btn ${x.soon ? 'soon' : ''}"><input type="radio" name="gr" value="${x.id}" ${x.id === 2 ? 'checked' : ''} ${x.soon ? 'disabled' : ''}><b>${x.name}</b><small>${x.soon ? 'sắp có' : 'Học kì 1'}</small></label>`).join('')}</div>
+      <span class="lbl">Lớp và trường <small class="muted">(không bắt buộc)</small></span>${schoolFields({}, null)}
       <span class="lbl">Chọn con vật</span><div class="av-pick">${AVATARS.map((a, i) => `<label><input type="radio" name="av" value="${a}" ${i === 0 ? 'checked' : ''}><span>${avImg(a)}</span></label>`).join('')}</div>
       <div class="row"><button class="btn" type="submit">Vào học</button><button class="ghost" type="button" data-act="cancel-add">Thôi</button></div>
-      <p class="note">Tên chỉ lưu trên máy này, không gửi đi đâu.</p></form>` : ''}
+      <p class="note">Chỉ lưu trên máy này. Ba mẹ đăng nhập Gmail thì mới lưu vào tài khoản; tên bé chỉ hiện trên bảng xếp hạng khi ba mẹ bật trong Góc phụ huynh.</p></form>` : ''}
     <p class="note center">Lần đầu dùng? Bấm “Thêm bạn mới”, gõ tên của bé và chọn một con vật.</p>
     ${acctBox('profiles')}
   </main>`;
@@ -250,6 +280,7 @@
     tv: { x: 140, door: [200, 156], label: 'LỚP TIẾNG VIỆT', roof: '#b0532c', wall: '#fbeadf', icon: 'book' },
     exam: { x: 266, door: [326, 156], label: 'PHÒNG THI', roof: '#6b4fa3', wall: '#ede7f6', icon: 'trophy' },
     lib: { door: [62, 272], label: 'PHIẾU BÀI TẬP', icon: 'notebook' },
+    rank: { door: [159, 284] },
     gift: { door: [338, 272], label: 'TỦ NHÃN DÁN', icon: 'gift' }
   };
   const yardHome = [200, 268];
@@ -290,7 +321,10 @@
         <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".85"/>
         ${tree(392, 112, .8)}${tree(8, 205, .8)}${tree(392, 205, .8)}
         ${big('toan')}${big('tv')}${big('exam')}
-        <g aria-hidden="true"><rect x="149" y="200" width="3" height="58" fill="#777"/><rect x="152" y="202" width="30" height="20" fill="#da251d"/><path d="M167 206 l1.8 5.4 h5.6 l-4.6 3.4 1.8 5.4 -4.6 -3.4 -4.6 3.4 1.8 -5.4 -4.6 -3.4 h5.6 Z" fill="#ffff00"/></g>
+        <g class="yb" data-act="yard-go" data-to="rank" role="button" tabindex="0" aria-label="bảng vàng ${G.name.toLowerCase()}">
+          <rect x="128" y="238" width="20" height="22" fill="#c0c7d0" stroke="#8a7a5c"/><rect x="148" y="226" width="22" height="34" fill="#ffd34d" stroke="#8a7a5c"/><rect x="170" y="244" width="20" height="16" fill="#e0a370" stroke="#8a7a5c"/>
+          <text x="159" y="246" text-anchor="middle" class="ys" fill="#7a5200">1</text><image href="img/e/trophy.svg" x="146" y="198" width="26" height="26"/>
+          <text x="159" y="274" text-anchor="middle" class="ys" fill="#a16207">BẢNG VÀNG</text></g>
         ${small('lib', 16, '#2e7a4b')}${small('gift', 292, '#c2410c')}
         <g class="ymit" transform="translate(228 228)" aria-hidden="true">${mascot('happy', 34)}</g>
         <g aria-hidden="true"><path d="M246 228 l-4 -12 h-40 a5 5 0 0 1 -5 -5 v-11 a5 5 0 0 1 5 -5 h56 a5 5 0 0 1 5 5 v11 a5 5 0 0 1 -5 5 h-6 Z" fill="#fff" stroke="#c9b98a"/><text x="230" y="208.5" text-anchor="middle" class="ym" fill="#333">Vào lớp nào?</text></g>
@@ -298,9 +332,42 @@
       </svg>
       <p class="note center yard-tip">Bấm vào một ngôi nhà để vào học.</p></section>`;
   };
+  /* Bảng vàng: xếp hạng múi mít theo khối, tuần này (tính từ thứ Hai) hoặc từ trước đến nay */
+  const openRank = () => { go('rank', { rank: { tab: 'tuan', scope: 'khoi', rows: null } }); loadRank(); };
+  const loadRank = async () => {
+    const R = S.rank, p = me(); if (!R || !p) return;
+    R.rows = null; R.err = ''; if (S.view === 'rank') render();
+    if (!Cloud.enabled || !Cloud.rankTop) { R.err = 'Bảng vàng chỉ có trên trang chính thức hoc.huynhanhthuan.com.'; return S.view === 'rank' && render(); }
+    const want = `${R.tab}|${R.scope}`; R.want = want;
+    try {
+      const rows = await Cloud.rankTop({ khoi: gradeOf(p).id, tuan: R.tab === 'tuan' ? ymd(mondayOf()) : null, truongKey: R.scope === 'truong' ? schoolKey(p) : '' });
+      if (S.rank !== R || R.want !== want) return;
+      R.rows = rows;
+    } catch (e) { console.warn(e); if (S.rank !== R) return; R.err = 'Chưa tải được bảng vàng. Kiểm tra mạng rồi thử lại nhé.'; }
+    if (S.view === 'rank') render();
+  };
+  V.rank = () => {
+    const p = me(), R = S.rank || { tab: 'tuan', scope: 'khoi' }, mine = new Set(DB.profiles.map((x) => x.id));
+    const seg = (act, v, label, on) => `<button class="${on ? 'on' : ''}" data-act="${act}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+    const medal = (i) => (i < 3 ? `<span class="medal m${i + 1}">${i + 1}</span>` : `<span class="medal">${i + 1}</span>`);
+    let body;
+    if (R.err) body = `<p class="note">${esc(R.err)}</p>`;
+    else if (!R.rows) body = '<p class="note">Đang tải…</p>';
+    else if (!R.rows.length) body = `<p class="note">${R.scope === 'truong' ? 'Trường em chưa có bạn nào trên bảng vàng.' : 'Chưa có bạn nào trên bảng vàng.'} ${R.tab === 'tuan' ? 'Tuần mới bắt đầu từ thứ Hai, em học để là người đầu tiên nhé!' : ''}</p>`;
+    else body = `<ol class="rank-list">${R.rows.map((r, i) => `<li class="${mine.has(r.id) ? 'me' : ''}">${medal(i)}<span class="av">${avImg(r.con_vat)}</span><span class="who"><b>${esc(r.ten)}</b><small>${esc([r.lop && 'Lớp ' + r.lop, r.truong, r.tinh].filter(Boolean).join(' · ') || ' ')}</small></span><span class="pts">${mitIcon()}<b>${R.tab === 'tuan' ? r.mit_tuan : r.mit_tong}</b></span></li>`).join('')}</ol>`;
+    const hint = !p.rank ? `<p class="tip">Tên ${esc(p.name)} chưa có trên bảng vàng. Ba mẹ bật ô <b>“Cho bé có tên trên bảng xếp hạng”</b> trong Góc phụ huynh (cần đăng nhập Gmail).</p>` : '';
+    return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Về sân trường</button>
+      <h1 class="page-title">Bảng vàng · ${gradeOf(p).name}</h1>
+      <p class="sub">Xếp theo múi mít: mỗi câu đúng 1 múi, đúng cả bài thêm 5 múi. ${R.tab === 'tuan' ? 'Bảng tuần bắt đầu lại mỗi thứ Hai.' : ''}</p>
+      <div class="seg">${seg('rank-tab', 'tuan', 'Tuần này', R.tab === 'tuan')}${seg('rank-tab', 'tong', 'Từ trước đến nay', R.tab === 'tong')}</div>
+      <div class="seg">${seg('rank-scope', 'khoi', 'Cả khối', R.scope === 'khoi')}${schoolKey(p) ? seg('rank-scope', 'truong', 'Trường của em', R.scope === 'truong') : ''}</div>
+      ${hint}${body}
+      <p class="note">Bảng vàng chỉ để vui và khích lệ. Học đều mỗi ngày quan trọng hơn đứng thứ mấy.</p></main>`;
+  };
   let yardBusy = false;
   const yardAction = (to) => {
     if (to === 'toan' || to === 'tv') return go('subject', { s: to });
+    if (to === 'rank') return openRank();
     if (to === 'lib') return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
     const el = document.getElementById(to === 'exam' ? 'exams' : 'stickers');
     if (el) { el.scrollIntoView({ behavior: fxOn() ? 'smooth' : 'auto', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }
@@ -460,6 +527,9 @@
         <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${t.subj === 'toan' ? 'Toán' : 'Tiếng Việt'} ${t.grade}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
+        <div class="kid-school"><h3>Lớp, trường và bảng xếp hạng</h3>${schoolFields(p, p.id)}
+          <label class="ck"><input type="checkbox" data-act="kid-rank" data-id="${p.id}" ${p.rank ? 'checked' : ''} ${Cloud.user ? '' : 'disabled'}> Cho ${esc(p.name)} có tên trên bảng xếp hạng ${gradeOf(p).name.toLowerCase()}</label>
+          <p class="note">${Cloud.user ? 'Bảng xếp hạng công khai: ai vào trang cũng thấy tên gọi ở nhà, con vật, lớp, trường, tỉnh và số múi mít của bé. Không hiện email hay ảnh của ba mẹ. Tắt ô này là tên bé được gỡ khỏi bảng ngay.' : 'Ba mẹ cần đăng nhập Gmail (ở trên) thì mới đưa bé lên bảng xếp hạng được.'}</p></div>
         <div class="row">${S.confirmDel === p.id ? `<span class="err">Xoá hồ sơ ${esc(p.name)} và toàn bộ tiến độ?</span><button class="btn danger" data-act="del-yes" data-id="${p.id}">Xoá hẳn</button><button class="ghost" data-act="del-no">Không xoá</button>` : `<button class="ghost small" data-act="del-ask" data-id="${p.id}">Xoá hồ sơ này</button>`}</div></section>`;
     }).join('');
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Quay lại</button><h1 class="page-title">Góc phụ huynh</h1>
@@ -576,7 +646,7 @@
     let sticker = null;
     if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
     p.history = (p.history || []).concat({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }).slice(-200);
-    save();
+    save(); if (p.rank) rankSync();
     go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
   };
 
@@ -595,8 +665,11 @@
       case 'parent': return go('parent');
       case 'grade-open': if (S.view !== 'home') return go('home', { gradePick: true }); S.gradePick = !S.gradePick; return render();
       case 'yard-go': return yardGo(b.dataset.to);
+      case 'rank': return openRank();
+      case 'rank-tab': S.rank.tab = b.dataset.v; return loadRank();
+      case 'rank-scope': S.rank.scope = b.dataset.v; return loadRank();
       case 'grade-close': S.gradePick = false; return render();
-      case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); } S.gradePick = false; sfx('pop'); return render(); }
+      case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } S.gradePick = false; sfx('pop'); return render(); }
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
       case 'start': { const t = topicById(b.dataset.t); return startQuiz([t.id], t.name, 'practice', { subj: t.subj }); }
       case 'mix': return startQuiz(SUBJECTS[b.dataset.s].topics.map((t) => t.id), `Trộn chủ đề · ${SUBJECTS[b.dataset.s].name}`, 'practice', { subj: b.dataset.s });
@@ -634,7 +707,7 @@
       case 'cloud-del-yes': S.confirmCloud = false; Cloud.deleteAll().then(() => { syncState = 'Đã xoá dữ liệu trên máy chủ.'; render(); }, () => { syncState = 'Chưa xoá được, thử lại sau.'; render(); }); return;
       case 'del-ask': S.confirmDel = b.dataset.id; return render();
       case 'del-no': S.confirmDel = null; return render();
-      case 'del-yes': DB.deleted = (DB.deleted || []).concat(b.dataset.id); DB.profiles = DB.profiles.filter((p) => p.id !== b.dataset.id); if (DB.current === b.dataset.id) DB.current = null; S.confirmDel = null; save(); return render();
+      case 'del-yes': rankSync([b.dataset.id]); DB.deleted = (DB.deleted || []).concat(b.dataset.id); DB.profiles = DB.profiles.filter((p) => p.id !== b.dataset.id); if (DB.current === b.dataset.id) DB.current = null; S.confirmDel = null; save(); return render();
       case 'export': {
         const text = btoa(unescape(encodeURIComponent(JSON.stringify({ profiles: DB.profiles }))));
         S.exportText = text; S.msg = 'Đã tạo mã.';
@@ -657,7 +730,9 @@
     const t = e.target, act = t.dataset.act;
     if (act === 'ws-topic') { const W = S.ws; W.picked = t.checked ? W.picked.concat(t.value) : W.picked.filter((x) => x !== t.value); return render(); }
     if (act === 'ws-n') { S.ws.n = +t.value; return; }
-    if (act === 'kid-grade') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.grade = +t.value; p.updatedAt = Date.now(); save(); } return render(); }
+    if (act === 'kid-field') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p[t.dataset.f] = t.value.trim(); p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } return; }
+    if (act === 'kid-rank') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.rank = t.checked; p.updatedAt = Date.now(); save(); rankSync(); toast(t.checked ? `Đã đưa ${esc(p.name)} lên bảng xếp hạng.` : `Đã gỡ ${esc(p.name)} khỏi bảng xếp hạng.`, 3000); } return; }
+    if (act === 'kid-grade') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.grade = +t.value; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } return render(); }
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
@@ -672,7 +747,8 @@
       const name = document.getElementById('pname').value.trim(); if (!name) return;
       const av = (e.target.querySelector('input[name=av]:checked') || {}).value || AVATARS[0];
       const grade = +((e.target.querySelector('input[name=gr]:checked') || {}).value || 2);
-      const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, grade, mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
+      const f = e.target.elements, val = (k) => ((f[k] && f[k].value) || '').trim();
+      const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, grade, cls: val('cls'), school: val('school'), province: val('province'), mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
       DB.profiles.push(p); DB.current = p.id; save(); S.adding = false; return go('home');
     }
     if (e.target.id === 'gate-form') {

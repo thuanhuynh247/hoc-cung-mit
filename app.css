@@ -366,3 +366,23 @@ html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
 .yard-tip { margin: 6px 0 0; }
 .block.flash { animation: flashbg 1.4s ease-out; border-radius: 14px; }
 @keyframes flashbg { 0% { box-shadow: 0 0 0 4px var(--warm); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* ---------- Lớp, trường; bảng vàng ---------- */
+.school-fields { display: grid; grid-template-columns: 90px 1fr; gap: 8px 10px; margin: 4px 0 10px; }
+.school-fields label { display: flex; flex-direction: column; gap: 3px; font-size: .85rem; color: var(--muted); }
+.school-fields .wide { grid-column: span 1; }
+.school-fields label:nth-child(3) { grid-column: 1 / -1; }
+.school-fields input, .school-fields select { font: inherit; font-size: 1rem; color: var(--ink); padding: .5em .7em; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); min-height: 44px; width: 100%; box-sizing: border-box; }
+.kid-school { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 8px; }
+.kid-school .ck { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.muted { color: var(--muted); font-weight: 400; }
+.wrap.narrow .seg { margin: 4px 8px 8px 0; }
+.rank-list { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.rank-list li { display: grid; grid-template-columns: 36px 40px 1fr auto; align-items: center; gap: 10px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+.rank-list li.me { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.rank-list .av { font-size: 1.8rem; display: grid; place-items: center; } .rank-list .av .av-img { width: 36px; height: 36px; }
+.rank-list .who { display: flex; flex-direction: column; min-width: 0; } .rank-list .who b { font-size: 1.05rem; }
+.rank-list .who small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-list .pts { display: flex; align-items: center; gap: 4px; font-family: var(--display); font-size: 1.1rem; }
+.medal { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); font-family: var(--display); font-weight: 700; color: var(--muted); }
+.medal.m1 { background: #ffd34d; color: #6b4a00; } .medal.m2 { background: #d5dbe3; color: #3b4450; } .medal.m3 { background: #e9b48a; color: #5c3210; }

@@ -68,11 +68,28 @@
     const { error } = await sb.from(TABLE).upsert(row, { onConflict: 'user_id' });
     if (error) throw error;
   }
-  async function deleteAll() { const { error } = await sb.from(TABLE).delete().eq('user_id', user.id); if (error) throw error; }
+  async function deleteAll() {
+    const { error } = await sb.from(TABLE).delete().eq('user_id', user.id); if (error) throw error;
+    await sb.from(RANK).delete().eq('user_id', user.id);
+  }
+  /* Bảng xếp hạng theo khối: ai cũng xem được, chỉ ba mẹ đã đăng nhập mới đưa bé nhà mình vào */
+  const RANK = 'hcm_xep_hang';
+  const COLS = 'id,khoi,ten,con_vat,lop,truong,tinh,mit_tuan,mit_tong';
+  async function rankTop({ khoi, tuan, truongKey, limit = 30 }) {
+    let q = sb.from(RANK).select(COLS).eq('khoi', khoi);
+    if (tuan) q = q.eq('tuan', tuan).gt('mit_tuan', 0).order('mit_tuan', { ascending: false });
+    else q = q.gt('mit_tong', 0).order('mit_tong', { ascending: false });
+    if (truongKey) q = q.eq('truong_key', truongKey);
+    const { data, error } = await q.order('updated_at', { ascending: true }).limit(limit);
+    if (error) throw error;
+    return data || [];
+  }
+  async function rankSave(rows) { if (!rows.length) return; const { error } = await sb.from(RANK).upsert(rows.map((r) => ({ ...r, user_id: user.id, updated_at: new Date().toISOString() })), { onConflict: 'id' }); if (error) throw error; }
+  async function rankRemove(ids) { if (!ids.length) return; const { error } = await sb.from(RANK).delete().in('id', ids).eq('user_id', user.id); if (error) throw error; }
 
   const meta = (u) => (u && u.user_metadata) || {};
   window.HCMCloud = {
-    enabled: !!sb, ready, signIn, signOut, pull, push, deleteAll,
+    enabled: !!sb, ready, signIn, signOut, pull, push, deleteAll, rankTop, rankSave, rankRemove,
     get user() { return user; },
     onChange: (f) => subs.push(f),
     name: (u) => meta(u).full_name || meta(u).name || (u && u.email) || '',
