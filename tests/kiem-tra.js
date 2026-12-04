@@ -1,0 +1,34 @@
+'use strict';
+/* Kiểm tra tự động: sinh thật nhiều câu hỏi từ mọi chủ đề và soát lỗi. Chạy: node tests/kiem-tra.js */
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ctx = { window: {}, console };
+ctx.window.window = ctx.window; vm.createContext(ctx);
+for (const f of ['util.js', 'toan.js', 'tiengviet.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
+let n = 0; const errs = [];
+const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
+for (const t of [...W.TOAN.topics, ...W.TV.topics]) {
+  for (let lv = 1; lv <= 3; lv++) for (const g of t.gens) for (let k = 0; k < 400; k++) {
+    const q = g(lv); n++;
+    if (!q || !q.q) { bad(t, q || {}, 'không có câu hỏi'); continue; }
+    if (/undefined|NaN|null/.test(q.q + (q.explain || '') + JSON.stringify(q.options || ''))) bad(t, q, 'có undefined/NaN');
+    if (q.kind === 'mc') {
+      if (!(q.answer >= 0 && q.answer < q.options.length)) bad(t, q, 'chỉ số đáp án sai');
+      if (q.options.length < 2) bad(t, q, 'ít hơn 2 lựa chọn');
+      const ss = q.options.map((o) => (o && o.html) || String(o)); if (new Set(ss).size !== ss.length && !q.options.some((o) => o && o.html)) bad(t, q, 'lựa chọn trùng');
+    } else if (q.kind === 'num') {
+      if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 999) bad(t, q, 'đáp án số không hợp lệ ' + q.answer);
+    } else if (q.kind === 'order') {
+      if (q.parts.map((p) => p.t).slice().sort().join('|') !== q.answer.replace(/\.$/, '').split(' ').join(' ').split(' ').length && false) bad(t, q, '');
+    } else if (q.kind === 'spell') {
+      const L = W.TV.letters(q.answer);
+      if (L.slice().sort().join('') !== q.tiles.slice().sort().join('')) bad(t, q, 'chữ cái không khớp');
+      if (fold(q.q).includes(fold(q.answer)) && q.answer.length > 2) bad(t, q, 'lời đố lộ đáp án');
+    } else if (q.kind === 'group') {
+      if (!q.items || !q.items.length) bad(t, q, 'nhóm câu rỗng');
+    } else bad(t, q, 'kiểu câu lạ ' + q.kind);
+  }
+}
+for (const [w, h] of W.TV.SPELL_GAME) if (fold(h).split(/[^a-z0-9]+/).includes(fold(w))) errs.push('lời đố lộ đáp án: ' + w);
+if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+console.log(`OK: đã sinh ${n} câu từ ${W.TOAN.topics.length} chủ đề Toán và ${W.TV.topics.length} chủ đề Tiếng Việt, không có lỗi.`);

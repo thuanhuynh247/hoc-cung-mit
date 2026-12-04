@@ -1,7 +1,7 @@
 /* Ngân hàng sinh đề Tiếng Việt 2, học kì 1 – bám theo mục lục SGK Tiếng Việt 2 tập một (Kết nối tri thức với cuộc sống).
    Bài đọc hiểu là văn bản tự soạn theo chủ điểm của sách (không chép nguyên văn SGK). */
 (function (g) {
-  const { pick, shuffle, sample, mc, esc } = g.U;
+  const { pick, shuffle, sample, mc, esc, rnd, num } = g.U;
 
   const ALPHABET = ['a', 'ă', 'â', 'b', 'c', 'd', 'đ', 'e', 'ê', 'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'ô', 'ơ', 'p', 'q', 'r', 's', 't', 'u', 'ư', 'v', 'x', 'y'];
   const FIRST_NAMES = { a: 'An', ă: 'Ăng', â: 'Ân', b: 'Bình', c: 'Cúc', d: 'Dung', đ: 'Đức', e: 'Em', ê: 'Ếch', g: 'Giang', h: 'Hùng', i: 'Inh', k: 'Khánh', l: 'Lan', m: 'Minh', n: 'Nga', o: 'Oanh', ô: 'Ông', ơ: 'Ơn', p: 'Phúc', q: 'Quân', r: 'Rạng', s: 'Sơn', t: 'Tú', u: 'Uyên', ư: 'Ưng', v: 'Vy', x: 'Xuân', y: 'Yến' };
@@ -47,6 +47,8 @@
     ['_ăm học', 'n', ['l', 'n']], ['cái _ón', 'n', ['l', 'n']], ['_ước mắt', 'n', ['l', 'n']], ['_ụ cười', 'n', ['l', 'n']],
     ['_a đình', 'gi', ['r', 'd', 'gi']], ['cơn _ó', 'gi', ['r', 'd', 'gi']], ['_ọt mưa', 'gi', ['r', 'd', 'gi']], ['_ỏ hoa', 'gi', ['r', 'd', 'gi']],
     ['con _ùa', 'r', ['r', 'd', 'gi']], ['_ửa tay', 'r', ['r', 'd', 'gi']], ['_ừng cây', 'r', ['r', 'd', 'gi']], ['bó _au', 'r', ['r', 'd', 'gi']],
+    ['_ành khuyên', 'v', ['v', 'd']], ['_ạ vâng', 'd', ['v', 'd']], ['_ui vẻ', 'v', ['v', 'd']], ['_ễ thương', 'd', ['v', 'd']], ['con _oi', 'v', ['v', 'd']], ['_ạy bảo', 'd', ['v', 'd']], ['quả _ải', 'v', ['v', 'd']], ['_ịu dàng', 'd', ['v', 'd']],
+    ['cặp _a', 'd', ['d', 'gi']], ['_a đình', 'gi', ['d', 'gi']], ['_a vị', 'gi', ['d', 'gi']], ['_a dẻ', 'd', ['d', 'gi']],
     ['_ạy học', 'd', ['r', 'd', 'gi']], ['_ịu dàng', 'd', ['r', 'd', 'gi']], ['quả _ưa', 'd', ['r', 'd', 'gi']], ['con _ế', 'd', ['r', 'd', 'gi']]
   ];
 
@@ -62,6 +64,10 @@
     'ươn / ương': [['vườn hoa', 'vường hoa'], ['con đường', 'con đườn'], ['mượn bút', 'mượng bút'], ['vươn vai', 'vương vai']],
     'ai / ay': [['máy bay', 'mái bai'], ['bàn tay', 'bàn tai'], ['con nai', 'con nay'], ['chạy nhảy', 'chại nhải']],
     'iên / iêng / uyên': [['cái kiềng', 'cái kiền'], ['tiếng chim', 'tiến chim'], ['siêng năng', 'siên năng'], ['bờ biển', 'bờ biểng'], ['khuyên bảo', 'khiên bảo'], ['kể chuyện', 'kể chiện']],
+    'ao / au': [['hàng cau', 'hàng cao'], ['cao vút', 'cau vút'], ['sau nhà', 'sao nhà'], ['ngôi sao', 'ngôi sau'], ['rau muống', 'rao muống'], ['chào cờ', 'chàu cờ']],
+    'ac / at': [['rửa bát', 'rửa bác'], ['quét rác', 'quét rát'], ['ca nhạc', 'ca nhạt'], ['phát quà', 'phác quà'], ['bác sĩ', 'bát sĩ'], ['hát hay', 'hác hay']],
+    'ăc / ăt, âc / ât': [['mặt trời', 'mặc trời'], ['mặc áo', 'mặt áo'], ['bậc thang', 'bật thang'], ['thật thà', 'thậc thà'], ['giấc ngủ', 'giất ngủ'], ['cắt giấy', 'cắc giấy']],
+    'iên / yên / uyên': [['ngoài hiên', 'ngoài hyên'], ['đứng yên', 'đứng iên'], ['chim vành khuyên', 'chim vành khiên'], ['bình yên', 'bình iên'], ['thuyền buồm', 'thiền buồm'], ['tiên nữ', 'tyên nữ']],
     'dấu hỏi / dấu ngã': [['sạch sẽ', 'sạch sẻ'], ['vẽ tranh', 'vẻ tranh'], ['kể chuyện', 'kễ chuyện'], ['nghỉ ngơi', 'nghĩ ngơi'], ['suy nghĩ', 'suy nghỉ'], ['quyển vở', 'quyễn vở'], ['đồ gỗ', 'đồ gổ'], ['mũ len', 'mủ len'], ['bảo vệ', 'bão vệ']]
   };
 
@@ -108,6 +114,27 @@
     ['Bạn Hùng đá cầu rất giỏi.', ['bạn hùng đá cầu rất giỏi.', 'Bạn hùng đá cầu rất giỏi.', 'bạn Hùng đá cầu rất giỏi.']],
     ['Mẹ đưa em đến trường.', ['mẹ đưa em đến trường.', 'Mẹ đưa em đến trường', 'mẹ Đưa em đến trường.']]
   ];
+
+  /* Trò chơi xếp chữ: [từ đúng, lời đố (không chứa từ đúng), mức 1-3]. Từ chọn theo chủ điểm sách và các cặp chính tả dễ nhầm. */
+  const SPELL_GAME = [
+    ['cặp', 'Em đeo nó trên vai, bên trong có sách vở.', 1], ['bút', 'Em cầm nó để viết bài.', 1], ['vở', 'Những trang giấy có dòng kẻ, em viết bài vào đây.', 1], ['bảng', 'Cô giáo viết phấn lên đó.', 1],
+    ['mèo', 'Con vật hay rửa mặt bằng chân, thích bắt chuột.', 1], ['gà', 'Con vật gáy ò ó o mỗi sáng.', 1], ['cá', 'Con vật sống dưới nước, thở bằng mang.', 1], ['bà', 'Người sinh ra bố hoặc mẹ của em (là nữ).', 1],
+    ['ông', 'Người sinh ra bố hoặc mẹ của em (là nam).', 1], ['mẹ', 'Người sinh ra em, hằng ngày chăm sóc em.', 1], ['diều', 'Đồ chơi bay cao trên trời nhờ gió.', 1], ['hoa', 'Nó nở trên cành, có hương thơm, ong bướm hay đến.', 1],
+    ['kéo', 'Đồ dùng có hai lưỡi, dùng để cắt giấy.', 1], ['ghế', 'Đồ dùng để ngồi, có bốn chân.', 1], ['nghé', 'Con của con trâu.', 2], ['kiến', 'Con vật nhỏ xíu, đi thành hàng dài.', 1],
+    ['thước', 'Đồ dùng học tập dùng để kẻ đường thẳng.', 2], ['tẩy', 'Đồ dùng để xoá vết bút chì.', 2], ['sách', 'Em đọc nó để học bài và nghe kể chuyện.', 1], ['trống', 'Bác bảo vệ đánh nó báo giờ vào lớp.', 2],
+    ['trường', 'Nơi em đến học mỗi ngày cùng thầy cô và bạn bè.', 2], ['lớp', 'Phòng học của em và các bạn.', 1], ['bạn', 'Người cùng học, cùng chơi với em.', 1], ['chăn', 'Đồ dùng đắp cho ấm khi ngủ.', 2],
+    ['trăng', 'Nó sáng trên bầu trời vào ban đêm.', 2], ['sân', 'Nơi các bạn chơi nhảy dây giờ ra chơi.', 1], ['xe', 'Em đạp nó đến trường.', 1], ['nghỉ', 'Không làm việc nữa để lấy lại sức.', 2],
+    ['gấu', 'Đồ chơi lông mềm, em ôm khi ngủ: … bông.', 1], ['búp', 'Đồ chơi hình em bé: … bê.', 1], ['bóng', 'Đồ chơi tròn, em đá hoặc ném.', 1], ['rùa', 'Con vật có mai cứng, bò rất chậm.', 1],
+    ['nhà', 'Nơi gia đình em cùng sống.', 1], ['khăn', 'Em dùng nó để lau mặt.', 2], ['giường', 'Đồ dùng để nằm ngủ.', 3], ['quạt', 'Nó làm ra gió mát khi trời nóng.', 2],
+    ['chuông', 'Nó kêu reng reng báo hết giờ.', 3], ['hươu', 'Con vật có cổ rất dài.', 3], ['khướu', 'Một loài chim hót hay, có tên vần ươu.', 3], ['chiều', 'Buổi sau buổi trưa, trước buổi tối.', 2],
+    ['xoài', 'Quả có vị ngọt, khi chín vỏ màu vàng.', 2], ['bưởi', 'Quả to, tròn, có nhiều múi, hay bày mâm cỗ Trung thu.', 3], ['nhãn', 'Quả nhỏ, vỏ nâu, cùi trắng, rất ngọt.', 2], ['chuối', 'Quả dài, vỏ vàng khi chín, khỉ rất thích.', 2],
+    ['ngựa', 'Con vật chạy rất nhanh, có bờm dài.', 2], ['nghệ', 'Củ màu vàng, dùng nấu ăn.', 3], ['nghĩ', 'Dùng đầu óc để tìm cách giải bài: suy …', 3], ['kể', 'Ông … chuyện cho em nghe.', 1],
+    ['vẽ', 'Em … tranh bằng bút màu.', 1], ['sạch', 'Trái nghĩa với bẩn.', 2], ['xanh', 'Màu của lá cây.', 1], ['chăm', 'Siêng năng: … chỉ.', 2],
+    ['ngoan', 'Biết vâng lời ông bà, cha mẹ.', 2], ['hiền', 'Trái nghĩa với dữ.', 2], ['khoẻ', 'Không ốm, có nhiều sức.', 3], ['giỏi', 'Học … là học tốt.', 3],
+    ['múa', 'Hoạt động dùng tay chân uốn lượn theo nhạc.', 1], ['hát', 'Hoạt động cất tiếng theo một bài nhạc.', 1], ['nhảy', 'Bật người lên cao, như khi chơi … dây.', 2], ['tưới', 'Đổ nước cho cây.', 2],
+    ['quét', 'Dùng chổi làm sạch nhà.', 2], ['giặt', 'Làm sạch quần áo bằng nước và xà phòng.', 3], ['rửa', 'Làm sạch bát đĩa hoặc tay bằng nước.', 2], ['ngủ', 'Nhắm mắt nghỉ ngơi vào ban đêm.', 2]
+  ];
+  const letters = (w) => [...w.normalize('NFC').replace(/\s+/g, '')];
 
   /* Bài đọc hiểu tự soạn theo chủ điểm */
   const READINGS = [
@@ -181,8 +208,8 @@
     gens: [spellStart((x) => x[2].includes('k')), spellStart((x) => x[2].includes('gh')), spellStart((x) => x[2].includes('ngh'))]
   });
   T.push({
-    id: 't6', chu: 'Chính tả', name: 'Phân biệt ch/tr, s/x, l/n, r/d/gi', sgk: 'Bài 10, 12, 14, 16, 24, 26',
-    gens: [spellStart((x) => x[2].includes('tr')), spellStart((x) => x[2].includes('x')), spellStart((x) => x[2].includes('l')), spellStart((x) => x[2].includes('gi'))]
+    id: 't6', chu: 'Chính tả', name: 'Phân biệt ch/tr, s/x, l/n, r/d/gi, v/d', sgk: 'Bài 10, 12, 14, 16, 24, 26',
+    gens: [spellStart((x) => x[2].includes('tr')), spellStart((x) => x[2].includes('x')), spellStart((x) => x[2].includes('l')), spellStart((x) => x[2].includes('gi')), spellStart((x) => x[2].includes('v'))]
   });
 
   T.push({
@@ -231,5 +258,142 @@
     gens: [readingGen((r) => r.chu === 'Niềm vui tuổi thơ'), readingGen((r) => r.chu === 'Mái ấm gia đình')]
   });
 
-  g.TV = { topics: T, READINGS };
+
+  /* ---------- Bổ sung theo SGK Tiếng Việt 2 tập một (đọc kĩ lại sách, 04/12) ---------- */
+  const add = (id, gens) => { const t = T.find((x) => x.id === id); t.gens.push(...gens); };
+
+  /* Xưng hô trong gia đình, câu tục ngữ (Bài 26, 32) */
+  const KIN = [['Em trai của mẹ gọi là gì?', 'cậu', ['chú', 'bác', 'dượng']], ['Em trai của bố gọi là gì?', 'chú', ['cậu', 'dượng', 'dì']], ['Em gái của mẹ gọi là gì?', 'dì', ['cô', 'thím', 'mợ']], ['Em gái của bố gọi là gì?', 'cô', ['dì', 'mợ', 'thím']], ['Bố của mẹ em gọi là gì?', 'ông ngoại', ['ông nội', 'bác', 'cậu']], ['Mẹ của bố em gọi là gì?', 'bà nội', ['bà ngoại', 'cô', 'dì']]];
+  const PROVERB_FAMILY = ['Anh em như thể chân tay', 'Chị ngã em nâng', 'Anh thuận em hoà là nhà có phúc'];
+  const PROVERB_OTHER = ['Có công mài sắt, có ngày nên kim', 'Đi một ngày đàng, học một sàng khôn', 'Ăn quả nhớ kẻ trồng cây', 'Kiến tha lâu cũng đầy tổ'];
+  const FEEL_WORDS = { 'tình cảm gia đình': ['yêu thương', 'chăm sóc', 'quan tâm', 'kính trọng', 'che chở', 'chiều chuộng'], 'không phải tình cảm': ['chăm chỉ', 'vui chơi', 'chạy nhảy', 'quét nhà', 'cao lớn', 'đọc sách'] };
+  add('t9', [
+    (lv) => { const [q, a, w] = pick(KIN); return mc(q, a, w, { explain: `${q.replace(' gọi là gì?', '')} gọi là ${a}.` }); },
+    (lv) => { const right = pick(PROVERB_FAMILY); return mc('Câu nào nói về tình cảm anh chị em?', right, sample(PROVERB_OTHER, 3), { explain: `“${right}” nói về tình cảm anh chị em trong nhà.` }); },
+    (lv) => { const right = pick(FEEL_WORDS['tình cảm gia đình']); return mc('Từ nào chỉ tình cảm của người thân trong gia đình?', right, sample(FEEL_WORDS['không phải tình cảm'], 3), { explain: `“${right}” là từ chỉ tình cảm.` }); }
+  ]);
+
+  /* Ghép từ tạo câu nêu đặc điểm, câu nêu hoạt động (dạng “kết hợp cột A với cột B”) */
+  const PAIRS_DD = [['Đôi mắt em bé', 'đen láy'], ['Mái tóc của mẹ', 'mượt mà'], ['Giọng nói của bố', 'trầm ấm'], ['Lời cô giáo', 'ngọt ngào'], ['Sân trường giờ ra chơi', 'nhộn nhịp'], ['Cục tẩy', 'nhỏ xíu như viên kẹo'], ['Bầu trời sao', 'lung linh'], ['Cánh đồng lúa', 'vàng óng']];
+  const PAIRS_HD = [['Con gà trống', 'gáy vang báo trời sắp sáng'], ['Cái đồng hồ', 'tích tắc báo phút, báo giờ'], ['Cành đào', 'nở hoa đón xuân'], ['Bác nông dân', 'gặt lúa trên đồng'], ['Chú ong', 'bay đi tìm hoa làm mật'], ['Bạn Nam', 'quét lớp sạch sẽ']];
+  add('t3', [
+    (lv) => { const [a, b] = pick(PAIRS_DD); const wr = sample(PAIRS_DD.filter((x) => x[0] !== a), 3).map((x) => x[1]); return mc(`Chọn từ ngữ ghép với “${a}” để tạo câu nêu đặc điểm hợp lí nhất:`, b, wr, { explain: `${a} ${b}.` }); },
+    (lv) => { const [a, b] = pick(PAIRS_HD); const wr = sample(PAIRS_HD.filter((x) => x[0] !== a), 2).map((x) => x[1]); return mc(`Chọn từ ngữ ghép với “${a}” để tạo câu nêu hoạt động:`, b, wr, { explain: `${a} ${b}.` }); },
+    (lv) => { const rows = [['Bác An là nông dân.', 'Câu giới thiệu'], ['Bác đang gặt lúa.', 'Câu nêu hoạt động'], ['Bác rất chăm chỉ và cẩn thận.', 'Câu nêu đặc điểm'], ['Tiếng Việt là môn học em yêu thích nhất.', 'Câu giới thiệu'], ['Thân trống nâu bóng.', 'Câu nêu đặc điểm'], ['Em quét nhà giúp mẹ.', 'Câu nêu hoạt động']]; const [c, t] = pick(rows); return mc(`Câu “${c}” thuộc kiểu câu nào?`, t, ['Câu giới thiệu', 'Câu nêu hoạt động', 'Câu nêu đặc điểm'].filter((x) => x !== t), { keepOrder: ['Câu giới thiệu', 'Câu nêu hoạt động', 'Câu nêu đặc điểm'], explain: `${t === 'Câu giới thiệu' ? 'Câu giới thiệu trả lời câu hỏi Ai là gì?' : t === 'Câu nêu hoạt động' ? 'Câu nêu hoạt động trả lời câu hỏi Ai làm gì?' : 'Câu nêu đặc điểm trả lời câu hỏi Ai thế nào?'}` }); }
+  ]);
+
+  /* Dấu phẩy ngăn cách các từ cùng loại (Bài 24, 32) */
+  const COMMA = [['Em thích đồ chơi', 'ô tô', 'máy bay'], ['Bố dạy em làm', 'đèn ông sao', 'diều giấy'], ['Các bạn', 'đá bóng', 'đá cầu', 'nhảy dây trên sân trường'], ['Chi nhận được', 'búp bê', 'hộp bút', 'đồng hồ báo thức'], ['Chú thỏ bông rất', 'mềm mại', 'dễ thương']];
+  add('t4', [
+    (lv) => { const [head, ...it] = pick(COMMA); const right = `${head} ${it.join(', ')}.`; const w1 = `${head}, ${it.join(' ')}.`; const w2 = `${head} ${it[0]} ${it.slice(1).join(', ')}.`.replace(/ ,/g, ','); const w3 = `${head} ${it.join(' ')}.`; return mc('Câu nào đặt dấu phẩy đúng chỗ?', right, [w1, w2, w3].filter((x) => x !== right), { explain: 'Dấu phẩy ngăn cách các từ ngữ cùng loại đứng liền nhau trong câu.' }); },
+    (lv) => { const items = [['Tớ muốn xoá hình vẽ này', '.'], ['Cậu muốn tớ giúp gì nào', '?'], ['Cảm ơn cậu nhiều lắm', '!'], ['Tại sao vậy', '?'], ['Em sẽ ăn bánh xe trước', '.'], ['Thế từ “đường” đâu', '?'], ['Ôi, trường mình đẹp quá', '!']]; const [c, p] = pick(items); const NAME = { '.': 'Dấu chấm', '?': 'Dấu chấm hỏi', '!': 'Dấu chấm than' }; return mc(`Chọn dấu câu cho ô trống: “${c} ☐”`, NAME[p], Object.values(NAME).filter((x) => x !== NAME[p]), { keepOrder: Object.values(NAME), explain: p === '?' ? 'Câu hỏi dùng dấu chấm hỏi.' : p === '!' ? 'Câu bộc lộ cảm xúc dùng dấu chấm than.' : 'Câu kể dùng dấu chấm.' }); }
+  ]);
+
+  /* Viết hoa tên riêng địa lí (Bài 28) */
+  const PLACE = [['Hà Nội', ['hà Nội', 'Hà nội', 'hà nội']], ['Lào Cai', ['lào Cai', 'Lào cai', 'lào cai']], ['sông Hồng', ['sông hồng', 'Sông hồng', 'sông hông']], ['Thành phố Hồ Chí Minh', ['Thành phố hồ Chí Minh', 'thành phố Hồ chí Minh', 'Thành phố Hồ Chí minh']], ['Đà Nẵng', ['đà Nẵng', 'Đà nẵng', 'đà nẵng']], ['Huế', ['huế', 'HUế', 'hUế']]];
+  add('t8', [
+    (lv) => { const [r, w] = pick(PLACE); return mc('Tên địa danh nào viết hoa đúng?', r, w, { explain: `Tên riêng địa lí viết hoa chữ cái đầu mỗi tiếng của tên riêng: ${r}.` }); }
+  ]);
+
+  /* Nhớ lại bài đọc trong sách (câu hỏi tự soạn, không chép văn bản) */
+  const SGK_READ = [
+    ['Tôi là học sinh lớp 2', 'Ngày khai trường, bạn nhỏ muốn điều gì?', 'Đến sớm nhất lớp', ['Được nghỉ học', 'Được mẹ đưa đi chơi', 'Ngủ thêm một chút']],
+    ['Tôi là học sinh lớp 2', 'Các em lớp 1 trong ngày khai trường thế nào?', 'Rụt rè, níu chặt tay bố mẹ', ['Chạy nhảy khắp sân', 'Đến sớm nhất trường', 'Hát vang trên sân']],
+    ['Ngày hôm qua đâu rồi?', 'Theo lời bố, làm gì để “ngày qua vẫn còn”?', 'Học hành chăm chỉ', ['Giữ tờ lịch cũ', 'Ngủ thật nhiều', 'Đi chơi thật xa']],
+    ['Niềm vui của Bi và Bống', 'Bi và Bống nhìn thấy gì sau cơn mưa?', 'Cầu vồng', ['Mặt trăng', 'Bảy hũ vàng', 'Đàn chim']],
+    ['Niềm vui của Bi và Bống', 'Không có hũ vàng, hai anh em định làm gì?', 'Vẽ tặng nhau những món quà', ['Đi tìm hũ vàng', 'Khóc vì buồn', 'Đi ngủ']],
+    ['Làm việc thật là vui', 'Trong bài, con gà trống làm việc gì?', 'Gáy báo trời sắp sáng', ['Bắt sâu bảo vệ mùa màng', 'Báo phút, báo giờ', 'Nở hoa đón xuân']],
+    ['Làm việc thật là vui', 'Bé làm những việc gì?', 'Làm bài, đi học, quét nhà, nhặt rau', ['Chỉ đi chơi', 'Chỉ xem ti vi', 'Ngủ cả ngày']],
+    ['Em có xinh không?', 'Voi em hỏi mọi người câu gì?', 'Em có xinh không?', ['Em có khoẻ không?', 'Em có ngoan không?', 'Em có cao không?']],
+    ['Em có xinh không?', 'Cuối cùng voi em hiểu ra điều gì?', 'Mình chỉ xinh đẹp khi đúng là voi', ['Phải có sừng mới đẹp', 'Phải có râu mới đẹp', 'Phải giống hươu mới đẹp']],
+    ['Một giờ học', 'Thầy giáo cho cả lớp tập làm gì?', 'Tập nói trước lớp', ['Tập hát', 'Tập vẽ', 'Tập chạy']],
+    ['Một giờ học', 'Nhờ đâu Quang tự tin hơn?', 'Thầy và các bạn động viên', ['Quang được thưởng quà', 'Quang đọc theo sách', 'Bạn nói giúp Quang']],
+    ['Cây xấu hổ', 'Nghe tiếng động lạ, cây xấu hổ làm gì?', 'Co rúm mình lại', ['Vươn cao lên', 'Nở hoa', 'Hát vang']],
+    ['Cây xấu hổ', 'Cây xấu hổ tiếc điều gì?', 'Không được nhìn thấy con chim xanh', ['Bị gió thổi', 'Không có nước', 'Bị lá khô rơi vào']],
+    ['Cầu thủ dự bị', 'Vì sao lúc đầu chưa đội nào nhận gấu con?', 'Gấu chậm chạp, đá bóng chưa tốt', ['Gấu không thích bóng đá', 'Gấu đến muộn', 'Gấu hay cãi nhau']],
+    ['Cầu thủ dự bị', 'Hằng ngày gấu con làm gì để đá bóng giỏi?', 'Đến sân từ sớm để luyện tập', ['Ngủ thật nhiều', 'Xem các bạn đá', 'Bỏ đi chơi']],
+    ['Cô giáo lớp em', 'Khi học sinh chào, cô giáo đáp lại thế nào?', 'Cô mỉm cười thật tươi', ['Cô gật đầu im lặng', 'Cô vẫy tay chào', 'Cô không nghe thấy']],
+    ['Thời khoá biểu', 'Thời khoá biểu cho biết điều gì?', 'Thời gian học các môn của từng ngày trong tuần', ['Tên các bạn trong lớp', 'Thực đơn bữa trưa', 'Điểm số của em']],
+    ['Thời khoá biểu', 'Đọc thời khoá biểu theo trình tự nào?', 'Thứ - buổi - tiết - môn', ['Môn - tiết - buổi - thứ', 'Tiết - thứ - môn - buổi', 'Buổi - môn - thứ - tiết']],
+    ['Cái trống trường em', 'Trong những ngày hè, trống trường thế nào?', 'Nằm ngẫm nghĩ, buồn vì vắng các bạn', ['Đánh vang suốt ngày', 'Được mang đi sửa', 'Đi chơi cùng các bạn']],
+    ['Danh sách học sinh', 'Tên học sinh trong bản danh sách được xếp thế nào?', 'Theo thứ tự bảng chữ cái', ['Theo chiều cao', 'Theo tuổi', 'Ngẫu nhiên']],
+    ['Em học vẽ', 'Bạn nhỏ vẽ con thuyền có cánh buồm màu gì?', 'Đỏ thắm', ['Xanh biếc', 'Trắng tinh', 'Vàng óng']],
+    ['Cuốn sách của em', 'Người viết cuốn sách gọi là gì?', 'Tác giả', ['Nhà xuất bản', 'Mục lục', 'Người đọc']],
+    ['Cuốn sách của em', 'Phần cho biết các mục chính và vị trí của chúng trong sách gọi là gì?', 'Mục lục', ['Tên sách', 'Tác giả', 'Bìa sách']],
+    ['Cuốn sách của em', 'Tên nhà xuất bản thường được ghi ở đâu trên bìa sách?', 'Phía dưới bìa sách', ['Phía trên bìa sách', 'Ở giữa bìa sách', 'Ở trang cuối']],
+    ['Gọi bạn', 'Bê vàng và dê trắng là gì của nhau?', 'Đôi bạn thân', ['Hai anh em', 'Hai người lạ', 'Hàng xóm mới']],
+    ['Gọi bạn', 'Vì sao bê vàng phải đi tìm cỏ?', 'Trời hạn hán, suối cạn, cỏ khô', ['Bê vàng bị lạc', 'Dê trắng sai bê đi', 'Bê vàng muốn đi chơi']],
+    ['Tớ nhớ cậu', 'Vì sao kiến và sóc phải xa nhau?', 'Nhà kiến chuyển đến khu rừng khác', ['Hai bạn giận nhau', 'Sóc đi học xa', 'Kiến bị lạc đường']],
+    ['Tớ nhớ cậu', 'Kiến viết gì trong lá thư gửi sóc?', 'Sóc ơi, tớ cũng nhớ cậu!', ['Chào sóc!', 'Sóc thân mến!', 'Tạm biệt sóc!']],
+    ['Chữ A và những người bạn', 'Chữ A đứng ở vị trí nào trong bảng chữ cái tiếng Việt?', 'Đứng đầu', ['Đứng cuối', 'Đứng giữa', 'Đứng thứ hai']],
+    ['Chữ A và những người bạn', 'Chữ A muốn nhắn nhủ các bạn nhỏ điều gì?', 'Chăm đọc sách', ['Chăm xếp chữ cái', 'Chỉ học chữ A', 'Chăm chơi']],
+    ['Nhím nâu kết bạn', 'Lúc đầu nhím nâu là bạn thế nào?', 'Hiền lành, nhút nhát', ['Nghịch ngợm', 'Hay khoe khoang', 'Dữ tợn']],
+    ['Nhím nâu kết bạn', 'Vì sao nhím nâu nhận lời kết bạn với nhím trắng?', 'Nhím trắng tốt bụng, không có bạn thì buồn', ['Nhím trắng cho nhím nâu quà', 'Nhím trắng bắt phải chơi', 'Vì trời mưa to']],
+    ['Thả diều', 'Trong bài thơ, cánh diều được so sánh với những gì?', 'Trăng vàng, chiếc thuyền, hạt cau, lưỡi liềm', ['Con chim, đám mây', 'Bông hoa, chiếc lá', 'Ngôi sao, mặt trời']],
+    ['Tớ là lê-gô', 'Đồ chơi lê-gô còn được gọi là gì?', 'Đồ chơi lắp ráp', ['Đồ chơi nhồi bông', 'Đồ chơi điện tử', 'Đồ chơi dân gian']],
+    ['Rồng rắn lên mây', 'Nếu thầy thuốc bắt được khúc đuôi thì sao?', 'Bạn khúc đuôi đổi vai làm thầy thuốc', ['Trò chơi kết thúc', 'Cả nhóm thắng', 'Thầy thuốc phải hát']],
+    ['Nặn đồ chơi', 'Bé nặn thằng chuột để tặng ai?', 'Chú mèo', ['Bà', 'Mẹ', 'Cha']],
+    ['Sự tích hoa tỉ muội', 'Hai chị em trong truyện tên là gì?', 'Nết và Na', ['Bi và Bống', 'An và Mai', 'Hoa và Lan']],
+    ['Sự tích hoa tỉ muội', 'Vì sao dân làng đặt tên hoa là hoa tỉ muội?', 'Hoa đẹp như tình chị em Nết và Na', ['Hoa có màu đỏ', 'Hoa mọc bên sườn núi', 'Bụt đặt tên cho hoa']],
+    ['Em mang về yêu thương', 'Em bé mang đến cho gia đình điều gì?', 'Tình yêu thương', ['Nắng vàng và biển rộng', 'Mây và hoa', 'Quả nhãn']],
+    ['Mẹ', 'Trong đêm hè oi bức, mẹ làm gì cho con ngủ?', 'Ngồi đưa võng, quạt cho con', ['Kể chuyện cổ tích', 'Bật đèn sáng', 'Hát thật to']],
+    ['Trò chơi của bố', 'Khi chơi “ăn cỗ”, bố dạy Hường nết ngoan nào?', 'Lễ phép, đón đồ bằng hai tay', ['Biết nấu ăn', 'Ăn thật nhanh', 'Chăm quét nhà']],
+    ['Cánh cửa nhớ bà', 'Khi cháu còn nhỏ, ai cài then trên của cánh cửa?', 'Bà', ['Cháu', 'Bố', 'Mẹ']],
+    ['Thương ông', 'Khi ông bị đau chân, Việt đã làm gì?', 'Để ông vịn vai rồi đỡ ông lên', ['Mang gậy đến cho ông', 'Chạy đi chơi', 'Gọi bác sĩ']],
+    ['Ánh sáng của yêu thương', 'Ê-đi-xơn làm cách nào để phòng sáng hơn?', 'Đặt đèn nến trước tấm gương', ['Mở toang cửa sổ', 'Đốt lửa to', 'Mượn thêm nhiều đèn dầu']],
+    ['Chơi chong chóng', 'An nghĩ ra cách gì để bé Mai thắng?', 'Cho em giơ chong chóng trước quạt máy', ['Chạy chậm lại', 'Đổi chong chóng cho em', 'Không chơi nữa']]
+  ];
+  T.push({
+    id: 't14', chu: 'Đọc hiểu', name: 'Nhớ lại bài đọc trong sách', sgk: 'Bài 1–32 · Tiếng Việt 2 tập một',
+    gens: [(lv) => { const [title, q, a, w] = pick(SGK_READ); return mc(`Bài “${title}”: ${q}`, a, w, { explain: `Trong bài “${title}”: ${a}${/[.!?]$/.test(a) ? '' : '.'}` }); }]
+  });
+
+  /* Nói và đáp lời: chào hỏi, cảm ơn, xin lỗi, lịch sự (phần Nói và nghe của sách) */
+  const POLITE = [
+    ['Câu nào thể hiện thái độ lịch sự?', 'Dạ, cháu xin bác bát miến ạ.', ['Đưa tôi bát miến!', 'Bát miến đâu?', 'Cho cái bát miến.']],
+    ['Bạn va vào em làm em ngã. Bạn nên nói gì?', 'Xin lỗi bạn, mình không cố ý.', ['Tại bạn đứng đấy.', 'Đứng dậy đi.', 'Không sao đâu.']],
+    ['Bạn nhặt giúp em cái bút bị rơi. Em nói gì?', 'Cảm ơn bạn nhé!', ['Bút của tớ đấy.', 'Sao bạn nhặt chậm thế?', 'Đưa đây.']],
+    ['Bạn bị ốm phải nghỉ học. Em nên nói gì để an ủi bạn?', 'Bạn nghỉ ngơi cho khoẻ nhé, mình sẽ chép bài giúp bạn.', ['Bạn ốm thì kệ bạn.', 'Mai bạn đi học đi.', 'Ai bảo bạn ốm.']],
+    ['Sinh nhật bạn, em nói gì?', 'Chúc mừng sinh nhật bạn!', ['Bạn mấy tuổi rồi?', 'Quà của tớ đâu?', 'Tớ về đây.']],
+    ['Đến lớp gặp cô giáo, em nói gì?', 'Em chào cô ạ!', ['Chào!', 'Cô đến muộn thế.', 'Ê, cô ơi!']],
+    ['Trước khi đến trường, em chào mẹ thế nào?', 'Con chào mẹ, con đi học ạ!', ['Con đi đây.', 'Mẹ đưa con tiền đi.', 'Đi học chán quá.']],
+    ['Bạn chuyển đến trường khác. Em nói gì khi chia tay?', 'Tạm biệt bạn, nhớ giữ liên lạc với mình nhé!', ['Bạn đi luôn đi.', 'Kệ bạn.', 'Mình không quan tâm.']],
+    ['Bạn viết chữ rất đẹp. Em khen bạn thế nào?', 'Chữ bạn đẹp quá!', ['Chữ bạn bình thường.', 'Viết thế ai chẳng được.', 'Chữ tớ đẹp hơn.']],
+    ['Mẹ hướng dẫn em học bài. Em nói câu nào thể hiện lòng biết ơn?', 'Con cảm ơn mẹ đã giúp con học bài ạ.', ['Mẹ giảng chậm quá.', 'Con tự làm được rồi.', 'Mẹ làm hộ con đi.']]
+  ];
+  T.push({
+    id: 't15', chu: 'Nói và nghe', name: 'Nói và đáp lời (chào, cảm ơn, xin lỗi, chúc mừng)', sgk: 'Bài 1, 7, 18, 19, 28 · Nói và nghe',
+    gens: [(lv) => { const [q, a, w] = pick(POLITE); return mc(q, a, w, { explain: `Nên nói: “${a}”` }); }]
+  });
+
+  /* Đọc thời khoá biểu, danh sách học sinh (Bài 10, 12) */
+  const SUBJ = ['Toán', 'Tiếng Việt', 'Tiếng Anh', 'Âm nhạc', 'Mĩ thuật', 'Đạo đức', 'Tự nhiên và Xã hội', 'Giáo dục thể chất'];
+  const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu'];
+  const tkbTable = (tkb) => `<table class="tkb"><thead><tr><th>Tiết</th>${DAYS.map((d) => `<th>${d}</th>`).join('')}</tr></thead><tbody>${[0, 1, 2, 3].map((i) => `<tr><td>${i + 1}</td>${DAYS.map((d) => `<td>${tkb[d][i]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const makeTkb = () => { const tkb = {}; const special = shuffle(['Âm nhạc', 'Mĩ thuật', 'Đạo đức', 'Tự nhiên và Xã hội', 'Giáo dục thể chất']); DAYS.forEach((d, k) => { tkb[d] = shuffle(['Tiếng Việt', 'Tiếng Việt', 'Toán', special[k]]); }); return tkb; };
+  const KID_NAMES = ['Trần Trường An', 'Nguyễn Hà Anh', 'Đỗ Duy Bắc', 'Vũ Tiến Bình', 'Lê Thị Cúc', 'Phạm Minh Đức', 'Lê Hương Giang', 'Lê Gia Hân', 'Nguyễn Thanh Hương', 'Trịnh Cao Khải', 'Phùng Minh Khánh', 'Trần Hải Phong'];
+  T.push({
+    id: 't16', chu: 'Đi học vui sao', name: 'Đọc thời khoá biểu, danh sách học sinh', sgk: 'Bài 10, 12 · trang 44, 52',
+    gens: [
+      (lv) => { const tkb = makeTkb(); const subj = pick(['Âm nhạc', 'Mĩ thuật', 'Đạo đức', 'Tự nhiên và Xã hội', 'Giáo dục thể chất']); const day = DAYS.find((d) => tkb[d].includes(subj)); return mc(`Xem thời khoá biểu: lớp có tiết ${subj} vào thứ mấy?`, day, DAYS.filter((d) => d !== day).slice(0, 3), { visual: tkbTable(tkb), explain: `Tìm ô ghi “${subj}” rồi nhìn lên đầu cột: ${day}.` }); },
+      (lv) => { const tkb = makeTkb(); const day = pick(DAYS); const n = tkb[day].filter((x) => x === 'Tiếng Việt').length; return num(`Xem thời khoá biểu: ${day} có mấy tiết Tiếng Việt?`, n, { visual: tkbTable(tkb), explain: `Đếm các ô “Tiếng Việt” trong cột ${day}: ${n} tiết.` }); },
+      (lv) => { const tkb = makeTkb(); const day = pick(DAYS), i = rnd(0, 3); return mc(`Xem thời khoá biểu: tiết ${i + 1} ${day.toLowerCase()} học môn gì?`, tkb[day][i], SUBJ.filter((x) => x !== tkb[day][i]).slice(0, 3), { visual: tkbTable(tkb), explain: `Cột ${day}, hàng tiết ${i + 1}: ${tkb[day][i]}.` }); },
+      (lv) => { const list = sample(KID_NAMES, 5); const sorted = list.slice().sort((a, b) => a.split(' ').pop().localeCompare(b.split(' ').pop(), 'vi')); const k = rnd(1, 5); return mc(`Xếp tên các bạn theo thứ tự bảng chữ cái của tên (chữ cuối): ${list.join('; ')}. Bạn nào đứng thứ ${k}?`, sorted[k - 1], list.filter((x) => x !== sorted[k - 1]).slice(0, 3), { explain: `Thứ tự đúng: ${sorted.join('; ')}.` }); }
+    ]
+  });
+
+  const spellGame = (lv) => {
+    let pool = SPELL_GAME.filter((x) => x[2] === lv);
+    const [w, hint] = pick(pool);
+    const L = letters(w);
+    let tiles = shuffle(L), k = 0;
+    while (k++ < 12 && L.length > 1 && tiles.join('') === L.join('')) tiles = shuffle(L);
+    return { kind: 'spell', q: `Đố em: ${hint} Xếp các chữ cái thành từ đúng.`, tiles, answer: w, explain: `Từ đúng là “${w}”: ${L.join(' – ')}.` };
+  };
+  T.push({
+    id: 't13', chu: 'Trò chơi chữ', name: 'Xếp chữ cái thành từ', sgk: 'Ôn chính tả và vốn từ cả học kì',
+    gens: [spellGame]
+  });
+
+  g.TV = { topics: T, READINGS, SPELL_GAME, letters };
 })(window);

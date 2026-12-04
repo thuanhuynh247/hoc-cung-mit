@@ -156,6 +156,12 @@ kbd { font-family: var(--display); font-size: .75rem; border: 1px solid var(--li
 .w { border: 2px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 14px; font-size: 1.1rem; font-weight: 700; min-height: 44px; }
 .w.on { background: var(--hi); border-color: var(--warm); }
 .order .btn { align-self: flex-start; }
+.spell .slots, .spell .bank { justify-content: center; }
+.spell .tile { width: 52px; min-height: 56px; padding: 0; font-family: 'Lexend', sans-serif; font-size: 1.6rem; text-transform: none; display: inline-flex; align-items: center; justify-content: center; }
+.spell .slot { width: 52px; height: 56px; border-bottom: 3px solid var(--muted); display: inline-block; }
+.spell .tile.gone { visibility: hidden; border: 0; display: inline-block; }
+.spell .row.center { justify-content: center; gap: 12px; }
+@media (max-width: 420px) { .spell .tile, .spell .slot { width: 42px; height: 48px; min-height: 48px; font-size: 1.35rem; } }
 .feedback { display: flex; gap: 12px; align-items: center; border-radius: 14px; padding: 12px 14px; }
 .feedback.good { background: var(--good-bg); } .feedback.bad { background: var(--bad-bg); }
 .feedback b { font-family: var(--display); }
@@ -241,3 +247,10 @@ textarea { width: 100%; font: inherit; font-size: .8rem; border-radius: 10px; bo
   .wrap { padding: 0; max-width: none; }
   .sheet { border: 0; padding: 0; }
 }
+
+/* Thời khoá biểu trong câu hỏi Tiếng Việt */
+.tkb { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 8px 0; background: var(--card); table-layout: fixed; }
+.tkb th, .tkb td { border: 1px solid var(--line); padding: 4px 3px; text-align: center; overflow-wrap: anywhere; }
+.tkb th { background: var(--bg); font-family: var(--display); font-weight: 600; }
+.tkb td:first-child, .tkb th:first-child { width: 2.6em; font-weight: 700; }
+@media (max-width: 420px) { .tkb { font-size: .72rem; } .tkb th, .tkb td { padding: 3px 1px; } }

@@ -10,14 +10,14 @@
   const EXAMS = [
     { id: 'gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'], n: 10, minutes: 35 },
     { id: 'ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: SUBJECTS.toan.topics.map((t) => t.id), n: 15, minutes: 40 },
-    { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11'], n: 10, minutes: 35 },
-    { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: SUBJECTS.tv.topics.map((t) => t.id), n: 15, minutes: 40 }
+    { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11', 't13'], n: 12, minutes: 35, reading: ['Em lớn lên từng ngày', 'Đi học vui sao'] },
+    { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: SUBJECTS.tv.topics.map((t) => t.id), n: 16, minutes: 40, reading: true }
   ];
   const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨'];
 
   /* ---------- Lưu trữ ---------- */
   const KEY = 'hoc-cung-mit.v1';
-  const blank = () => ({ profiles: [], deleted: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true } });
+  const blank = () => ({ profiles: [], deleted: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true, dayMin: 0 } });
   let DB = blank();
   try { const raw = localStorage.getItem(KEY); if (raw) DB = Object.assign(blank(), JSON.parse(raw)); } catch (e) { /* trình duyệt chặn lưu trữ */ }
   const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
@@ -95,7 +95,17 @@
       if (!seen.has(sig) || k === 11) { seen.add(sig); q.topic = t.id; q.level = lv; return q; }
     }
   };
-  const makeSet = (topicIds, n) => {
+  /* Đề Tiếng Việt: mở đầu bằng một bài đọc và 4 câu hỏi về bài đó, giống phần Đọc hiểu của đề kiểm tra thật */
+  const readingBlock = (chus) => {
+    const pool = window.TV.READINGS.filter((r) => !chus || chus.includes(r.chu));
+    const r = pick(pool);
+    return shuffle(r.qs).slice(0, 4).map(([q, a, w], i) => Object.assign(window.U.mc(`Câu ${i + 1} (đọc hiểu): ${q}`, a, w, { passage: { title: r.title, text: r.text }, explain: `Đọc lại bài “${r.title}”: ${a}${/[.!?]$/.test(a) ? '' : '.'}` }), { topic: r.chu === 'Em lớn lên từng ngày' || r.chu === 'Đi học vui sao' ? 't11' : 't12', level: 2 }));
+  };
+  const makeSet = (topicIds, n, opt = {}) => {
+    if (opt.reading) {
+      const head = readingBlock(opt.reading === true ? null : opt.reading);
+      return head.concat(makeSet(topicIds.filter((id) => id !== 't11' && id !== 't12'), n - head.length));
+    }
     const seen = new Set();
     let order = [];
     while (order.length < n) order = order.concat(shuffle(topicIds));
@@ -168,6 +178,7 @@
       <section class="hello">${mascot('happy', 72)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
+      ${S.limitMsg || overLimit() ? `<section class="tip limit"><b>Hôm nay em đã học đủ ${DB.settings.dayMin} phút rồi.</b> Mình nghỉ ngơi, chơi với gia đình, mai học tiếp nhé! (Ba mẹ đổi thời gian trong Góc phụ huynh.)</section>` : ''}
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
       <div class="subjects">${subjCard('toan')}${subjCard('tv')}</div>
       <section class="block"><h2>Ôn thi học kì 1</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
@@ -215,12 +226,17 @@
       body = `<div class="order"><div class="sentence ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}">${picked.length ? picked.map((pi, k) => `<button class="w on" data-act="unpick" data-k="${k}" ${answered ? 'disabled' : ''}>${esc(q.parts[pi].t)}</button>`).join('') : '<span class="ph">Bấm các từ bên dưới…</span>'}</div>
         <div class="bank">${q.parts.map((p, i) => picked.includes(i) ? '' : `<button class="w" data-act="pickw" data-i="${i}" ${answered ? 'disabled' : ''}>${esc(p.t)}</button>`).join('')}</div>
         ${answered ? '' : `<button class="btn" data-act="submit-order" ${picked.length < q.parts.length ? 'disabled' : ''}>Xong</button>`}</div>`;
+    } else if (q.kind === 'spell') {
+      const picked = Q.order || [];
+      body = `<div class="order spell"><div class="sentence slots ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}">${q.tiles.map((_, k) => picked[k] !== undefined ? `<button class="w tile on" data-act="unpick" data-k="${k}" ${answered ? 'disabled' : ''}>${esc(q.tiles[picked[k]])}</button>` : '<span class="slot"></span>').join('')}</div>
+        <div class="bank">${q.tiles.map((t, i) => picked.includes(i) ? '<span class="tile gone"></span>' : `<button class="w tile" data-act="pickw" data-i="${i}" ${answered ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+        ${answered ? '' : `<div class="row center"><button class="ghost small" data-act="spell-hint" ${Q.hinted ? 'disabled' : ''}>Gợi ý chữ đầu</button><button class="btn" data-act="submit-order" ${picked.length < q.tiles.length ? 'disabled' : ''}>Xong</button></div>`}</div>`;
     }
     let fb = '';
     if (answered && !exam) {
       const ok = Q.results[Q.i];
       const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answer;
-      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'happy' : 'sad', 44)}<div><b>${ok ? pick(['Đúng rồi!', 'Giỏi quá!', 'Chính xác!', 'Tuyệt vời!']) : 'Chưa đúng rồi.'}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'happy' : 'sad', 44)}<div><b>${ok ? (Q.streak >= 3 ? `Đúng liền ${Q.streak} câu, giỏi quá!` : pick(['Đúng rồi!', 'Giỏi quá!', 'Chính xác!', 'Tuyệt vời!'])) : 'Chưa đúng rồi.'}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -231,7 +247,7 @@
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak ? '<button class="speak" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>' : ''}</div>
         ${body}${fb}
         ${answered ? `<div class="row end"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
-        <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
+        <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).' : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
   };
 
@@ -257,6 +273,7 @@
         let body = '';
         if (q.kind === 'mc') body = `<ol class="abcd">${q.options.map((o) => `<li>${o && o.html ? `<span class="mini">${o.html}</span>` : esc(o)}</li>`).join('')}</ol>`;
         else if (q.kind === 'num') body = `<div class="blank">Trả lời: ……………${q.unit ? ' ' + q.unit : ''}</div>`;
+        else if (q.kind === 'spell') body = `<div class="order-print">${q.tiles.map((t) => `<span>${esc(t)}</span>`).join(' / ')}</div><div class="blank">→ ${'＿ '.repeat(q.tiles.length)}</div>`;
         else body = `<div class="order-print">${q.parts.map((p) => `<span>${esc(p.t)}</span>`).join(' / ')}</div><div class="blank">→ ……………………………………………………</div>`;
         return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}</li>`;
       };
@@ -285,7 +302,7 @@
       const tot = ALL_TOPICS.reduce((a, t) => { const s = topicStat(p, t.id); return { n: a.n + s.n, c: a.c + s.c }; }, { n: 0, c: 0 });
       const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
       const hist = (p.history || []).slice(-8).reverse();
-      return `<section class="card kid"><header><span class="big-av">${p.avatar}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small></div></header>
+      return `<section class="card kid"><header><span class="big-av">${p.avatar}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small></div></header>
         <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${ALL_TOPICS.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${SUBJECTS[t.subj].name}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
@@ -296,6 +313,7 @@
       ${rows || '<p>Chưa có hồ sơ nào.</p>'}
       <section class="card"><h2>Cài đặt</h2>
         <div class="row"><label for="eye">Nhắc bé nghỉ mắt sau</label><select id="eye" data-act="set-eye">${[[10, '10 phút'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [0, 'Không nhắc']].map(([v, l]) => `<option value="${v}" ${st.eyeMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="row"><label for="daymin">Mỗi bé học tối đa mỗi ngày</label><select id="daymin" data-act="set-day">${[[0, 'Không giới hạn'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [45, '45 phút'], [60, '60 phút']].map(([v, l]) => `<option value="${v}" ${(st.dayMin || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label><input type="checkbox" data-act="set-read" ${st.autoRead ? 'checked' : ''}> Tự đọc to câu hỏi (cho bé chưa đọc thạo)</label></div>
         <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời</label></div></section>
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
@@ -331,7 +349,7 @@
   let activeMs = 0, lastTick = Date.now();
   setInterval(() => {
     const now = Date.now();
-    if (S.view === 'quiz' && document.visibilityState === 'visible') activeMs += now - lastTick;
+    if (S.view === 'quiz' && document.visibilityState === 'visible') { activeMs += now - lastTick; const p = me(); if (p) { p.secs = p.secs || {}; const k = today(); p.secs[k] = (p.secs[k] || 0) + Math.round((now - lastTick) / 1000); } }
     lastTick = now;
     if (DB.settings.eyeMin && activeMs > DB.settings.eyeMin * 60000 && !document.getElementById('eye-break')) {
       activeMs = 0;
@@ -344,15 +362,18 @@
   }, 1000);
 
   /* ---------- Bắt đầu / chấm ---------- */
+  const usedMin = (p) => Math.floor(((p.secs || {})[today()] || 0) / 60);
+  const overLimit = () => { const p = me(); return p && DB.settings.dayMin && usedMin(p) >= DB.settings.dayMin; };
   const startQuiz = (topicIds, title, mode = 'practice', extra = {}) => {
+    if (overLimit()) return go('home', { limitMsg: true });
     const n = extra.n || 10;
-    const items = makeSet(topicIds, n);
+    const items = makeSet(topicIds, n, { reading: extra.reading });
     go('quiz', { quiz: Object.assign({ items, i: 0, results: [], given: [], title, mode, topicIds, answered: false }, extra, mode === 'exam' ? { deadline: Date.now() + (extra.minutes || 30) * 60000 } : {}) });
   };
 
   const answer = (ok, given) => {
     const Q = S.quiz;
-    Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = given;
+    Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = given; Q.streak = ok ? (Q.streak || 0) + 1 : 0;
     if (Q.mode !== 'exam') beep(ok);
     render();
   };
@@ -369,10 +390,10 @@
     const mark = Math.round(score / total * 20) / 2;
     p.history = (p.history || []).concat({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }).slice(-200);
     save();
-    go('result', { result: { items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj } } } });
+    go('result', { result: { items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
   };
 
-  const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : (Q.order || []).map((i) => q.parts[i].t).join(' ');
+  const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
 
   /* ---------- Sự kiện ---------- */
   app.addEventListener('click', (e) => {
@@ -388,7 +409,7 @@
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
       case 'start': { const t = topicById(b.dataset.t); return startQuiz([t.id], t.name, 'practice', { subj: t.subj }); }
       case 'mix': return startQuiz(SUBJECTS[b.dataset.s].topics.map((t) => t.id), `Trộn chủ đề · ${SUBJECTS[b.dataset.s].name}`, 'practice', { subj: b.dataset.s });
-      case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj }); }
+      case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
       case 'quit': return go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
       case 'speak': return speak(Q.items[Q.i].q);
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
@@ -397,10 +418,11 @@
       case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(parseInt(Q.input, 10) === q.answer, Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
       case 'unpick': Q.order.splice(+b.dataset.k, 1); return render();
-      case 'submit-order': { const q = Q.items[Q.i]; const s = Q.order.map((i) => q.parts[i].t).join(' ') + '.'; return answer(s === q.answer, s); }
+      case 'submit-order': { const q = Q.items[Q.i]; if (q.kind === 'spell') { const w = Q.order.map((i) => q.tiles[i]).join(''); return answer(w === q.answer.replace(/\s+/g, ''), w); } const s = Q.order.map((i) => q.parts[i].t).join(' ') + '.'; return answer(s === q.answer, s); }
+      case 'spell-hint': { const q = Q.items[Q.i]; const first = window.TV.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();
-        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; render(); return window.scrollTo(0, 0);
+        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; render(); return window.scrollTo(0, 0);
       case 'again': { const a = S.result.again; return startQuiz(a.topicIds, a.title, a.mode, a.extra); }
       case 'worksheet': return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
       case 'ws-subj': S.ws = { subj: b.dataset.s, picked: [], n: S.ws.n }; return render();
@@ -443,6 +465,7 @@
     if (act === 'ws-topic') { const W = S.ws; W.picked = t.checked ? W.picked.concat(t.value) : W.picked.filter((x) => x !== t.value); return render(); }
     if (act === 'ws-n') { S.ws.n = +t.value; return; }
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
+    if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
     if (act === 'set-sound') { DB.settings.sound = t.checked; save(); return; }
   });
