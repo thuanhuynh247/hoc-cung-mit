@@ -1,0 +1,40 @@
+/* Giọng đọc thu sẵn: các câu cố định được đọc trước bằng VieNeu-TTS (giấy phép Apache 2.0) và lưu thành tệp MP3 trong audio/v/.
+   Câu nào có tệp thì phát tệp (giọng tự nhiên, giống nhau trên mọi máy); câu nào chưa có (ví dụ câu Toán có số ngẫu nhiên)
+   thì dùng giọng tiếng Việt có sẵn trên máy. Tên tệp là mã băm của câu, để trang tự tìm được tệp đúng. */
+(function (g) {
+  const G = { base: 'audio/v/', set: new Set(), ready: false };
+  G.norm = (s) => String(s).normalize('NFC').replace(/\s+/g, ' ').trim();
+  G.hash = (s) => { let h = 0x811c9dc5; for (const ch of G.norm(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); };
+
+  /* Lời của Mít: dùng chung cho màn hình và cho công cụ tạo giọng, để chữ trên màn hình và tệp âm thanh luôn khớp nhau */
+  G.LOI = {
+    praise: ['Đúng rồi!', 'Chính xác!', 'Em làm cẩn thận lắm!', 'Em suy nghĩ giỏi quá!', 'Tuyệt vời!'],
+    streak: (n) => `Đúng liền ${n} câu, em làm cẩn thận quá!`,
+    fixed: 'Đúng rồi! Em đã tự sửa được, giỏi lắm.',
+    wrong: 'Chưa đúng, không sao cả. Mình cùng xem lại nhé.',
+    retry: 'Chưa đúng rồi. Em đọc lại câu hỏi và thử thêm một lần nhé!',
+    perfect: 'Tuyệt đối! Em làm đúng hết rồi.',
+    good: 'Làm tốt lắm! Em cố gắng thêm chút nữa nhé.',
+    tryMore: 'Cố lên nhé! Mình luyện thêm một lượt nữa là giỏi ngay.',
+    sticker: 'Em nhận được một nhãn dán mới!',
+    eye: 'Mình nghỉ mắt một chút nhé! Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.',
+    eyeDone: 'Mắt khoẻ rồi! Mình học tiếp nhé.',
+    hello: 'Xin chào! Mình là Mít. Hôm nay mình cùng học Toán và Tiếng Việt nhé.'
+  };
+  G.fixedLines = () => { const L = G.LOI; return [...L.praise, ...[3, 4, 5, 6, 7, 8, 9, 10].map(L.streak), L.fixed, L.wrong, L.retry, L.perfect, L.good, L.tryMore, L.sticker, L.eye, L.eyeDone, L.hello]; };
+
+  if (typeof fetch === 'function' && g.document) {
+    fetch(G.base + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((a) => { a.forEach((h) => G.set.add(h)); G.ready = true; }).catch(() => { });
+  }
+  let cur = null;
+  G.has = (t) => G.set.has(G.hash(t));
+  G.stop = () => { if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
+  /* Phát tệp của câu t; trả về false nếu chưa có tệp để nơi gọi dùng giọng máy */
+  G.play = (t) => {
+    if (!G.has(t)) return false;
+    G.stop();
+    try { cur = new Audio(G.base + G.hash(t) + '.mp3'); const p = cur.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { return false; }
+    return true;
+  };
+  g.GIONG = G;
+})(window);

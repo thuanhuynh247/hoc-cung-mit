@@ -89,7 +89,12 @@
     document.body.appendChild(t); setTimeout(() => t.remove(), ms);
   };
   const NO_VOICE = 'Máy này chưa có giọng đọc tiếng Việt. Ba mẹ xem cách cài trong <b>Góc phụ huynh</b> nhé.';
+  const GI = window.GIONG || { play: () => false, stop: () => { }, has: () => false, LOI: {} };
+  const L = GI.LOI;
+  /* Lời Mít nói (khen, động viên): chỉ phát tệp thu sẵn, không dùng giọng máy để tránh giọng lạ */
+  const say = (line, delay = 0) => { if (DB.settings.sound === false || DB.settings.voiceFb === false) return; setTimeout(() => GI.play(line), delay); };
   const speak = (text, quiet) => {
+    if (GI.play(text)) { if (canSpeak) speechSynthesis.cancel(); return; }
     if (!canSpeak) { if (!quiet) toast(NO_VOICE); return; }
     if (!viVoice) loadVoices();
     if (!viVoice) { if (!quiet && voicesLoaded) toast(NO_VOICE); if (voicesLoaded) return; }
@@ -154,7 +159,7 @@
   /* ---------- Trạng thái màn hình ---------- */
   let S = { view: DB.current && me() ? 'home' : 'profiles' };
   const app = document.getElementById('app');
-  const go = (view, extra = {}) => { if (canSpeak) speechSynthesis.cancel(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
+  const go = (view, extra = {}) => { if (canSpeak) speechSynthesis.cancel(); GI.stop(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
 
   /* ---------- Nhân vật Mít (quả mít) ---------- */
   /* Bốn nét mặt: happy (vui), cheer (reo mừng), think (đang nghĩ, động viên thử lại), calm (bình tĩnh, khi chưa đúng) */
@@ -290,10 +295,10 @@
     if (answered && !exam) {
       const ok = Q.results[Q.i];
       const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answer;
-      const praise = Q.tried ? 'Đúng rồi! Em đã tự sửa được, giỏi lắm.' : Q.streak >= 3 ? `Đúng liền ${Q.streak} câu, em làm cẩn thận quá!` : pick(['Đúng rồi!', 'Chính xác!', 'Em làm cẩn thận lắm!', 'Em suy nghĩ giỏi quá!', 'Tuyệt vời!']);
-      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : 'Chưa đúng, không sao cả. Mình cùng xem lại nhé.'}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+      const praise = Q.praise || L.praise[0];
+      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     } else if (Q.tried && !answered && !exam) {
-      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>Chưa đúng rồi. Em đọc lại câu hỏi và thử thêm một lần nhé!</b>${q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
+      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>${L.retry}</b>${q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -301,7 +306,7 @@
       <div class="dots">${dots}</div>
       ${exam && Q.deadline ? `<div class="timer" id="timer"></div>` : ''}
       <section class="qcard">${renderVisual(q)}
-        <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak ? '<button class="speak" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>' : ''}</div>
+        <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
         ${body}${fb}
         ${answered ? `<div class="row end"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).' : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
@@ -374,6 +379,7 @@
         <div class="row"><label for="daymin">Mỗi bé học tối đa mỗi ngày</label><select id="daymin" data-act="set-day">${[[0, 'Không giới hạn'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [45, '45 phút'], [60, '60 phút']].map(([v, l]) => `<option value="${v}" ${(st.dayMin || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label><input type="checkbox" data-act="set-read" ${st.autoRead ? 'checked' : ''}> Tự đọc to câu hỏi (cho bé chưa đọc thạo)</label></div>
         <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời (tiếng chuông nhẹ, không có nhạc nền)</label></div>
+        <div class="row"><label><input type="checkbox" data-act="set-vfb" ${st.voiceFb !== false ? 'checked' : ''}> Mít nói lời khen, lời động viên sau mỗi câu</label></div>
         <div class="row"><label><input type="checkbox" data-act="set-fx" ${st.effects !== false ? 'checked' : ''}> Hiệu ứng chuyển động (pháo giấy cuối bài, Mít nhảy mừng)</label></div>
         <div class="voice-note">${voiceStatus()}</div></section>
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
@@ -395,6 +401,7 @@
     if (S.view === 'result' && !S.result.played) {
       S.result.played = true; const r = S.result.score / S.result.total;
       setTimeout(() => { sfx(r >= 0.5 ? 'win' : 'pop'); if (r >= 0.7) confetti(); }, 150);
+      say(S.result.sticker ? L.sticker : r === 1 ? L.perfect : r >= 0.7 ? L.good : L.tryMore, 1500);
     }
     document.documentElement.classList.toggle('no-fx', DB.settings.effects === false);
     if (S.view === 'profiles' && S.adding) { const i = document.getElementById('pname'); if (i) i.focus(); }
@@ -421,16 +428,20 @@
       const d = document.createElement('div'); d.id = 'eye-break'; d.className = 'overlay';
       let left = 20;
       d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mình nghỉ mắt một chút nhé!</h2><p>Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.</p><p class="big" id="eye-left">${left}</p></div>`;
-      document.body.appendChild(d);
-      const t = setInterval(() => { left--; const el = document.getElementById('eye-left'); if (el) el.textContent = left; if (left <= 0) { clearInterval(t); d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mắt khoẻ rồi!</h2><button class="btn" id="eye-done">Học tiếp</button></div>`; document.getElementById('eye-done').onclick = () => d.remove(); } }, 1000);
+      document.body.appendChild(d); say(L.eye, 300);
+      const t = setInterval(() => { left--; const el = document.getElementById('eye-left'); if (el) el.textContent = left; if (left <= 0) { clearInterval(t); d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mắt khoẻ rồi!</h2><button class="btn" id="eye-done">Học tiếp</button></div>`; document.getElementById('eye-done').onclick = () => d.remove(); say(L.eyeDone); } }, 1000);
     }
   }, 1000);
 
   /* ---------- Bắt đầu / chấm ---------- */
   const voiceStatus = () => {
-    if (!canSpeak) return '<b>Giọng đọc:</b> trình duyệt này không hỗ trợ đọc to. Ba mẹ thử mở bằng Chrome hoặc Safari.';
-    if (viVoice) return `<b>Giọng đọc tiếng Việt:</b> đã có (${esc(viVoice.name)}). <button class="ghost small" data-act="test-voice">Nghe thử</button>`;
-    return `<b>Máy này chưa có giọng đọc tiếng Việt</b>, nên nút loa sẽ không đọc. Cách cài (miễn phí):<br>• iPhone, iPad: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải giọng “Linh”.<br>• Android: Cài đặt → tìm “Chuyển văn bản thành giọng nói” → Công cụ ưu tiên Google → Cài đặt dữ liệu giọng nói → Tiếng Việt.<br>• Máy tính Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng → Tiếng Việt. Hoặc dùng trình duyệt Edge.<br>Cài xong, ba mẹ tải lại trang. <button class="ghost small" data-act="test-voice">Nghe thử</button>`;
+    const rec = `<b>Giọng đọc của Mít:</b> lời khen, bài đọc hiểu và câu hỏi Tiếng Việt đã được thu sẵn bằng giọng đọc tiếng Việt tự nhiên, nghe giống nhau trên mọi máy. <button class="ghost small" data-act="test-voice">Nghe thử</button>`;
+    const how = `Cách cài (miễn phí):<br>• iPhone, iPad: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải giọng “Linh”.<br>• Android: Cài đặt → tìm “Chuyển văn bản thành giọng nói” → Công cụ ưu tiên Google → Cài đặt dữ liệu giọng nói → Tiếng Việt.<br>• Máy tính Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng → Tiếng Việt. Hoặc dùng trình duyệt Edge.<br>Cài xong, ba mẹ tải lại trang.`;
+    let machine;
+    if (!canSpeak) machine = '<b>Câu Toán có số thay đổi:</b> trình duyệt này không đọc được. Ba mẹ thử mở bằng Chrome hoặc Safari.';
+    else if (viVoice) machine = `<b>Câu Toán có số thay đổi:</b> đọc bằng giọng tiếng Việt của máy (${esc(viVoice.name)}). <button class="ghost small" data-act="test-machine">Nghe thử</button>`;
+    else machine = `<b>Câu Toán có số thay đổi:</b> máy này chưa có giọng đọc tiếng Việt nên chưa đọc được. ${how}`;
+    return `<p>${rec}</p><p>${machine}</p>`;
   };
   const usedMin = (p) => Math.floor(((p.secs || {})[today()] || 0) / 60);
   const overLimit = () => { const p = me(); return p && DB.settings.dayMin && usedMin(p) >= DB.settings.dayMin; };
@@ -448,11 +459,15 @@
     if (!ok && Q.mode !== 'exam' && !Q.tried && canRetry(q)) {
       Q.tried = true; if (q.kind === 'mc') Q.wrongPicks = (Q.wrongPicks || []).concat(Q.choice);
       Q.input = ''; Q.order = []; Q.hinted = false; Q.firstGiven = given;
-      sfx('oops'); return render();
+      sfx('oops'); say(L.retry, 450); return render();
     }
     Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = ok || !Q.tried ? given : `${Q.firstGiven}, rồi ${given}`;
     Q.streak = ok && !Q.tried ? (Q.streak || 0) + 1 : 0;
-    if (Q.mode !== 'exam') sfx(ok ? ([3, 5, 10].includes(Q.streak) ? 'streak' : 'ok') : 'oops');
+    if (Q.mode !== 'exam') {
+      Q.praise = Q.tried ? L.fixed : Q.streak >= 3 && Q.streak <= 10 ? L.streak(Q.streak) : pick(L.praise);
+      sfx(ok ? ([3, 5, 10].includes(Q.streak) ? 'streak' : 'ok') : 'oops');
+      say(ok ? Q.praise : L.wrong, 450);
+    }
     render();
   };
 
@@ -492,7 +507,8 @@
       case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
       case 'quit': return go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
       case 'speak': return speak(Q.items[Q.i].q);
-      case 'test-voice': return speak('Xin chào! Mình là Mít. Hôm nay mình cùng học Toán và Tiếng Việt nhé.');
+      case 'test-voice': return speak(L.hello);
+      case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
       case 'choose': { if (Q.answered) return; const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
       case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : ((Q.input || '') + k).slice(0, 3); return render(); }
@@ -549,6 +565,7 @@
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
     if (act === 'set-sound') { DB.settings.sound = t.checked; save(); if (t.checked) sfx('ok'); return; }
+    if (act === 'set-vfb') { DB.settings.voiceFb = t.checked; save(); if (t.checked) say(L.praise[2]); return; }
     if (act === 'set-fx') { DB.settings.effects = t.checked; save(); return render(); }
   });
 
