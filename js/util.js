@@ -61,5 +61,14 @@
     return `<div class="column-calc" aria-label="${a} ${op} ${b}"><span></span><span>${pad(a)}</span><span class="op">${op}</span><span>${pad(b)}</span><span></span><span class="line">${' '.repeat(w)}</span></div>`;
   };
 
+  /* Hình minh hoạ (bộ Fluent Emoji của Microsoft, giấy phép MIT, lưu sẵn trong img/e) */
+  U.img = (name, alt = '', cls = 'pic') => `<img class="${cls}" src="img/e/${name}.svg" alt="${U.esc(alt)}" width="40" height="40" loading="lazy" draggable="false">`;
+  /* Vẽ n đồ vật, xếp theo hàng 5 (như khung đếm) để bé dễ đếm */
+  U.pics = (name, n, alt = '') => {
+    const rows = [];
+    for (let i = 0; i < n; i += 5) rows.push(`<span class="pic-row">${Array.from({ length: Math.min(5, n - i) }, () => U.img(name, '', 'pic')).join('')}</span>`);
+    return `<span class="pics" role="img" aria-label="${U.esc(alt || n + ' hình')}">${rows.join('')}</span>`;
+  };
+
   g.U = U;
 })(window);

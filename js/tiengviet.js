@@ -1,7 +1,7 @@
 /* Ngân hàng sinh đề Tiếng Việt 2, học kì 1 – bám theo mục lục SGK Tiếng Việt 2 tập một (Kết nối tri thức với cuộc sống).
    Bài đọc hiểu là văn bản tự soạn theo chủ điểm của sách (không chép nguyên văn SGK). */
 (function (g) {
-  const { pick, shuffle, sample, mc, esc, rnd, num } = g.U;
+  const { pick, shuffle, sample, mc, esc, rnd, num, img } = g.U;
 
   const ALPHABET = ['a', 'ă', 'â', 'b', 'c', 'd', 'đ', 'e', 'ê', 'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'ô', 'ơ', 'p', 'q', 'r', 's', 't', 'u', 'ư', 'v', 'x', 'y'];
   const FIRST_NAMES = { a: 'An', ă: 'Ăng', â: 'Ân', b: 'Bình', c: 'Cúc', d: 'Dung', đ: 'Đức', e: 'Em', ê: 'Ếch', g: 'Giang', h: 'Hùng', i: 'Inh', k: 'Khánh', l: 'Lan', m: 'Minh', n: 'Nga', o: 'Oanh', ô: 'Ông', ơ: 'Ơn', p: 'Phúc', q: 'Quân', r: 'Rạng', s: 'Sơn', t: 'Tú', u: 'Uyên', ư: 'Ưng', v: 'Vy', x: 'Xuân', y: 'Yến' };
@@ -388,12 +388,51 @@
     const L = letters(w);
     let tiles = shuffle(L), k = 0;
     while (k++ < 12 && L.length > 1 && tiles.join('') === L.join('')) tiles = shuffle(L);
-    return { kind: 'spell', q: `Đố em: ${hint} Xếp các chữ cái thành từ đúng.`, tiles, answer: w, explain: `Từ đúng là “${w}”: ${L.join(' – ')}.` };
+    const pic = SPELL_PIC[w];
+    return { kind: 'spell', q: `Đố em: ${hint} Xếp các chữ cái thành từ đúng.`, tiles, answer: w, explain: `Từ đúng là “${w}”: ${L.join(' – ')}.`, visual: pic && lv === 1 ? `<div class="pic-hero">${img(pic, 'Tranh gợi ý', 'pic big')}</div>` : undefined };
   };
   T.push({
     id: 't13', chu: 'Trò chơi chữ', name: 'Xếp chữ cái thành từ', sgk: 'Ôn chính tả và vốn từ cả học kì',
     gens: [spellGame]
   });
 
-  g.TV = { topics: T, READINGS, SPELL_GAME, letters };
+  /* ---------- Tranh minh hoạ: nhìn tranh, chọn từ (bộ hình Fluent Emoji, MIT) ---------- */
+  const SPELL_PIC = { 'cặp': 'backpack', 'bút': 'pencil', 'vở': 'notebook', 'mèo': 'catfull', 'gà': 'rooster', 'cá': 'fish', 'diều': 'kite', 'hoa': 'flower', 'sách': 'book', 'trường': 'school', 'xe': 'bicycle', 'gấu': 'teddy', 'bóng': 'ball', 'rùa': 'turtle', 'trăng': 'moon', 'bà': 'grandma', 'ông': 'grandpa', 'mẹ': 'woman' };
+  /* [tên hình, từ đúng, các từ viết sai/nhiễu, loại từ] */
+  const PICS = [
+    ['buffalo', 'con trâu', ['con châu', 'con trau', 'con bò'], 'vật'], ['cow', 'con bò', ['con bõ', 'con trâu', 'con dê'], 'vật'], ['pig', 'con lợn', ['con nợn', 'con lợm', 'con chó'], 'vật'],
+    ['rooster', 'con gà trống', ['con gà chống', 'con ga trống', 'con vịt'], 'vật'], ['duck', 'con vịt', ['con vịch', 'con dịt', 'con ngỗng'], 'vật'], ['fish', 'con cá', ['con cà', 'con ká', 'con tôm'], 'vật'],
+    ['bird', 'con chim', ['con trim', 'con chiêm', 'con gà'], 'vật'], ['butterfly', 'con bướm', ['con bước', 'con bươm', 'con ong'], 'vật'], ['bee', 'con ong', ['con onh', 'con oong', 'con bướm'], 'vật'],
+    ['turtle', 'con rùa', ['con dùa', 'con rua', 'con ếch'], 'vật'], ['frog', 'con ếch', ['con ết', 'con ích', 'con cóc'], 'vật'], ['owl', 'con cú', ['con cụ', 'con kú', 'con quạ'], 'vật'],
+    ['monkey', 'con khỉ', ['con khĩ', 'con khi', 'con mèo'], 'vật'], ['penguin', 'chim cánh cụt', ['chim cánh cục', 'chim cáng cụt', 'con vịt'], 'vật'],
+    ['pencil', 'bút chì', ['bút trì', 'bút chỉ', 'thước kẻ'], 'đồ dùng'], ['book', 'quyển sách', ['quyển xách', 'quyển sạch', 'quyển vở'], 'đồ dùng'], ['notebook', 'quyển vở', ['quyển dở', 'quyển võ', 'quyển sách'], 'đồ dùng'],
+    ['backpack', 'cặp sách', ['cặp xách', 'cập sách', 'hộp bút'], 'đồ dùng'], ['ruler', 'thước kẻ', ['thướt kẻ', 'thước kẽ', 'bút chì'], 'đồ dùng'], ['crayon', 'bút sáp màu', ['bút xáp màu', 'bút sáp mầu', 'bút mực'], 'đồ dùng'],
+    ['clock', 'đồng hồ', ['đồng hố', 'đồn hồ', 'cái chuông'], 'đồ dùng'], ['umbrella', 'cái ô', ['cái ố', 'cái o', 'cái nón'], 'đồ dùng'], ['broom', 'cái chổi', ['cái trổi', 'cái chỗi', 'cái xẻng'], 'đồ dùng'],
+    ['basket', 'cái giỏ', ['cái dỏ', 'cái giõ', 'cái túi'], 'đồ dùng'], ['shirt', 'áo phông', ['áo fông', 'áo phôn', 'quần đùi'], 'đồ dùng'], ['hat', 'mũ lưỡi trai', ['mũ lưỡi chai', 'mủ lưỡi trai', 'nón lá'], 'đồ dùng'],
+    ['ball', 'quả bóng', ['quả bống', 'quả bón', 'con quay'], 'đồ chơi'], ['kite', 'con diều', ['con dìu', 'con diêu', 'quả bóng'], 'đồ chơi'], ['teddy', 'gấu bông', ['gấu bôn', 'gâu bông', 'búp bê'], 'đồ chơi'],
+    ['balloon', 'bóng bay', ['bóng bai', 'bón bay', 'con diều'], 'đồ chơi'], ['bicycle', 'xe đạp', ['se đạp', 'xe đạt', 'xe máy'], 'đồ chơi'],
+    ['mango', 'quả xoài', ['quả soài', 'quả xoái', 'quả cam'], 'quả'], ['orange', 'quả cam', ['quả cang', 'quả căm', 'quả quýt chua'], 'quả'], ['banana', 'quả chuối', ['quả truối', 'quả chuổi', 'quả na'], 'quả'],
+    ['watermelon', 'quả dưa hấu', ['quả dưa hâu', 'quả giưa hấu', 'quả bí'], 'quả'], ['pineapple', 'quả dứa', ['quả giứa', 'quả dửa', 'quả mít'], 'quả'], ['coconut', 'quả dừa', ['quả giừa', 'quả dứa', 'quả dưa'], 'quả'],
+    ['grapes', 'chùm nho', ['trùm nho', 'chùm nhô', 'chùm vải'], 'quả'], ['strawberry', 'quả dâu tây', ['quả giâu tây', 'quả dâu tay', 'quả táo'], 'quả'], ['apple', 'quả táo', ['quả tráo', 'quả táu', 'quả lê'], 'quả'],
+    ['sunflower', 'hoa hướng dương', ['hoa hướn dương', 'hoa hướng giương', 'hoa sen'], 'cây'], ['lotus', 'hoa sen', ['hoa xen', 'hoa sên', 'hoa hồng'], 'cây'], ['tree', 'cây xanh', ['cây sanh', 'cay xanh', 'bông hoa'], 'cây'],
+    ['school', 'trường học', ['chường học', 'trường hộc', 'nhà ở'], 'nơi'], ['house', 'ngôi nhà', ['ngôi nha', 'ngồi nhà', 'trường học'], 'nơi'], ['bus', 'xe buýt', ['xe búyt', 'se buýt', 'xe đạp'], 'xe'],
+    ['boat', 'con thuyền', ['con thuền', 'con thuyên', 'ô tô'], 'xe'], ['car', 'ô tô', ['ô tố', 'o tô', 'xe buýt'], 'xe'], ['sun', 'ông mặt trời', ['ông mặt chời', 'ông mặc trời', 'mặt trăng'], 'trời'],
+    ['moon', 'mặt trăng', ['mặt chăng', 'mặc trăng', 'ngôi sao'], 'trời'], ['rainbow', 'cầu vồng', ['cầu dồng', 'cầu vòng', 'đám mây'], 'trời'], ['cloud', 'đám mây', ['đám mấy', 'đám mai', 'cầu vồng'], 'trời'],
+    ['rice', 'bát cơm', ['bát cớm', 'bác cơm', 'bát phở'], 'đồ ăn'], ['noodle', 'bát phở', ['bát phỡ', 'bát fở', 'bát cơm'], 'đồ ăn'], ['egg', 'quả trứng', ['quả chứng', 'quả trừng', 'quả bóng'], 'đồ ăn'],
+    ['grandma', 'bà', ['ba', 'bá', 'mẹ'], 'người'], ['grandpa', 'ông', ['ôn', 'óng', 'bố'], 'người'], ['teacher', 'cô giáo', ['cô dáo', 'cô giao', 'bác sĩ'], 'người'], ['baby', 'em bé', ['em bế', 'em be', 'anh trai'], 'người']
+  ];
+  const picCard = (name) => `<div class="pic-hero">${img(name, 'Tranh', 'pic big')}</div>`;
+  T.push({
+    id: 't17', chu: 'Nhìn tranh, học từ', name: 'Nhìn tranh, chọn từ viết đúng', sgk: 'Vốn từ, chính tả các chủ điểm học kì 1',
+    gens: [
+      /* Mức 1: chọn tên đúng của vật trong tranh (nhiễu là vật khác) */
+      (lv) => { const [pic, w, wr] = pick(PICS); const others = sample(PICS.filter((x) => x[1] !== w && !wr.includes(x[1])), 3).map((x) => x[1]); return mc(lv === 1 ? 'Tranh vẽ gì? Chọn từ đúng.' : 'Tranh vẽ gì? Chọn từ viết đúng chính tả.', w, lv === 1 ? others : wr.slice(0, 2).concat(others[0]), { visual: picCard(pic), explain: `Tranh vẽ ${w}. Viết đúng là “${w}”.` }); },
+      /* Mức 2-3: chọn cách viết đúng chính tả */
+      (lv) => { const [pic, w, wr] = pick(PICS); return mc('Tranh vẽ gì? Chọn từ viết đúng chính tả.', w, wr.slice(0, lv === 1 ? 1 : 2).concat(wr[2]), { visual: picCard(pic), explain: `Viết đúng là “${w}”.` }); },
+      /* Xếp nhóm: tranh này thuộc nhóm từ nào */
+      (lv) => { const groups = { 'vật': 'Từ chỉ con vật', 'đồ dùng': 'Từ chỉ đồ dùng', 'đồ chơi': 'Từ chỉ đồ chơi', 'quả': 'Từ chỉ hoa quả', 'người': 'Từ chỉ người' }; const pool = PICS.filter((x) => groups[x[3]]); const [pic, w, , g2] = pick(pool); return mc(`Từ “${w}” (trong tranh) thuộc nhóm nào?`, groups[g2], Object.values(groups).filter((x) => x !== groups[g2]).slice(0, 3), { visual: picCard(pic), explain: `“${w}” là ${groups[g2].toLowerCase().replace('từ chỉ ', '')}, nên thuộc nhóm “${groups[g2]}”.` }); }
+    ]
+  });
+
+  g.TV = { topics: T, READINGS, SPELL_GAME, letters, PICS };
 })(window);

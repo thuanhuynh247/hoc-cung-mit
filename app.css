@@ -254,3 +254,70 @@ textarea { width: 100%; font: inherit; font-size: .8rem; border-radius: 10px; bo
 .tkb th { background: var(--bg); font-family: var(--display); font-weight: 600; }
 .tkb td:first-child, .tkb th:first-child { width: 2.6em; font-weight: 700; }
 @media (max-width: 420px) { .tkb { font-size: .72rem; } .tkb th, .tkb td { padding: 3px 1px; } }
+
+/* ---------- Nâng cấp hình ảnh, âm thanh (12/2026) ---------- */
+:root { --read: "Andika", "Nunito", system-ui, sans-serif; }
+/* Chữ cho phần bé phải đọc: Andika có chữ a, g một tầng như chữ viết tay trong vở */
+.q, .passage p, .opt span, .feedback div, .w { font-family: var(--read); }
+.q { font-size: clamp(1.3rem, 4.6vw, 1.6rem); line-height: 1.45; font-weight: 700; }
+.opt { min-height: 64px; font-size: 1.2rem; }
+.options { gap: 12px; }
+.num-display { font-size: 2.2rem; }
+
+/* Hình minh hoạ */
+.pic { width: 40px; height: 40px; display: inline-block; vertical-align: middle; user-select: none; }
+.pic.big { width: 112px; height: 112px; }
+.pic-hero { display: flex; justify-content: center; padding: 6px 0; }
+.pics { display: inline-flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--bg); border: 1.5px dashed var(--line); border-radius: 14px; }
+.pic-row { display: flex; gap: 6px; }
+.pic-math { display: flex; justify-content: center; }
+.pic-sum { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.pic-sum .op { font-family: var(--display); font-size: 2rem; color: var(--accent); }
+.cross { position: relative; display: inline-block; line-height: 0; }
+.cross img { opacity: .45; }
+.cross::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 4px; background: var(--bad); border-radius: 2px; transform: rotate(-35deg); }
+@media (max-width: 420px) { .pic { width: 32px; height: 32px; } .pic.big { width: 96px; height: 96px; } .pic-row { gap: 4px; } }
+
+/* Hình con vật cho hồ sơ */
+.av-img { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
+.big-av .av-img { width: 64px; height: 64px; }
+.chip .av-img { width: 26px; height: 26px; }
+.av-pick span .av-img { width: 34px; height: 34px; }
+
+/* Phản hồi: không dùng màu đỏ gắt khi sai; ô "thử lại" màu vàng nhạt */
+.feedback.bad { background: var(--hi); }
+.feedback.retry { background: var(--math-bg); }
+.opt.tried { opacity: .45; text-decoration: line-through; }
+.opt.wrong { border-color: var(--warm); background: var(--hi); }
+
+/* Nhãn dán */
+.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 56px)); gap: 8px; }
+.st { aspect-ratio: 1; border-radius: 12px; border: 2px dashed var(--line); display: grid; place-items: center; }
+.st.on { border: 2px solid var(--warm); background: var(--hi); }
+.sticker-img { width: 34px; height: 34px; }
+.new-sticker { display: flex; align-items: center; gap: 12px; background: var(--hi); border-radius: 14px; padding: 10px 16px; text-align: left; }
+.new-sticker .sticker-img { width: 64px; height: 64px; }
+.stickers h2 small { font-family: var(--body); color: var(--muted); font-size: .9rem; margin-left: 6px; }
+
+/* Thông báo nhỏ, giọng đọc, pháo giấy */
+.toast { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 460px); background: var(--ink); color: var(--card); border-radius: 14px; padding: 12px 16px; z-index: 60; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.voice-note { margin-top: 10px; padding: 10px 12px; background: var(--bg); border-radius: 12px; font-size: .95rem; line-height: 1.6; }
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 70; }
+
+/* Hoạt ảnh: ngắn, nhẹ, tắt được (máy bật "giảm chuyển động" hoặc ba mẹ tắt trong Góc phụ huynh) */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.no-fx) .feedback.good .mascot { animation: hop .5s ease-out; }
+  html:not(.no-fx) .feedback.retry .mascot { animation: tilt .5s ease-in-out; }
+  html:not(.no-fx) .result .mascot { animation: hop .6s ease-out 2; }
+  html:not(.no-fx) .new-sticker { animation: grow .45s cubic-bezier(.3,1.6,.6,1); }
+  html:not(.no-fx) .hello .mascot { animation: breathe 3.2s ease-in-out 2; }
+  html:not(.no-fx) .opt.right { animation: pulse .35s ease-out; }
+  @keyframes pulse { 50% { transform: scale(1.03); } }
+  html:not(.no-fx) .w.tile { transition: transform .1s; } html:not(.no-fx) .w.tile:active { transform: scale(.92); }
+  @keyframes hop { 0% { transform: translateY(0); } 35% { transform: translateY(-10px) rotate(-4deg); } 70% { transform: translateY(0) rotate(3deg); } 100% { transform: none; } }
+  @keyframes tilt { 0%, 100% { transform: none; } 30% { transform: rotate(-8deg); } 65% { transform: rotate(6deg); } }
+  @keyframes grow { from { transform: scale(.7); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes breathe { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) scale(1.03); } }
+}
+html.no-fx *, html.no-fx *::before, html.no-fx *::after { animation: none !important; transition: none !important; }
+@media print { .pics { border: 1px solid #999; background: none; } .pic { width: 28px; height: 28px; } .pic.big { width: 80px; height: 80px; } }

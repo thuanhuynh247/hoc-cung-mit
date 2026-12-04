@@ -1,7 +1,7 @@
 /* Ngân hàng sinh đề Toán 2, học kì 1 – bám theo mục lục SGK Toán 2 tập một (bộ Kết nối tri thức với cuộc sống).
    Mỗi hàm sinh nhận level 1..3 (dễ → khó) và trả về một câu hỏi mới mỗi lần gọi. */
 (function (g) {
-  const { rnd, pick, shuffle, mc, num, numWrongs, docSo, column } = g.U;
+  const { rnd, pick, shuffle, mc, num, numWrongs, docSo, column, pics } = g.U;
 
   /* ---------- Hình vẽ SVG ---------- */
   const SVG = {};
@@ -450,6 +450,21 @@
       (lv) => { const x = rnd(11, 20), y = rnd(x + 1, 30); return num(`Tớ có ${x} cái nhãn vở. Bạn Mai có ${y + 5} cái. Số nhãn vở của Rô-bốt nhiều hơn của tớ nhưng ít hơn của Mai. Rô-bốt có thể có bao nhiêu nhãn vở? (Ghi một số bất kì phù hợp, ví dụ số liền sau của ${x})`, x + 1, { explain: `Số đó phải lớn hơn ${x} và bé hơn ${y + 5}, ví dụ ${x + 1}.` }); }
     ]
   });
+
+  /* ---------- Bài có tranh minh hoạ (hình Fluent Emoji, MIT) ---------- */
+  const THINGS = [['apple', 'quả táo'], ['orange', 'quả cam'], ['mango', 'quả xoài'], ['strawberry', 'quả dâu'], ['pencil', 'cái bút chì'], ['ball', 'quả bóng'], ['balloon', 'quả bóng bay'], ['star', 'ngôi sao'], ['fish', 'con cá'], ['duck', 'con vịt'], ['flower', 'bông hoa'], ['candy', 'cái kẹo'], ['egg', 'quả trứng'], ['book', 'quyển sách'], ['butterfly', 'con bướm'], ['chick', 'chú gà con']];
+  /* Gạch chéo b hình cuối cùng (bài bớt đi) */
+  const crossLast = (html, b) => { const total = (html.match(/<img class="pic"/g) || []).length; let i = 0; return html.replace(/<img class="pic"[^>]*>/g, (m) => (i++ >= total - b ? `<span class="cross">${m}</span>` : m)); };
+  const fig = (html) => `<div class="pic-math">${html}</div>`;
+  add('m1', [
+    (lv) => { const [k, n] = pick(THINGS), c = rnd(lv === 1 ? 6 : 11, lv === 1 ? 10 : 20); return num(`Đếm xem trong tranh có bao nhiêu ${n}?`, c, { visual: fig(pics(k, c, `${c} ${n}`)), explain: `Đếm theo từng hàng 5: có ${c} ${n}.` }); }
+  ]);
+  add('m6', [
+    (lv) => { const [k, n] = pick(THINGS), a = rnd(5, 9), b = rnd(11 - a, 9); return num(`Nhóm thứ nhất có ${a} ${n}, nhóm thứ hai có ${b} ${n}. Cả hai nhóm có tất cả bao nhiêu ${n}?`, a + b, { visual: fig(`<div class="pic-sum">${pics(k, a, a + ' ' + n)}<b class="op">+</b>${pics(k, b, b + ' ' + n)}</div>`), explain: `${a} + ${b} = ${a + b}. Mẹo: tách ${b} = ${10 - a} + ${a + b - 10} để được 10 rồi cộng tiếp.` }); }
+  ]);
+  add('m8', [
+    (lv) => { const [k, n] = pick(THINGS), a = rnd(11, 18), b = rnd(a - 9, 9); return num(`Có ${a} ${n}, bớt đi ${b} ${n} (các hình bị gạch). Còn lại bao nhiêu ${n}?`, a - b, { visual: fig(crossLast(pics(k, a, `${a} ${n}, gạch đi ${b}`), b)), explain: `${a} − ${b} = ${a - b}.` }); }
+  ]);
 
   g.TOAN = { topics: T, SVG };
 })(window);

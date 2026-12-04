@@ -1,6 +1,6 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
-  const { shuffle, pick, esc } = window.U;
+  const { shuffle, pick, esc, img } = window.U;
   const SUBJECTS = {
     toan: { name: 'Toán', topics: window.TOAN.topics, color: 'math' },
     tv: { name: 'Tiếng Việt', topics: window.TV.topics, color: 'viet' }
@@ -14,10 +14,15 @@
     { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: SUBJECTS.tv.topics.map((t) => t.id), n: 16, minutes: 40, reading: true }
   ];
   const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨'];
+  /* Hình con vật vẽ sẵn (Fluent Emoji, MIT) để mọi máy hiển thị giống nhau; hồ sơ vẫn lưu ký tự emoji như cũ */
+  const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala' };
+  const avImg = (a) => (AV_IMG[a] ? img(AV_IMG[a], '', 'av-img') : esc(a || ''));
+  /* Nhãn dán: bé nhận một nhãn sau mỗi lượt làm tốt (thưởng theo cả bài, không thưởng từng cú bấm) */
+  const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl'];
 
   /* ---------- Lưu trữ ---------- */
   const KEY = 'hoc-cung-mit.v1';
-  const blank = () => ({ profiles: [], deleted: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true, dayMin: 0 } });
+  const blank = () => ({ profiles: [], deleted: [], current: null, settings: { eyeMin: 20, autoRead: false, sound: true, dayMin: 0, effects: true } });
   let DB = blank();
   try { const raw = localStorage.getItem(KEY); if (raw) DB = Object.assign(blank(), JSON.parse(raw)); } catch (e) { /* trình duyệt chặn lưu trữ */ }
   const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
@@ -63,26 +68,59 @@
   const starsFor = (score, total) => { const r = score / total; return r >= 0.9 ? 3 : r >= 0.7 ? 2 : r >= 0.5 ? 1 : 0; };
 
   /* ---------- Âm thanh, giọng đọc ---------- */
-  let actx = null;
-  const beep = (ok) => {
-    if (!DB.settings.sound) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const notes = ok ? [660, 880] : [300, 220];
-      notes.forEach((f, i) => { const o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = f; o.type = 'sine'; gn.gain.setValueAtTime(0.12, actx.currentTime + i * 0.12); gn.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.12 + 0.18); o.connect(gn).connect(actx.destination); o.start(actx.currentTime + i * 0.12); o.stop(actx.currentTime + i * 0.12 + 0.2); });
-    } catch (e) { }
-  };
+  const sfx = (name) => { if (!window.AM) return; window.AM.on = DB.settings.sound !== false; window.AM.play(name); };
+  const fxOn = () => DB.settings.effects !== false && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const canSpeak = 'speechSynthesis' in window;
-  const speak = (text) => {
+  /* Chọn giọng tiếng Việt tốt nhất trên máy. Nhiều điện thoại Android liệt kê tiếng Việt nhưng thật ra đọc bằng giọng tiếng Anh,
+     nên chỉ đọc khi tìm được giọng có mã ngôn ngữ vi. */
+  let viVoice = null, voicesLoaded = false;
+  const loadVoices = () => {
     if (!canSpeak) return;
+    const vs = speechSynthesis.getVoices(); if (!vs.length) return;
+    voicesLoaded = true;
+    const vi = vs.filter((v) => /^vi([-_]|$)/i.test(v.lang.replace('_', '-')));
+    const score = (v) => (/natural|online|neural|hoaimy|namminh|linh|google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+    viVoice = vi.sort((a, b) => score(b) - score(a))[0] || null;
+  };
+  if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = loadVoices; } }
+  const toast = (html, ms = 5000) => {
+    let t = document.getElementById('toast'); if (t) t.remove();
+    t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.innerHTML = html;
+    document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+  };
+  const NO_VOICE = 'Máy này chưa có giọng đọc tiếng Việt. Ba mẹ xem cách cài trong <b>Góc phụ huynh</b> nhé.';
+  const speak = (text, quiet) => {
+    if (!canSpeak) { if (!quiet) toast(NO_VOICE); return; }
+    if (!viVoice) loadVoices();
+    if (!viVoice) { if (!quiet && voicesLoaded) toast(NO_VOICE); if (voicesLoaded) return; }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/☐/g, 'ô trống').replace(/−/g, ' trừ ').replace(/\+/g, ' cộng ').replace(/…/g, ' chấm chấm '));
-      u.lang = 'vi-VN'; u.rate = 0.9;
-      const v = speechSynthesis.getVoices().find((x) => /vi/i.test(x.lang));
-      if (v) u.voice = v;
+      const u = new SpeechSynthesisUtterance(text.replace(/☐/g, 'ô trống').replace(/−/g, ' trừ ').replace(/\+/g, ' cộng ').replace(/×/g, ' nhân ').replace(/…/g, ' chấm chấm ').replace(/\bcm\b/g, 'xăng-ti-mét').replace(/\bdm\b/g, 'đề-xi-mét').replace(/\bkg\b/g, 'ki-lô-gam').replace(/(\d) l\b/g, '$1 lít'));
+      u.lang = 'vi-VN'; u.rate = 0.85;
+      if (viVoice) u.voice = viVoice;
       speechSynthesis.speak(u);
     } catch (e) { }
+  };
+
+  /* Pháo giấy cuối bài: vẽ trên canvas, khoảng 2 giây, chạm là tắt, không chạy khi máy bật "giảm chuyển động" */
+  const confetti = () => {
+    if (!fxOn()) return;
+    const c = document.createElement('canvas'); c.className = 'confetti'; c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+    const W = c.width = innerWidth * (devicePixelRatio || 1), H = c.height = innerHeight * (devicePixelRatio || 1), x = c.getContext('2d');
+    const cols = ['#e8a521', '#2e7a4b', '#2e6fb8', '#b0532c', '#c9d86a', '#f19a8c'];
+    const P = Array.from({ length: 110 }, () => ({ x: W * (0.2 + Math.random() * 0.6), y: H * 0.35, vx: (Math.random() - 0.5) * W * 0.018, vy: -H * (0.012 + Math.random() * 0.016), s: (6 + Math.random() * 7) * (devicePixelRatio || 1), r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: pick(cols), round: Math.random() < 0.3 }));
+    const t0 = performance.now(); let stop = false;
+    const end = () => { stop = true; c.remove(); };
+    c.addEventListener('pointerdown', end);
+    const step = (t) => {
+      if (stop) return;
+      const k = (t - t0) / 2200; if (k > 1) return end();
+      x.clearRect(0, 0, W, H); x.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1;
+      P.forEach((p) => { p.vy += H * 0.0006; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; if (p.round) { x.beginPath(); x.arc(0, 0, p.s / 2, 0, 7); x.fill(); } else x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
 
   /* ---------- Sinh lượt học ---------- */
@@ -119,14 +157,26 @@
   const go = (view, extra = {}) => { if (canSpeak) speechSynthesis.cancel(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
 
   /* ---------- Nhân vật Mít (quả mít) ---------- */
-  const mascot = (mood = 'happy', size = 64) => `<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+  /* Bốn nét mặt: happy (vui), cheer (reo mừng), think (đang nghĩ, động viên thử lại), calm (bình tĩnh, khi chưa đúng) */
+  const MOUTH = {
+    happy: '<path d="M25 42 Q32 49 39 42" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>',
+    cheer: '<path d="M24 41 Q32 53 40 41 Z" fill="var(--ink)"/><path d="M28 46 Q32 49 36 46" fill="#f27c6b"/>',
+    think: '<path d="M27 45 Q31 43 37 44" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>',
+    calm: '<path d="M27 44 Q32 47 37 44" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>'
+  };
+  const EYES = {
+    cheer: '<path d="M21 35 Q25 30 29 35" fill="none" stroke="var(--ink)" stroke-width="2.8" stroke-linecap="round"/><path d="M35 35 Q39 30 43 35" fill="none" stroke="var(--ink)" stroke-width="2.8" stroke-linecap="round"/>',
+    think: '<circle cx="25" cy="34" r="3" fill="var(--ink)"/><circle cx="40" cy="32" r="3" fill="var(--ink)"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="41" cy="31" r="1" fill="#fff"/><path d="M36 26 L44 24" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>'
+  };
+  const mascot = (mood = 'happy', size = 64) => { if (mood === 'sad') mood = 'calm'; return `<svg class="mascot m-${mood}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M32 4 C36 2 42 3 44 6 C39 6 35 8 33 11 Z" fill="var(--leaf)"/>
     <ellipse cx="32" cy="36" rx="22" ry="25" fill="var(--fruit)" stroke="var(--fruit-edge)" stroke-width="2"/>
     ${[[20, 22], [32, 18], [44, 22], [16, 36], [48, 36], [22, 50], [42, 50], [32, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="var(--fruit-edge)" opacity=".7"/>`).join('')}
-    <circle cx="25" cy="34" r="3" fill="var(--ink)"/><circle cx="39" cy="34" r="3" fill="var(--ink)"/>
-    <circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/>
-    ${mood === 'sad' ? '<path d="M26 46 Q32 41 38 46" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>' : '<path d="M25 42 Q32 49 39 42" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>'}
-    <circle cx="19" cy="41" r="3" fill="var(--blush)" opacity=".6"/><circle cx="45" cy="41" r="3" fill="var(--blush)" opacity=".6"/></svg>`;
+    ${EYES[mood] || '<circle cx="25" cy="34" r="3" fill="var(--ink)"/><circle cx="39" cy="34" r="3" fill="var(--ink)"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="40" cy="33" r="1" fill="#fff"/>'}
+    ${MOUTH[mood] || MOUTH.happy}
+    <circle cx="19" cy="41" r="3" fill="var(--blush)" opacity=".6"/><circle cx="45" cy="41" r="3" fill="var(--blush)" opacity=".6"/>
+    ${mood === 'cheer' ? '<path d="M8 20 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 Z" fill="var(--warm)"/><path d="M54 14 l1.5 -4 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 Z" fill="var(--warm)"/>' : ''}
+    ${mood === 'think' ? '<circle cx="54" cy="12" r="2" fill="var(--muted)"/><circle cx="58" cy="6" r="3" fill="var(--muted)"/>' : ''}</svg>`; };
   const muiMit = (n) => `<span class="mui" title="Múi mít">${mitIcon()}<b>${n}</b></span>`;
   const mitIcon = () => `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 C15 5 17 11 15 17 C12 19 8 19 5 17 C3 11 5 5 10 2Z" fill="var(--warm)" stroke="var(--fruit-edge)" stroke-width="1.2"/></svg>`;
   const stars = (n, max = 3) => `<span class="stars" aria-label="${n} trên ${max} sao">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
@@ -134,7 +184,7 @@
   const header = () => {
     const p = me();
     return `<header class="top"><button class="brand" data-act="home" aria-label="Về trang chủ">${mascot('happy', 34)}<span>Học cùng Mít</span></button>
-      <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${p.avatar}</span>${esc(p.name)}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
+      <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${avImg(p.avatar)}</span>${esc(p.name)}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
   };
 
   const acctBox = (where) => {
@@ -153,12 +203,12 @@
   V.profiles = () => `${header()}<main class="wrap">
     <section class="hello">${mascot('happy', 72)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
     <div class="profile-grid">
-      ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${p.avatar}</span><b>${esc(p.name)}</b><small>${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
+      ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${avImg(p.avatar)}</span><b>${esc(p.name)}</b><small>${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
       <button class="profile add" data-act="new-profile"><span class="big-av">＋</span><b>Thêm bạn mới</b><small>Dành cho anh chị em, bạn bè</small></button>
     </div>
     ${S.adding ? `<form class="card add-form" id="add-form"><h2>Bạn mới</h2>
       <label for="pname">Tên gọi ở nhà</label><input id="pname" maxlength="16" required placeholder="Ví dụ: Mít" autocomplete="off">
-      <span class="lbl">Chọn con vật</span><div class="av-pick">${AVATARS.map((a, i) => `<label><input type="radio" name="av" value="${a}" ${i === 0 ? 'checked' : ''}><span>${a}</span></label>`).join('')}</div>
+      <span class="lbl">Chọn con vật</span><div class="av-pick">${AVATARS.map((a, i) => `<label><input type="radio" name="av" value="${a}" ${i === 0 ? 'checked' : ''}><span>${avImg(a)}</span></label>`).join('')}</div>
       <div class="row"><button class="btn" type="submit">Vào học</button><button class="ghost" type="button" data-act="cancel-add">Thôi</button></div>
       <p class="note">Tên chỉ lưu trên máy này, không gửi đi đâu.</p></form>` : ''}
     <p class="note center">Lần đầu dùng? Bấm “Thêm bạn mới”, gõ tên của bé và chọn một con vật.</p>
@@ -183,6 +233,8 @@
       <div class="subjects">${subjCard('toan')}${subjCard('tv')}</div>
       <section class="block"><h2>Ôn thi học kì 1</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
         <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
+      <section class="block stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
+        <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${img(k, '', 'sticker-img')}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
       <section class="block"><h2>Phiếu bài tập</h2><p class="sub">Ba mẹ tạo phiếu theo bài, in ra cho bé làm trên giấy. Có đáp án ở trang cuối.</p><button class="btn soft" data-act="worksheet">Tạo phiếu bài tập</button></section>
     </main>`;
   };
@@ -215,7 +267,9 @@
         let cls = '';
         if (answered && !exam) { if (i === q.answer) cls = 'right'; else if (i === Q.choice) cls = 'wrong'; }
         else if (answered && exam && i === Q.choice) cls = 'picked';
-        return `<button class="opt ${cls}" data-act="choose" data-i="${i}" ${answered ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${o && o.html ? o.html : esc(o)}</span></button>`;
+        const tried = !answered && (Q.wrongPicks || []).includes(i);
+        if (tried) cls = 'tried';
+        return `<button class="opt ${cls}" data-act="choose" data-i="${i}" ${answered || tried ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${o && o.html ? o.html : esc(o)}</span></button>`;
       }).join('')}</div>`;
     } else if (q.kind === 'num') {
       const val = Q.input || '';
@@ -236,7 +290,10 @@
     if (answered && !exam) {
       const ok = Q.results[Q.i];
       const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answer;
-      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'happy' : 'sad', 44)}<div><b>${ok ? (Q.streak >= 3 ? `Đúng liền ${Q.streak} câu, giỏi quá!` : pick(['Đúng rồi!', 'Giỏi quá!', 'Chính xác!', 'Tuyệt vời!'])) : 'Chưa đúng rồi.'}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+      const praise = Q.tried ? 'Đúng rồi! Em đã tự sửa được, giỏi lắm.' : Q.streak >= 3 ? `Đúng liền ${Q.streak} câu, em làm cẩn thận quá!` : pick(['Đúng rồi!', 'Chính xác!', 'Em làm cẩn thận lắm!', 'Em suy nghĩ giỏi quá!', 'Tuyệt vời!']);
+      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : 'Chưa đúng, không sao cả. Mình cùng xem lại nhé.'}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+    } else if (Q.tried && !answered && !exam) {
+      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>Chưa đúng rồi. Em đọc lại câu hỏi và thử thêm một lần nhé!</b>${q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -255,10 +312,11 @@
     const R = S.result, exam = R.mode === 'exam';
     const wrong = R.items.map((q, i) => ({ q, ok: R.results[i], given: R.given[i] })).filter((x) => !x.ok);
     const showAns = (q) => q.kind === 'mc' ? (q.options[q.answer].html ? `<span class="mini">${q.options[q.answer].html}</span>` : esc(q.options[q.answer])) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : esc(q.answer);
-    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.5 ? 'happy' : 'sad', 90)}
+    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
       <p>Em nhận được ${muiMit(R.earned)} múi mít.</p>
+      ${R.sticker ? `<div class="new-sticker">${img(R.sticker, 'Nhãn dán mới', 'sticker-img')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
     </main>`;
@@ -302,7 +360,7 @@
       const tot = ALL_TOPICS.reduce((a, t) => { const s = topicStat(p, t.id); return { n: a.n + s.n, c: a.c + s.c }; }, { n: 0, c: 0 });
       const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
       const hist = (p.history || []).slice(-8).reverse();
-      return `<section class="card kid"><header><span class="big-av">${p.avatar}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small></div></header>
+      return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small></div></header>
         <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${ALL_TOPICS.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${SUBJECTS[t.subj].name}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
@@ -315,7 +373,9 @@
         <div class="row"><label for="eye">Nhắc bé nghỉ mắt sau</label><select id="eye" data-act="set-eye">${[[10, '10 phút'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [0, 'Không nhắc']].map(([v, l]) => `<option value="${v}" ${st.eyeMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label for="daymin">Mỗi bé học tối đa mỗi ngày</label><select id="daymin" data-act="set-day">${[[0, 'Không giới hạn'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [45, '45 phút'], [60, '60 phút']].map(([v, l]) => `<option value="${v}" ${(st.dayMin || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label><input type="checkbox" data-act="set-read" ${st.autoRead ? 'checked' : ''}> Tự đọc to câu hỏi (cho bé chưa đọc thạo)</label></div>
-        <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời</label></div></section>
+        <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời (tiếng chuông nhẹ, không có nhạc nền)</label></div>
+        <div class="row"><label><input type="checkbox" data-act="set-fx" ${st.effects !== false ? 'checked' : ''}> Hiệu ứng chuyển động (pháo giấy cuối bài, Mít nhảy mừng)</label></div>
+        <div class="voice-note">${voiceStatus()}</div></section>
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
@@ -328,10 +388,15 @@
     app.setAttribute('data-view', S.view);
     if (S.view === 'quiz') {
       const Q = S.quiz;
-      if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q), 250); }
+      if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
       const nb = document.getElementById('next-btn'); if (nb) nb.focus();
       tickTimer();
     }
+    if (S.view === 'result' && !S.result.played) {
+      S.result.played = true; const r = S.result.score / S.result.total;
+      setTimeout(() => { sfx(r >= 0.5 ? 'win' : 'pop'); if (r >= 0.7) confetti(); }, 150);
+    }
+    document.documentElement.classList.toggle('no-fx', DB.settings.effects === false);
     if (S.view === 'profiles' && S.adding) { const i = document.getElementById('pname'); if (i) i.focus(); }
     if (S.view === 'worksheet' && S.ws && S.ws.sheet) { const n = document.getElementById('print-note'); if (n) n.textContent = window.top !== window.self ? 'Nếu nút In không chạy, hãy mở trang này trong trình duyệt riêng rồi in (Ctrl + P).' : 'Mẹo: khi in, chọn “Lưu thành PDF” nếu muốn gửi phiếu qua Zalo.'; }
   };
@@ -362,6 +427,11 @@
   }, 1000);
 
   /* ---------- Bắt đầu / chấm ---------- */
+  const voiceStatus = () => {
+    if (!canSpeak) return '<b>Giọng đọc:</b> trình duyệt này không hỗ trợ đọc to. Ba mẹ thử mở bằng Chrome hoặc Safari.';
+    if (viVoice) return `<b>Giọng đọc tiếng Việt:</b> đã có (${esc(viVoice.name)}). <button class="ghost small" data-act="test-voice">Nghe thử</button>`;
+    return `<b>Máy này chưa có giọng đọc tiếng Việt</b>, nên nút loa sẽ không đọc. Cách cài (miễn phí):<br>• iPhone, iPad: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt → tải giọng “Linh”.<br>• Android: Cài đặt → tìm “Chuyển văn bản thành giọng nói” → Công cụ ưu tiên Google → Cài đặt dữ liệu giọng nói → Tiếng Việt.<br>• Máy tính Windows: Cài đặt → Thời gian và ngôn ngữ → Giọng nói → Thêm giọng → Tiếng Việt. Hoặc dùng trình duyệt Edge.<br>Cài xong, ba mẹ tải lại trang. <button class="ghost small" data-act="test-voice">Nghe thử</button>`;
+  };
   const usedMin = (p) => Math.floor(((p.secs || {})[today()] || 0) / 60);
   const overLimit = () => { const p = me(); return p && DB.settings.dayMin && usedMin(p) >= DB.settings.dayMin; };
   const startQuiz = (topicIds, title, mode = 'practice', extra = {}) => {
@@ -371,10 +441,18 @@
     go('quiz', { quiz: Object.assign({ items, i: 0, results: [], given: [], title, mode, topicIds, answered: false }, extra, mode === 'exam' ? { deadline: Date.now() + (extra.minutes || 30) * 60000 } : {}) });
   };
 
+  /* Luyện tập: sai lần đầu được thử lại một lần (trừ câu Đúng/Sai hai lựa chọn); thi thử thì không */
+  const canRetry = (q) => !(q.kind === 'mc' && q.options.length <= 2);
   const answer = (ok, given) => {
-    const Q = S.quiz;
-    Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = given; Q.streak = ok ? (Q.streak || 0) + 1 : 0;
-    if (Q.mode !== 'exam') beep(ok);
+    const Q = S.quiz, q = Q.items[Q.i];
+    if (!ok && Q.mode !== 'exam' && !Q.tried && canRetry(q)) {
+      Q.tried = true; if (q.kind === 'mc') Q.wrongPicks = (Q.wrongPicks || []).concat(Q.choice);
+      Q.input = ''; Q.order = []; Q.hinted = false; Q.firstGiven = given;
+      sfx('oops'); return render();
+    }
+    Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = ok || !Q.tried ? given : `${Q.firstGiven}, rồi ${given}`;
+    Q.streak = ok && !Q.tried ? (Q.streak || 0) + 1 : 0;
+    if (Q.mode !== 'exam') sfx(ok ? ([3, 5, 10].includes(Q.streak) ? 'streak' : 'ok') : 'oops');
     render();
   };
 
@@ -388,9 +466,11 @@
     if (Q.mode === 'practice' && Q.topicIds.length === 1) { const s = p.stats[Q.topicIds[0]]; s.runs++; s.best = Math.max(s.best, starsFor(score, total)); }
     p.days = p.days || {}; p.days[today()] = (p.days[today()] || 0) + 1;
     const mark = Math.round(score / total * 20) / 2;
+    let sticker = null;
+    if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
     p.history = (p.history || []).concat({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }).slice(-200);
     save();
-    go('result', { result: { items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
+    go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
@@ -412,6 +492,7 @@
       case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
       case 'quit': return go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
       case 'speak': return speak(Q.items[Q.i].q);
+      case 'test-voice': return speak('Xin chào! Mình là Mít. Hôm nay mình cùng học Toán và Tiếng Việt nhé.');
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
       case 'choose': { if (Q.answered) return; const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
       case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : ((Q.input || '') + k).slice(0, 3); return render(); }
@@ -422,7 +503,7 @@
       case 'spell-hint': { const q = Q.items[Q.i]; const first = window.TV.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();
-        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; render(); return window.scrollTo(0, 0);
+        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; Q.tried = false; Q.wrongPicks = []; sfx('tap'); render(); return window.scrollTo(0, 0);
       case 'again': { const a = S.result.again; return startQuiz(a.topicIds, a.title, a.mode, a.extra); }
       case 'worksheet': return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
       case 'ws-subj': S.ws = { subj: b.dataset.s, picked: [], n: S.ws.n }; return render();
@@ -467,7 +548,8 @@
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
-    if (act === 'set-sound') { DB.settings.sound = t.checked; save(); return; }
+    if (act === 'set-sound') { DB.settings.sound = t.checked; save(); if (t.checked) sfx('ok'); return; }
+    if (act === 'set-fx') { DB.settings.effects = t.checked; save(); return render(); }
   });
 
   app.addEventListener('submit', (e) => {
@@ -504,5 +586,5 @@
     Cloud.ready.then((u) => { if (u) syncNow(); else render(); });
     Cloud.onChange((u) => { if (u) syncNow(); else render(); });
   }
-  window.__HCM = { makeSet, ALL_TOPICS };
+  window.__HCM = { makeSet, ALL_TOPICS, state: () => S };
 })();

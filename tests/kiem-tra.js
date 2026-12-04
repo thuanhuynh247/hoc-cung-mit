@@ -11,6 +11,7 @@ for (const t of [...W.TOAN.topics, ...W.TV.topics]) {
   for (let lv = 1; lv <= 3; lv++) for (const g of t.gens) for (let k = 0; k < 400; k++) {
     const q = g(lv); n++;
     if (!q || !q.q) { bad(t, q || {}, 'không có câu hỏi'); continue; }
+    for (const m of (q.visual || '').matchAll(/img\/e\/([a-z]+)\.svg/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.svg'))) bad(t, q, 'thiếu hình ' + m[1]);
     if (/undefined|NaN|null/.test(q.q + (q.explain || '') + JSON.stringify(q.options || ''))) bad(t, q, 'có undefined/NaN');
     if (q.kind === 'mc') {
       if (!(q.answer >= 0 && q.answer < q.options.length)) bad(t, q, 'chỉ số đáp án sai');
