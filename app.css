@@ -321,3 +321,31 @@ textarea { width: 100%; font: inherit; font-size: .8rem; border-radius: 10px; bo
 }
 html.no-fx *, html.no-fx *::before, html.no-fx *::after { animation: none !important; transition: none !important; }
 @media print { .pics { border: 1px solid #999; background: none; } .pic { width: 28px; height: 28px; } .pic.big { width: 80px; height: 80px; } }
+
+/* ---------- Lớp 1: hình minh hoạ ---------- */
+.pic-stack { display: inline-flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pics.empty { min-width: 64px; min-height: 56px; align-items: center; justify-content: center; color: var(--muted); font-size: .9rem; }
+.shape-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: flex-end; max-width: 100%; }
+.shape-row svg, .shape-row .shape { width: 64px; height: 56px; }
+.lineup { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: center; align-items: flex-end; }
+.lineup span, .stackup span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lineup small, .stackup small { color: var(--muted); font-size: .85rem; }
+.stackup { display: inline-flex; flex-direction: column; align-items: center; gap: 0; }
+.shelf { width: 150px; height: 10px; border-radius: 4px; background: var(--warm); margin: 2px 0 6px; }
+.big-word { font-family: 'Andika', var(--display); font-size: clamp(2.4rem, 10vw, 3.4rem); font-weight: 700; text-align: center; letter-spacing: .02em; line-height: 1.2; padding: 6px 0; }
+.grade-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.grade-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 8px 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; font-family: var(--display); cursor: pointer; text-align: center; }
+.grade-btn b { font-size: 1.05rem; } .grade-btn small { color: var(--muted); font-size: .75rem; font-family: var(--body, inherit); }
+.grade-btn input { position: absolute; opacity: 0; pointer-events: none; }
+.grade-btn.on, .grade-btn:has(input:checked) { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 2px var(--accent) inset; }
+.grade-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.grade-btn.soon { opacity: .5; cursor: not-allowed; border-style: dashed; }
+.chip.grade { padding: .3em .9em; font-family: var(--display); color: var(--accent); }
+.grade-pick h2 { margin-top: 0; }
+.kid-grade { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .9rem; color: var(--muted); }
+.kid-grade select { font: inherit; padding: .3em .5em; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+@media (max-width: 520px) {
+  .grade-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lineup { gap: 6px; } .lineup .pic.big { width: 72px; height: 72px; }
+  .shape-row svg, .shape-row .shape { width: 52px; height: 46px; }
+}

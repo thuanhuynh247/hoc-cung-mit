@@ -1,18 +1,34 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
   const { shuffle, pick, esc, img } = window.U;
-  const SUBJECTS = {
-    toan: { name: 'Toán', topics: window.TOAN.topics, color: 'math' },
-    tv: { name: 'Tiếng Việt', topics: window.TV.topics, color: 'viet' }
-  };
-  const ALL_TOPICS = [...SUBJECTS.toan.topics.map((t) => ({ ...t, subj: 'toan' })), ...SUBJECTS.tv.topics.map((t) => ({ ...t, subj: 'tv' }))];
-  const topicById = (id) => ALL_TOPICS.find((t) => t.id === id);
-  const EXAMS = [
-    { id: 'gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'], n: 10, minutes: 35 },
-    { id: 'ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: SUBJECTS.toan.topics.map((t) => t.id), n: 15, minutes: 40 },
-    { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11', 't13'], n: 12, minutes: 35, reading: ['Em lớn lên từng ngày', 'Đi học vui sao'] },
-    { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: SUBJECTS.tv.topics.map((t) => t.id), n: 16, minutes: 40, reading: true }
+  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 3, 4, 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
+  const mkSubj = (toan, tv) => ({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } });
+  const idsOf = (ts) => ts.map((t) => t.id);
+  const GRADES = [
+    { id: 1, name: 'Lớp 1', subjects: mkSubj(window.TOAN1, window.TV1), tvMod: window.TV1, readN: 3, readTopics: [],
+      exams: [
+        { id: 'l1-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['a1', 'a2', 'a3', 'a4', 'a5'], n: 10, minutes: 30 },
+        { id: 'l1-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN1.topics), n: 12, minutes: 35 },
+        { id: 'l1-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['b1', 'b2', 'b3', 'b7', 'b8', 'b9'], n: 10, minutes: 30, reading: ['giua'] },
+        { id: 'l1-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV1.topics), n: 12, minutes: 35, reading: true }
+      ] },
+    { id: 2, name: 'Lớp 2', subjects: mkSubj(window.TOAN, window.TV), tvMod: window.TV, readN: 4, readTopics: ['t11', 't12'],
+      exams: [
+        { id: 'gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'], n: 10, minutes: 35 },
+        { id: 'ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN.topics), n: 15, minutes: 40 },
+        { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11', 't13'], n: 12, minutes: 35, reading: ['Em lớn lên từng ngày', 'Đi học vui sao'] },
+        { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV.topics), n: 16, minutes: 40, reading: true }
+      ] },
+    { id: 3, name: 'Lớp 3', soon: true }, { id: 4, name: 'Lớp 4', soon: true }, { id: 5, name: 'Lớp 5', soon: true }
   ];
+  const READY = GRADES.filter((x) => !x.soon);
+  const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
+  const topicsOf = (gr) => ['toan', 'tv'].flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
+  const EVERY = READY.flatMap(topicsOf);
+  const topicById = (id) => EVERY.find((t) => t.id === id);
+  /* Khối lớp của bé đang học quyết định môn, chủ đề và đề ôn hiển thị */
+  let G = READY[1], SUBJECTS = G.subjects, EXAMS = G.exams, ALL_TOPICS = topicsOf(G);
+  const useGrade = () => { G = gradeOf(me()); SUBJECTS = G.subjects; EXAMS = G.exams; ALL_TOPICS = topicsOf(G); };
   const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨'];
   /* Hình con vật vẽ sẵn (Fluent Emoji, MIT) để mọi máy hiển thị giống nhau; hồ sơ vẫn lưu ký tự emoji như cũ */
   const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala' };
@@ -140,14 +156,14 @@
   };
   /* Đề Tiếng Việt: mở đầu bằng một bài đọc và 4 câu hỏi về bài đó, giống phần Đọc hiểu của đề kiểm tra thật */
   const readingBlock = (chus) => {
-    const pool = window.TV.READINGS.filter((r) => !chus || chus.includes(r.chu));
+    const pool = G.tvMod.READINGS.filter((r) => !chus || chus.includes(r.chu));
     const r = pick(pool);
-    return shuffle(r.qs).slice(0, 4).map(([q, a, w], i) => Object.assign(window.U.mc(`Câu ${i + 1} (đọc hiểu): ${q}`, a, w, { passage: { title: r.title, text: r.text }, explain: `Đọc lại bài “${r.title}”: ${a}${/[.!?]$/.test(a) ? '' : '.'}` }), { topic: r.chu === 'Em lớn lên từng ngày' || r.chu === 'Đi học vui sao' ? 't11' : 't12', level: 2 }));
+    return shuffle(r.qs).slice(0, G.readN).map(([q, a, w], i) => Object.assign(window.U.mc(`Câu ${i + 1} (đọc hiểu): ${q}`, a, w, { passage: { title: r.title, text: r.text }, explain: `Đọc lại bài “${r.title}”: ${a}${/[.!?]$/.test(a) ? '' : '.'}` }), { topic: r.topic || (r.chu === 'Em lớn lên từng ngày' || r.chu === 'Đi học vui sao' ? 't11' : 't12'), level: 2 }));
   };
   const makeSet = (topicIds, n, opt = {}) => {
     if (opt.reading) {
       const head = readingBlock(opt.reading === true ? null : opt.reading);
-      return head.concat(makeSet(topicIds.filter((id) => id !== 't11' && id !== 't12'), n - head.length));
+      return head.concat(makeSet(topicIds.filter((id) => !G.readTopics.includes(id)), n - head.length));
     }
     const seen = new Set();
     let order = [];
@@ -189,7 +205,7 @@
   const header = () => {
     const p = me();
     return `<header class="top"><button class="brand" data-act="home" aria-label="Về trang chủ">${mascot('happy', 34)}<span>Học cùng Mít</span></button>
-      <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${avImg(p.avatar)}</span>${esc(p.name)}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
+      <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${avImg(p.avatar)}</span>${esc(p.name)}</button><button class="chip grade" data-act="grade-open" title="Đổi lớp">${gradeOf(p).name}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
   };
 
   const acctBox = (where) => {
@@ -204,15 +220,21 @@
 
   /* ---------- Các màn hình ---------- */
   const V = {};
+  /* Chọn khối lớp: lớp chưa có nội dung hiện mờ, ghi "sắp có" */
+  const gradeBtns = (cur, act) => GRADES.map((x) => x.soon
+    ? `<button type="button" class="grade-btn soon" disabled><b>${x.name}</b><small>sắp có</small></button>`
+    : `<button type="button" class="grade-btn ${cur === x.id ? 'on' : ''}" data-act="${act}" data-g="${x.id}" aria-pressed="${cur === x.id}"><b>${x.name}</b><small>Học kì 1</small></button>`).join('');
+  const gradePicker = (p) => `<section class="card grade-pick"><h2>${esc(p.name)} đang học lớp mấy?</h2><p class="sub">Đổi lớp không làm mất kết quả đã học. Múi mít và nhãn dán vẫn giữ nguyên.</p><div class="grade-row">${gradeBtns(gradeOf(p).id, 'set-grade')}</div><div class="row"><button class="ghost" data-act="grade-close">Đóng</button></div></section>`;
 
   V.profiles = () => `${header()}<main class="wrap">
     <section class="hello">${mascot('happy', 72)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
     <div class="profile-grid">
-      ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${avImg(p.avatar)}</span><b>${esc(p.name)}</b><small>${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
+      ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${avImg(p.avatar)}</span><b>${esc(p.name)}</b><small>${gradeOf(p).name} · ${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
       <button class="profile add" data-act="new-profile"><span class="big-av">＋</span><b>Thêm bạn mới</b><small>Dành cho anh chị em, bạn bè</small></button>
     </div>
     ${S.adding ? `<form class="card add-form" id="add-form"><h2>Bạn mới</h2>
       <label for="pname">Tên gọi ở nhà</label><input id="pname" maxlength="16" required placeholder="Ví dụ: Mít" autocomplete="off">
+      <span class="lbl">Bé học lớp mấy?</span><div class="grade-row">${GRADES.map((x) => `<label class="grade-btn ${x.soon ? 'soon' : ''}"><input type="radio" name="gr" value="${x.id}" ${x.id === 2 ? 'checked' : ''} ${x.soon ? 'disabled' : ''}><b>${x.name}</b><small>${x.soon ? 'sắp có' : 'Học kì 1'}</small></label>`).join('')}</div>
       <span class="lbl">Chọn con vật</span><div class="av-pick">${AVATARS.map((a, i) => `<label><input type="radio" name="av" value="${a}" ${i === 0 ? 'checked' : ''}><span>${avImg(a)}</span></label>`).join('')}</div>
       <div class="row"><button class="btn" type="submit">Vào học</button><button class="ghost" type="button" data-act="cancel-add">Thôi</button></div>
       <p class="note">Tên chỉ lưu trên máy này, không gửi đi đâu.</p></form>` : ''}
@@ -233,10 +255,11 @@
       <section class="hello">${mascot('happy', 72)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
+      ${S.gradePick ? gradePicker(p) : ''}
       ${S.limitMsg || overLimit() ? `<section class="tip limit"><b>Hôm nay em đã học đủ ${DB.settings.dayMin} phút rồi.</b> Mình nghỉ ngơi, chơi với gia đình, mai học tiếp nhé! (Ba mẹ đổi thời gian trong Góc phụ huynh.)</section>` : ''}
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
       <div class="subjects">${subjCard('toan')}${subjCard('tv')}</div>
-      <section class="block"><h2>Ôn thi học kì 1</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
+      <section class="block"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
         <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
       <section class="block stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
         <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${img(k, '', 'sticker-img')}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
@@ -249,7 +272,7 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} 2 · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} 2, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>
+      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
     </main>`;
@@ -343,7 +366,7 @@
       const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← Chọn lại</button><button class="btn" data-act="print">In phiếu</button><button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button></div>
         <p class="noprint note" id="print-note"></p>
-        <article class="sheet"><header class="sheet-head"><div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} 2</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: 2…… &nbsp; Ngày: ……/……/……</div></header>
+        <article class="sheet"><header class="sheet-head"><div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
         <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol>
         <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol></section></article></main>`;
     }
@@ -362,11 +385,11 @@
     }
     const st = DB.settings;
     const rows = DB.profiles.map((p) => {
-      const tot = ALL_TOPICS.reduce((a, t) => { const s = topicStat(p, t.id); return { n: a.n + s.n, c: a.c + s.c }; }, { n: 0, c: 0 });
-      const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
+      const tot = EVERY.reduce((a, t) => { const s = topicStat(p, t.id); return { n: a.n + s.n, c: a.c + s.c }; }, { n: 0, c: 0 });
+      const weak = EVERY.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
       const hist = (p.history || []).slice(-8).reverse();
-      return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small></div></header>
-        <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${ALL_TOPICS.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${SUBJECTS[t.subj].name}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
+      return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small><label class="kid-grade">Đang học <select data-act="kid-grade" data-id="${p.id}">${READY.map((x) => `<option value="${x.id}" ${gradeOf(p).id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label></div></header>
+        <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${t.subj === 'toan' ? 'Toán' : 'Tiếng Việt'} ${t.grade}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
         <div class="row">${S.confirmDel === p.id ? `<span class="err">Xoá hồ sơ ${esc(p.name)} và toàn bộ tiến độ?</span><button class="btn danger" data-act="del-yes" data-id="${p.id}">Xoá hẳn</button><button class="ghost" data-act="del-no">Không xoá</button>` : `<button class="ghost small" data-act="del-ask" data-id="${p.id}">Xoá hồ sơ này</button>`}</div></section>`;
@@ -385,11 +408,12 @@
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
-      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán 2 và Tiếng Việt 2 tập một (bộ Kết nối tri thức với cuộc sống). Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
+      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, lớp 2 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 3, 4, 5 sẽ bổ sung dần. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
 
   const render = () => {
+    useGrade();
     app.innerHTML = V[S.view]();
     app.setAttribute('data-view', S.view);
     if (S.view === 'quiz') {
@@ -501,6 +525,9 @@
       case 'new-profile': S.adding = true; return render();
       case 'cancel-add': S.adding = false; return render();
       case 'parent': return go('parent');
+      case 'grade-open': if (S.view !== 'home') return go('home', { gradePick: true }); S.gradePick = !S.gradePick; return render();
+      case 'grade-close': S.gradePick = false; return render();
+      case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); } S.gradePick = false; sfx('pop'); return render(); }
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
       case 'start': { const t = topicById(b.dataset.t); return startQuiz([t.id], t.name, 'practice', { subj: t.subj }); }
       case 'mix': return startQuiz(SUBJECTS[b.dataset.s].topics.map((t) => t.id), `Trộn chủ đề · ${SUBJECTS[b.dataset.s].name}`, 'practice', { subj: b.dataset.s });
@@ -516,7 +543,7 @@
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
       case 'unpick': Q.order.splice(+b.dataset.k, 1); return render();
       case 'submit-order': { const q = Q.items[Q.i]; if (q.kind === 'spell') { const w = Q.order.map((i) => q.tiles[i]).join(''); return answer(w === q.answer.replace(/\s+/g, ''), w); } const s = Q.order.map((i) => q.parts[i].t).join(' ') + '.'; return answer(s === q.answer, s); }
-      case 'spell-hint': { const q = Q.items[Q.i]; const first = window.TV.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
+      case 'spell-hint': { const q = Q.items[Q.i]; const first = G.tvMod.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();
         Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; Q.tried = false; Q.wrongPicks = []; sfx('tap'); render(); return window.scrollTo(0, 0);
@@ -561,6 +588,7 @@
     const t = e.target, act = t.dataset.act;
     if (act === 'ws-topic') { const W = S.ws; W.picked = t.checked ? W.picked.concat(t.value) : W.picked.filter((x) => x !== t.value); return render(); }
     if (act === 'ws-n') { S.ws.n = +t.value; return; }
+    if (act === 'kid-grade') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.grade = +t.value; p.updatedAt = Date.now(); save(); } return render(); }
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
@@ -574,7 +602,8 @@
     if (e.target.id === 'add-form') {
       const name = document.getElementById('pname').value.trim(); if (!name) return;
       const av = (e.target.querySelector('input[name=av]:checked') || {}).value || AVATARS[0];
-      const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
+      const grade = +((e.target.querySelector('input[name=gr]:checked') || {}).value || 2);
+      const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, grade, mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
       DB.profiles.push(p); DB.current = p.id; save(); S.adding = false; return go('home');
     }
     if (e.target.id === 'gate-form') {
@@ -603,5 +632,5 @@
     Cloud.ready.then((u) => { if (u) syncNow(); else render(); });
     Cloud.onChange((u) => { if (u) syncNow(); else render(); });
   }
-  window.__HCM = { makeSet, ALL_TOPICS, state: () => S };
+  window.__HCM = { makeSet, EVERY, GRADES, get ALL_TOPICS() { return ALL_TOPICS; }, state: () => S };
 })();

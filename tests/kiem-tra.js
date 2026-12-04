@@ -3,11 +3,11 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
-for (const t of [...W.TOAN.topics, ...W.TV.topics]) {
+for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topics].map((t) => [t, W.TV1.topics.includes(t) ? W.TV1.letters : W.TV.letters])) {
   for (let lv = 1; lv <= 3; lv++) for (const g of t.gens) for (let k = 0; k < 400; k++) {
     const q = g(lv); n++;
     if (!q || !q.q) { bad(t, q || {}, 'không có câu hỏi'); continue; }
@@ -22,7 +22,7 @@ for (const t of [...W.TOAN.topics, ...W.TV.topics]) {
     } else if (q.kind === 'order') {
       if (q.parts.map((p) => p.t).slice().sort().join('|') !== q.answer.replace(/\.$/, '').split(' ').join(' ').split(' ').length && false) bad(t, q, '');
     } else if (q.kind === 'spell') {
-      const L = W.TV.letters(q.answer);
+      const L = LET(q.answer);
       if (L.slice().sort().join('') !== q.tiles.slice().sort().join('')) bad(t, q, 'chữ cái không khớp');
       if (fold(q.q).includes(fold(q.answer)) && q.answer.length > 2) bad(t, q, 'lời đố lộ đáp án');
     } else if (q.kind === 'group') {
@@ -32,4 +32,4 @@ for (const t of [...W.TOAN.topics, ...W.TV.topics]) {
 }
 for (const [w, h] of W.TV.SPELL_GAME) if (fold(h).split(/[^a-z0-9]+/).includes(fold(w))) errs.push('lời đố lộ đáp án: ' + w);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-console.log(`OK: đã sinh ${n} câu từ ${W.TOAN.topics.length} chủ đề Toán và ${W.TV.topics.length} chủ đề Tiếng Việt, không có lỗi.`);
+console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đề Toán, ${W.TV1.topics.length} chủ đề Tiếng Việt. Lớp 2: ${W.TOAN.topics.length} Toán, ${W.TV.topics.length} Tiếng Việt. Không có lỗi.`);
