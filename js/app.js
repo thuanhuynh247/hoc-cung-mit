@@ -242,15 +242,83 @@
     ${acctBox('profiles')}
   </main>`;
 
+
+  /* Sân trường: trang chủ dạng bản đồ nhỏ. Bé bấm vào một ngôi nhà, con vật của bé đi tới cửa rồi vào.
+     Vẽ bằng SVG ngay trong trang (nhẹ, chạy tốt trên điện thoại yếu), không cần mạng khi đã tải trang. */
+  const YARD = {
+    toan: { x: 14, door: [74, 156], label: 'LỚP TOÁN', roof: '#2e6fb8', wall: '#e3edf9', icon: 'ruler' },
+    tv: { x: 140, door: [200, 156], label: 'LỚP TIẾNG VIỆT', roof: '#b0532c', wall: '#fbeadf', icon: 'book' },
+    exam: { x: 266, door: [326, 156], label: 'PHÒNG THI', roof: '#6b4fa3', wall: '#ede7f6', icon: 'trophy' },
+    lib: { door: [62, 272], label: 'PHIẾU BÀI TẬP', icon: 'notebook' },
+    gift: { door: [338, 272], label: 'TỦ NHÃN DÁN', icon: 'gift' }
+  };
+  const yardHome = [200, 268];
+  const yard = (p) => {
+    const sub = (k) => { const t = SUBJECTS[k].topics; return `${t.filter((x) => topicStat(p, x.id).best >= 2).length}/${t.length} bài vững`; };
+    const bestExam = Math.max(-1, ...(p.history || []).filter((h) => h.exam && EXAMS.some((e) => e.id === h.exam)).map((h) => h.mark));
+    const meta = { toan: sub('toan'), tv: sub('tv'), exam: bestExam >= 0 ? `cao nhất ${bestExam} điểm` : `${EXAMS.length} đề ôn`, lib: 'in ra giấy', gift: `${(p.stickers || []).length} nhãn` };
+    const big = (k) => {
+      const b = YARD[k], x = b.x, cx = x + 60;
+      return `<g class="yb" data-act="yard-go" data-to="${k}" role="button" tabindex="0" aria-label="${b.label.toLowerCase()}, ${meta[k]}">
+        <rect x="${x + 4}" y="78" width="112" height="78" rx="4" fill="${b.wall}" stroke="#8a7a5c" stroke-width="1.5"/>
+        <path d="M${x - 2} 82 L${cx} 44 L${x + 122} 82 Z" fill="${b.roof}" stroke="#00000030" stroke-width="1.5"/>
+        <rect x="${x + 14}" y="94" width="22" height="18" rx="2" fill="#bfe1f6" stroke="#8a7a5c"/><rect x="${x + 84}" y="94" width="22" height="18" rx="2" fill="#bfe1f6" stroke="#8a7a5c"/>
+        <rect x="${cx - 13}" y="118" width="26" height="38" rx="3" fill="#a8743f"/><circle cx="${cx + 7}" cy="138" r="1.8" fill="#f3d27a"/>
+        <image href="img/e/${b.icon}.svg" x="${cx - 13}" y="56" width="26" height="26"/>
+        <rect x="${x + 2}" y="160" width="116" height="30" rx="8" fill="#fffdf7" stroke="${b.roof}" stroke-width="2"/>
+        <text x="${cx}" y="173" text-anchor="middle" class="ys" fill="${b.roof}">${b.label}</text>
+        <text x="${cx}" y="185" text-anchor="middle" class="ym">${esc(meta[k])}</text></g>`;
+    };
+    const small = (k, x, col) => {
+      const b = YARD[k], cx = x + 46;
+      return `<g class="yb" data-act="yard-go" data-to="${k}" role="button" tabindex="0" aria-label="${b.label.toLowerCase()}, ${meta[k]}">
+        <rect x="${x}" y="226" width="92" height="44" rx="6" fill="#fff8e6" stroke="#8a7a5c" stroke-width="1.5"/>
+        <path d="M${x - 6} 228 Q${cx} 200 ${x + 98} 228 Z" fill="${col}"/>
+        <image href="img/e/${b.icon}.svg" x="${cx - 13}" y="232" width="26" height="26"/>
+        <text x="${cx}" y="284" text-anchor="middle" class="ys" fill="${col}">${b.label}</text>
+        <text x="${cx}" y="296" text-anchor="middle" class="ym">${esc(meta[k])}</text></g>`;
+    };
+    const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" aria-hidden="true"><rect x="-3" y="0" width="6" height="16" fill="#8a5a33"/><circle cx="0" cy="-6" r="14" fill="#4f9e4f"/><circle cx="-8" cy="0" r="9" fill="#5cb85c"/><circle cx="8" cy="-1" r="9" fill="#5cb85c"/></g>`;
+    const av = AV_IMG[p.avatar];
+    return `<section class="yard" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
+      <svg viewBox="0 0 400 304" class="yard-svg">
+        <defs><linearGradient id="ysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3fb"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient></defs>
+        <rect width="400" height="110" fill="url(#ysky)"/>
+        <circle cx="372" cy="24" r="13" fill="#ffd34d" class="ysun"/>
+        <g class="ycloud" fill="#fff" opacity=".9"><ellipse cx="60" cy="24" rx="20" ry="8"/><ellipse cx="74" cy="20" rx="13" ry="9"/></g>
+        <rect y="100" width="400" height="204" fill="#a9d98a"/>
+        <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".85"/>
+        ${tree(392, 112, .8)}${tree(8, 205, .8)}${tree(392, 205, .8)}
+        ${big('toan')}${big('tv')}${big('exam')}
+        <g aria-hidden="true"><rect x="149" y="200" width="3" height="58" fill="#777"/><rect x="152" y="202" width="30" height="20" fill="#da251d"/><path d="M167 206 l1.8 5.4 h5.6 l-4.6 3.4 1.8 5.4 -4.6 -3.4 -4.6 3.4 1.8 -5.4 -4.6 -3.4 h5.6 Z" fill="#ffff00"/></g>
+        ${small('lib', 16, '#2e7a4b')}${small('gift', 292, '#c2410c')}
+        <g class="ymit" transform="translate(228 228)" aria-hidden="true">${mascot('happy', 34)}</g>
+        <g aria-hidden="true"><path d="M246 228 l-4 -12 h-40 a5 5 0 0 1 -5 -5 v-11 a5 5 0 0 1 5 -5 h56 a5 5 0 0 1 5 5 v11 a5 5 0 0 1 -5 5 h-6 Z" fill="#fff" stroke="#c9b98a"/><text x="230" y="208.5" text-anchor="middle" class="ym" fill="#333">Vào lớp nào?</text></g>
+        <g id="yard-me" class="yme" style="transform: translate(${yardHome[0]}px, ${yardHome[1]}px)" aria-hidden="true"><ellipse cx="0" cy="0" rx="16" ry="4" fill="#00000026"/>${av ? `<image href="img/e/${av}.svg" x="-20" y="-40" width="40" height="40"/>` : `<text y="-8" text-anchor="middle" font-size="32">${esc(p.avatar || '')}</text>`}</g>
+      </svg>
+      <p class="note center yard-tip">Bấm vào một ngôi nhà để vào học.</p></section>`;
+  };
+  let yardBusy = false;
+  const yardAction = (to) => {
+    if (to === 'toan' || to === 'tv') return go('subject', { s: to });
+    if (to === 'lib') return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
+    const el = document.getElementById(to === 'exam' ? 'exams' : 'stickers');
+    if (el) { el.scrollIntoView({ behavior: fxOn() ? 'smooth' : 'auto', block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); }
+  };
+  const yardGo = (to) => {
+    if (yardBusy || !YARD[to]) return;
+    const me_ = document.getElementById('yard-me');
+    if (!me_ || !fxOn()) return yardAction(to);
+    yardBusy = true; sfx('tap');
+    const [x, y] = YARD[to].door;
+    me_.classList.add('walk'); me_.style.transform = `translate(${x}px, ${y}px)`;
+    setTimeout(() => { yardBusy = false; me_.classList.remove('walk'); yardAction(to); if (to === 'exam' || to === 'gift') me_.style.transform = `translate(${yardHome[0]}px, ${yardHome[1]}px)`; }, 650);
+  };
+
   V.home = () => {
     const p = me();
     const todayN = (p.days && p.days[today()]) || 0;
     const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5 && x.s.c / x.s.n < 0.7).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 2);
-    const subjCard = (k) => {
-      const sub = SUBJECTS[k];
-      const done = sub.topics.filter((t) => topicStat(p, t.id).best >= 2).length;
-      return `<button class="subject ${sub.color}" data-act="subject" data-s="${k}"><span class="s-ico">${k === 'toan' ? '<b>1+2</b>' : '<b>Aa</b>'}</span><span class="s-name">${sub.name}</span><span class="s-meta">${sub.topics.length} chủ đề · đã vững ${done}</span><span class="bar"><i style="width:${Math.round(done / sub.topics.length * 100)}%"></i></span></button>`;
-    };
     return `${header()}<main class="wrap">
       <section class="hello">${mascot('happy', 72)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
@@ -258,10 +326,10 @@
       ${S.gradePick ? gradePicker(p) : ''}
       ${S.limitMsg || overLimit() ? `<section class="tip limit"><b>Hôm nay em đã học đủ ${DB.settings.dayMin} phút rồi.</b> Mình nghỉ ngơi, chơi với gia đình, mai học tiếp nhé! (Ba mẹ đổi thời gian trong Góc phụ huynh.)</section>` : ''}
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
-      <div class="subjects">${subjCard('toan')}${subjCard('tv')}</div>
-      <section class="block"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
+      ${yard(p)}
+      <section class="block" id="exams"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
         <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
-      <section class="block stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
+      <section class="block stickers" id="stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
         <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${img(k, '', 'sticker-img')}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
       <section class="block"><h2>Phiếu bài tập</h2><p class="sub">Ba mẹ tạo phiếu theo bài, in ra cho bé làm trên giấy. Có đáp án ở trang cuối.</p><button class="btn soft" data-act="worksheet">Tạo phiếu bài tập</button></section>
     </main>`;
@@ -526,6 +594,7 @@
       case 'cancel-add': S.adding = false; return render();
       case 'parent': return go('parent');
       case 'grade-open': if (S.view !== 'home') return go('home', { gradePick: true }); S.gradePick = !S.gradePick; return render();
+      case 'yard-go': return yardGo(b.dataset.to);
       case 'grade-close': S.gradePick = false; return render();
       case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); } S.gradePick = false; sfx('pop'); return render(); }
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
@@ -614,6 +683,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-act=yard-go]')) { e.preventDefault(); return yardGo(e.target.dataset.to); }
     if (e.target.matches('input, textarea, select')) return;
     if (S.view === 'profiles' && /^[1-9]$/.test(e.key)) { const p = DB.profiles[+e.key - 1]; if (p) { DB.current = p.id; save(); go('home'); } return; }
     if (S.view !== 'quiz') return;

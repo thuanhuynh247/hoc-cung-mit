@@ -349,3 +349,20 @@ html.no-fx *, html.no-fx *::before, html.no-fx *::after { animation: none !impor
   .lineup { gap: 6px; } .lineup .pic.big { width: 72px; height: 72px; }
   .shape-row svg, .shape-row .shape { width: 52px; height: 46px; }
 }
+
+/* ---------- Sân trường (trang chủ) ---------- */
+.yard { margin: 4px auto 8px; max-width: 620px; }
+.yard-svg { display: block; width: 100%; height: auto; border-radius: 20px; border: 1.5px solid var(--line); background: #a9d98a; }
+.yard .ys { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.yard .ym { font-size: 10.5px; fill: #4b5a43; font-family: var(--body, inherit); }
+.yb { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: 50% 100%; transition: transform .15s; }
+.yb:hover, .yb:focus-visible { transform: translateY(-3px); }
+.yb:focus-visible rect:first-child { stroke: var(--accent); stroke-width: 3; }
+.yb:active { transform: scale(.97); }
+.yme { transition: transform .6s cubic-bezier(.4, .1, .3, 1); }
+html:not(.no-fx) .yme.walk image { animation: hop .3s ease-in-out 2; }
+html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(220px); } }
+.yard-tip { margin: 6px 0 0; }
+.block.flash { animation: flashbg 1.4s ease-out; border-radius: 14px; }
+@keyframes flashbg { 0% { box-shadow: 0 0 0 4px var(--warm); } 100% { box-shadow: 0 0 0 0 transparent; } }
