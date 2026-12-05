@@ -7,7 +7,30 @@ from vieneu import Vieneu
 VOICE = "Quỳnh Anh"  # giọng nữ miền Bắc, phong cách đọc truyện
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio", "v")
 
+DV = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+def _doc2(r, after_h):
+    if r == 0: return ""
+    if r < 10: return ("linh " if after_h else "") + DV[r]
+    c, d = divmod(r, 10); s = "mười" if c == 1 else DV[c] + " mươi"
+    if d == 0: return s
+    if d == 1 and c > 1: return s + " mốt"
+    if d == 5: return s + " lăm"
+    return s + " " + DV[d]
+def doc_so(n):
+    """Đọc số tự nhiên (đến hàng trăm triệu) như sách Toán 4: 2 000 050 -> hai triệu không trăm năm mươi."""
+    if n == 0: return "không"
+    parts, first = [], True
+    for gv, u in ((n // 10**6, "triệu"), (n // 1000 % 1000, "nghìn"), (n % 1000, "")):
+        if gv == 0: continue
+        h, r = divmod(gv, 100)
+        w = _doc2(r, False) if (first and h == 0) else (DV[h] + " trăm " + _doc2(r, True)).strip()
+        parts.append(w + (" " + u if u else "")); first = False
+    return " ".join(parts)
+
 def doc(t):
+    t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t); t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t)   # 36 515 -> 36515
+    t = re.sub(r"\d{4,}", lambda m: doc_so(int(m.group())), t)   # số lớn đọc thành chữ cho đúng cách đọc ở trường
+    for a, b in (("dm²", " đề-xi-mét vuông"), ("cm²", " xăng-ti-mét vuông"), ("mm²", " mi-li-mét vuông"), ("m²", " mét vuông"), ("°", " độ")): t = t.replace(a, b)
     t = re.sub(r"\b1/(\d)", r"một phần \1", t)          # phân số lớp 3: 1/3 đọc là "một phần ba"
     t = re.sub(r"([\d)])\s*:\s*(?=[\d(?])", r"\1 chia ", t).replace("chia ?", "chia mấy").replace("×", " nhân ").replace("°C", " độ C")
     t = re.sub(r"=\s*\?", " bằng mấy?", t).replace("=", " bằng ").replace(">", " lớn hơn ").replace("<", " bé hơn ")

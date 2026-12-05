@@ -1,7 +1,7 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
   const { shuffle, pick, esc, img } = window.U;
-  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 4, 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
+  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
   const mkSubj = (toan, tv) => ({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } });
   const idsOf = (ts) => ts.map((t) => t.id);
   const GRADES = [
@@ -26,7 +26,13 @@
         { id: 'l3-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['e1', 'e2', 'e3', 'e4', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12'], n: 14, minutes: 40, reading: [window.TV3.CHU[0], window.TV3.CHU[1]] },
         { id: 'l3-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV3.topics), n: 18, minutes: 40, reading: true }
       ] },
-    { id: 4, name: 'Lớp 4', soon: true }, { id: 5, name: 'Lớp 5', soon: true }
+    { id: 4, name: 'Lớp 4', subjects: mkSubj(window.TOAN4, window.TV4), tvMod: window.TV4, readN: 5, readTopics: ['h11', 'h12'],
+      exams: [
+        { id: 'l4-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], n: 14, minutes: 40 },
+        { id: 'l4-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN4.topics), n: 18, minutes: 40 },
+        { id: 'l4-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['h1', 'h2', 'h5', 'h8', 'h9', 'h10', 'h11'], n: 15, minutes: 40, reading: [window.TV4.CHU[0], window.TV4.CHU[1]] },
+        { id: 'l4-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV4.topics), n: 20, minutes: 40, reading: true }
+      ] }, { id: 5, name: 'Lớp 5', soon: true }
   ];
   const READY = GRADES.filter((x) => !x.soon);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
@@ -144,7 +150,7 @@
     if (!viVoice) { if (!quiet && voicesLoaded) toast(NO_VOICE); if (voicesLoaded) return; }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/☐/g, 'ô trống').replace(/−/g, ' trừ ').replace(/\+/g, ' cộng ').replace(/×/g, ' nhân ').replace(/…/g, ' chấm chấm ').replace(/\bcm\b/g, 'xăng-ti-mét').replace(/\bdm\b/g, 'đề-xi-mét').replace(/\bkg\b/g, 'ki-lô-gam').replace(/(\d) l\b/g, '$1 lít'));
+      const u = new SpeechSynthesisUtterance(text.replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/°/g, ' độ').replace(/m²/g, 'mét vuông').replace(/☐/g, 'ô trống').replace(/−/g, ' trừ ').replace(/\+/g, ' cộng ').replace(/×/g, ' nhân ').replace(/…/g, ' chấm chấm ').replace(/\bcm\b/g, 'xăng-ti-mét').replace(/\bdm\b/g, 'đề-xi-mét').replace(/\bkg\b/g, 'ki-lô-gam').replace(/(\d) l\b/g, '$1 lít'));
       u.lang = 'vi-VN'; u.rate = 0.85;
       if (viVoice) u.voice = viVoice;
       speechSynthesis.speak(u);
@@ -484,7 +490,7 @@
       }).join('')}</div>`;
     } else if (q.kind === 'num') {
       const val = Q.input || '';
-      body = `<div class="num-wrap"><div class="num-display ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}" aria-live="polite">${val || '<span class="ph">?</span>'}${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
+      body = `<div class="num-wrap"><div class="num-display ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}" aria-live="polite">${val ? val.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '<span class="ph">?</span>'}${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
         ${answered ? '' : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-act="key" data-k="${d}">${d}</button>`).join('')}<button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button data-act="key" data-k="0">0</button><button class="ok" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button></div>`}</div>`;
     } else if (q.kind === 'order') {
       const picked = Q.order || [];
@@ -594,7 +600,7 @@
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
-      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, lớp 2, lớp 3 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 4, 5 sẽ bổ sung dần. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
+      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, 2, 3, 4 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 5 sẽ bổ sung sau. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
 
@@ -730,7 +736,7 @@
       case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
       case 'choose': { if (Q.answered) return; const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
-      case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : ((Q.input || '') + k).slice(0, 3); return render(); }
+      case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : ((Q.input || '') + k).slice(0, Q.items[Q.i].digits || 3); return render(); }
       case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(parseInt(Q.input, 10) === q.answer, Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
       case 'unpick': Q.order.splice(+b.dataset.k, 1); return render();
@@ -817,7 +823,7 @@
     if (Q.answered) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('next-btn').click(); } return; }
     if (q.kind === 'mc' && /^[1-4]$/.test(e.key)) { const btn = app.querySelector(`[data-act=choose][data-i="${+e.key - 1}"]`); if (btn) btn.click(); }
     if (q.kind === 'num') {
-      if (/^[0-9]$/.test(e.key)) { Q.input = ((Q.input || '') + e.key).slice(0, 3); render(); }
+      if (/^[0-9]$/.test(e.key)) { Q.input = ((Q.input || '') + e.key).slice(0, q.digits || 3); render(); }
       else if (e.key === 'Backspace') { Q.input = (Q.input || '').slice(0, -1); render(); }
       else if (e.key === 'Enter' && Q.input) { answer(parseInt(Q.input, 10) === q.answer, Q.input); }
     }
