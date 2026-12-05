@@ -195,6 +195,19 @@
 
   /* ---------- Sinh lượt học ---------- */
   const levelAt = (i, n) => (i < n * 0.3 ? 1 : i < n * 0.7 ? 2 : 3);
+  const clampLv = (x) => Math.max(1, Math.min(3, x));
+  /* Độ khó tự điều chỉnh cho thử thách (giai đoạn 3):
+     - giữa các lượt: cups[id].lv = 1 (dễ hơn), 2 (vừa), 3 (khó hơn); lượt đạt >= 75% thì tăng, dưới 50% thì giảm.
+     - trong một lượt: sai sau khi thử lại thì câu kế tiếp hạ một mức; đúng ngay 3 câu liền thì câu kế tiếp nâng một mức. */
+  const chAdapt = (Q) => {
+    if (Q.mode !== 'challenge' || Q.cupId || Q.i + 1 >= Q.items.length) return;
+    const ok = Q.results[Q.i], d = !ok ? -1 : Q.streak >= 3 ? 1 : 0;
+    if (!d) return;
+    const nx = Q.items[Q.i + 1], lv = clampLv((nx.level || 2) + d);
+    if (lv === nx.level) return;
+    const q = makeQuestion(Q.topicIds, lv, new Set(Q.items.map((x) => x.q + JSON.stringify(x.options || x.answer) + (x.visual || '').length)));
+    if (q) Q.items[Q.i + 1] = q;
+  };
   const makeQuestion = (topicIds, lv, seen) => {
     for (let k = 0; k < 12; k++) {
       const t = topicById(pick(topicIds));
@@ -218,7 +231,7 @@
     let order = [];
     while (order.length < n) order = order.concat(shuffle(topicIds));
     order = order.slice(0, n);
-    return order.map((id, i) => makeQuestion([id], opt.level || levelAt(i, n), seen));
+    return order.map((id, i) => makeQuestion([id], opt.level || clampLv(levelAt(i, n) + (opt.shift || 0)), seen));
   };
 
   /* ---------- Trạng thái màn hình ---------- */
@@ -586,7 +599,7 @@
     return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
-      ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
+      ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
       ${R.sticker ? `<div class="new-sticker">${img(R.sticker, 'Nhãn dán mới', 'sticker-img')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
@@ -720,7 +733,7 @@
   const startQuiz = (topicIds, title, mode = 'practice', extra = {}) => {
     if (overLimit()) return go('home', { limitMsg: true });
     const n = extra.n || 10;
-    const items = makeSet(topicIds, n, { reading: extra.reading, level: extra.level });
+    const items = makeSet(topicIds, n, { reading: extra.reading, level: extra.level, shift: mode === 'challenge' && !extra.cupId ? (((me().cups || {})[topicIds[0]] || {}).lv || 2) - 2 : 0 });
     go('quiz', { quiz: Object.assign({ items, i: 0, results: [], given: [], title, mode, topicIds, answered: false }, extra, mode === 'exam' ? { deadline: Date.now() + (extra.minutes || 30) * 60000 } : {}) });
   };
 
@@ -737,6 +750,7 @@
     }
     Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = ok || !Q.tried ? given : `${Q.firstGiven}, rồi ${given}`;
     Q.streak = ok && !Q.tried ? (Q.streak || 0) + 1 : 0;
+    chAdapt(Q);
     if (Q.mode !== 'exam') {
       Q.praise = Q.tried ? L.fixed : Q.streak >= 3 && Q.streak <= 10 ? L.streak(Q.streak) : pick(L.praise);
       sfx(ok ? ([3, 5, 10].includes(Q.streak) ? 'streak' : 'ok') : 'oops');
@@ -752,7 +766,7 @@
     const earned = ch ? 0 : score + (score === total ? 5 : 0);
     p.mit = (p.mit || 0) + earned; p.updatedAt = Date.now();
     p.stats = p.stats || {};
-    if (ch) { p.cups = p.cups || {}; const key = Q.cupId || Q.topicIds[0], c = p.cups[key] || { best: 0, runs: 0, n: 0, c: 0 }; c.runs++; c.n += total; c.c += score; c.best = Math.max(c.best, starsFor(score, total)); p.cups[key] = c; }
+    if (ch) { p.cups = p.cups || {}; const key = Q.cupId || Q.topicIds[0], c = p.cups[key] || { best: 0, runs: 0, n: 0, c: 0 }; c.runs++; c.n += total; c.c += score; c.best = Math.max(c.best, starsFor(score, total)); if (!Q.cupId) { const lv0 = c.lv || 2; c.lv = clampLv(lv0 + (score / total >= 0.75 ? 1 : score / total < 0.5 ? -1 : 0)); Q.lvMove = c.lv - lv0; } p.cups[key] = c; }
     else Q.items.forEach((q, i) => { const s = p.stats[q.topic] || { n: 0, c: 0, best: 0, runs: 0 }; s.n++; if (Q.results[i]) s.c++; p.stats[q.topic] = s; });
     if (Q.mode === 'practice' && Q.topicIds.length === 1) { const s = p.stats[Q.topicIds[0]]; s.runs++; s.best = Math.max(s.best, starsFor(score, total)); }
     p.days = p.days || {}; p.days[today()] = (p.days[today()] || 0) + 1;
@@ -761,7 +775,7 @@
     if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
     p.history = (p.history || []).concat(Object.assign({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }, ch ? { ch: true } : {})).slice(-200);
     save(); if (p.rank) rankSync();
-    go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
+    go('result', { result: { lvMove: Q.lvMove, sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
