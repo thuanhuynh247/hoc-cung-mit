@@ -254,6 +254,24 @@
       <nav>${p ? `<button class="chip" data-act="profiles" title="Đổi bạn học"><span class="av">${avImg(p.avatar)}</span>${esc(p.name)}</button><button class="chip grade" data-act="grade-open" title="Đổi lớp">${gradeOf(p).name}</button>${muiMit(p.mit || 0)}` : ''}<button class="ghost" data-act="parent">Góc phụ huynh</button></nav></header>`;
   };
 
+  /* Cài như ứng dụng (PWA). Xem js/pwa.js */
+  const shareIco = '<svg class="ico-share" width="16" height="18" viewBox="0 0 16 18" aria-label="nút Chia sẻ"><path d="M8 1v11M4 5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 8H2v9h12V8h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  const iosSteps = () => `<ol class="steps"><li>Mở trang này bằng <b>Safari</b>.</li><li>Bấm nút Chia sẻ ${shareIco} (iPhone: thanh dưới cùng; iPad: góc trên bên phải).</li><li>Kéo xuống, chọn <b>“Thêm vào MH chính”</b>, rồi bấm <b>Thêm</b>.</li></ol>`;
+  const installBox = (where) => {
+    const P = window.PWA; if (!P) return '';
+    if (where === 'profiles') {
+      if (P.standalone() || P.hidden() || !(P.canPrompt() || P.isIOS)) return '';
+      return `<section class="card install"><div class="install-head"><img src="img/app/icon-192.png" alt="" width="48" height="48"><div><b>Cài Học cùng Mít như ứng dụng</b><p class="note">Có biểu tượng riêng trên màn hình, mở toàn màn hình, học được cả khi mất mạng.</p></div></div>
+        ${P.canPrompt() ? '' : iosSteps()}<div class="row">${P.canPrompt() ? '<button class="btn" data-act="pwa-install">Cài đặt</button>' : ''}<button class="ghost" data-act="pwa-hide">Để sau</button></div></section>`;
+    }
+    let body;
+    if (P.standalone()) body = '<p>Máy này đang mở Học cùng Mít như một ứng dụng. Bé học được cả khi mất mạng (phần đăng nhập và bảng xếp hạng cần có mạng).</p>';
+    else if (P.canPrompt()) body = '<p>Cài lên máy để có biểu tượng riêng, mở toàn màn hình và học được khi mất mạng.</p><div class="row"><button class="btn" data-act="pwa-install">Cài đặt</button></div>';
+    else if (P.isIOS) body = '<p>Trên iPhone, iPad:</p>' + iosSteps();
+    else if (P.isMacSafari) body = '<p>Trên máy Mac dùng Safari: vào menu <b>Tệp</b> (File), chọn <b>Thêm vào Dock</b>.</p>';
+    else body = '<p>Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b>, bấm biểu tượng cài đặt ở cuối thanh địa chỉ (hoặc menu ⋮, chọn “Cài đặt ứng dụng” / “Thêm vào màn hình chính”). Trên iPhone, iPad hãy mở bằng Safari.</p>';
+    return `<section class="card install"><h2>Cài như ứng dụng</h2>${body}</section>`;
+  };
   const acctBox = (where) => {
     if (!Cloud.enabled) return where === 'parent' ? `<section class="card"><h2>Tài khoản ba mẹ</h2><p class="note">Đăng nhập Gmail chỉ hoạt động trên trang chính thức của Học cùng Mít. Ở đây tiến độ được lưu trên máy này.</p></section>` : '';
     const u = Cloud.user;
@@ -294,6 +312,7 @@
       <div class="row"><button class="btn" type="submit">Vào học</button><button class="ghost" type="button" data-act="cancel-add">Thôi</button></div>
       <p class="note">Chỉ lưu trên máy này. Ba mẹ đăng nhập Gmail thì mới lưu vào tài khoản; tên bé chỉ hiện trên bảng xếp hạng khi ba mẹ bật trong Góc phụ huynh.</p></form>` : ''}
     <p class="note center">Lần đầu dùng? Bấm “Thêm bạn mới”, gõ tên của bé và chọn một con vật.</p>
+    ${installBox('profiles')}
     ${acctBox('profiles')}
   </main>`;
 
@@ -612,6 +631,7 @@
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
+      ${installBox('parent')}
       <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, 2, 3, 4, 5 tập một (bộ Kết nối tri thức với cuộc sống). Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
@@ -729,6 +749,8 @@
       case 'pick': DB.current = b.dataset.id; save(); return go('home');
       case 'new-profile': S.adding = true; return render();
       case 'cancel-add': S.adding = false; return render();
+      case 'pwa-install': window.PWA.prompt().then(render); return;
+      case 'pwa-hide': return window.PWA.hide();
       case 'parent': return go('parent');
       case 'grade-open': if (S.view !== 'home') return go('home', { gradePick: true }); S.gradePick = !S.gradePick; return render();
       case 'yard-go': return yardGo(b.dataset.to);
@@ -843,6 +865,7 @@
   });
 
   render();
+  document.addEventListener('pwa-change', () => { if (S.view === 'profiles' || S.view === 'parent') render(); });
   if (Cloud.enabled) {
     Cloud.ready.then((u) => { if (u) syncNow(); else render(); });
     Cloud.onChange((u) => { if (u) syncNow(); else render(); });

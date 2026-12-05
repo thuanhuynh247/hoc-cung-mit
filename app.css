@@ -414,3 +414,11 @@ html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
 
 .st-label.edge b::after { content: ' →'; } .st-label.edge-l b::after { content: ''; } .st-label.edge-l b::before { content: '← '; }
 .st-label.edge::after { display: none; }
+
+/* Cài như ứng dụng */
+.install-head { display: flex; gap: 12px; align-items: flex-start; }
+.install-head img { border-radius: 12px; flex: none; }
+.install-head p { margin: 4px 0 0; }
+.install .steps { margin: 10px 0 4px; padding-left: 22px; line-height: 1.6; }
+.install .ico-share { vertical-align: -3px; color: #0a7aff; }
+@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top, 0px); } }

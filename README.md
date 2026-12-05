@@ -28,3 +28,9 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 1. Supabase > SQL Editor: chạy `supabase/hoc-cung-mit.sql`.
 2. Supabase > Authentication > URL Configuration > Redirect URLs: thêm `https://<tên-miền>/**`.
 3. Google đã bật sẵn làm nhà cung cấp đăng nhập (dùng chung với Mít Hướng Nghiệp).
+
+## Cài như ứng dụng (PWA)
+- `manifest.webmanifest`, `img/app/`: tên, biểu tượng khi cài lên iPhone, iPad, Android, máy tính.
+- `sw.js`: lưu sẵn mã nguồn và hình để học khi mất mạng; giọng đọc được lưu dần khi bé nghe. Đăng nhập, đồng bộ luôn đi thẳng lên mạng.
+- `js/pwa.js`: đăng ký `sw.js`, nút "Cài đặt" (Chrome, Edge, Android) và hướng dẫn "Thêm vào MH chính" cho iPhone, iPad.
+- Sau khi thêm hoặc sửa tệp trong `js/`, `img/`, chạy `node tools/cap-nhat-sw.js` để cập nhật danh sách lưu sẵn (`node tests/kiem-tra.js` sẽ báo nếu quên).
