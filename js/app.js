@@ -1,7 +1,7 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
   const { shuffle, pick, esc, img } = window.U;
-  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 3, 4, 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
+  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 4, 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
   const mkSubj = (toan, tv) => ({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } });
   const idsOf = (ts) => ts.map((t) => t.id);
   const GRADES = [
@@ -19,7 +19,14 @@
         { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11', 't13'], n: 12, minutes: 35, reading: ['Em lớn lên từng ngày', 'Đi học vui sao'] },
         { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV.topics), n: 16, minutes: 40, reading: true }
       ] },
-    { id: 3, name: 'Lớp 3', soon: true }, { id: 4, name: 'Lớp 4', soon: true }, { id: 5, name: 'Lớp 5', soon: true }
+    { id: 3, name: 'Lớp 3', subjects: mkSubj(window.TOAN3, window.TV3), tvMod: window.TV3, readN: 4, readTopics: ['e12', 'e13'],
+      exams: [
+        { id: 'l3-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'], n: 12, minutes: 40 },
+        { id: 'l3-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN3.topics), n: 16, minutes: 40 },
+        { id: 'l3-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['e1', 'e2', 'e3', 'e4', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12'], n: 14, minutes: 40, reading: [window.TV3.CHU[0], window.TV3.CHU[1]] },
+        { id: 'l3-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV3.topics), n: 18, minutes: 40, reading: true }
+      ] },
+    { id: 4, name: 'Lớp 4', soon: true }, { id: 5, name: 'Lớp 5', soon: true }
   ];
   const READY = GRADES.filter((x) => !x.soon);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
@@ -587,7 +594,7 @@
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
-      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, lớp 2 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 3, 4, 5 sẽ bổ sung dần. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
+      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, lớp 2, lớp 3 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 4, 5 sẽ bổ sung dần. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
 

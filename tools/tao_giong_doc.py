@@ -8,6 +8,8 @@ VOICE = "Quỳnh Anh"  # giọng nữ miền Bắc, phong cách đọc truyện
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audio", "v")
 
 def doc(t):
+    t = re.sub(r"\b1/(\d)", r"một phần \1", t)          # phân số lớp 3: 1/3 đọc là "một phần ba"
+    t = re.sub(r"([\d)])\s*:\s*(?=[\d(?])", r"\1 chia ", t).replace("chia ?", "chia mấy").replace("×", " nhân ").replace("°C", " độ C")
     t = re.sub(r"=\s*\?", " bằng mấy?", t).replace("=", " bằng ").replace(">", " lớn hơn ").replace("<", " bé hơn ")
     t = t.replace("☐", " chỗ trống ").replace("…", ", ").replace("−", " trừ ").replace("+", " cộng ")
     t = re.sub(r"\(([^)]*)\)", r", \1,", t)          # ngoặc đơn: đọc như chèn ý
