@@ -47,8 +47,8 @@
   const numOk = (q, s) => q.dec ? Math.abs(parseFloat(String(s).replace(',', '.')) - q.answer) < 1e-9 : parseInt(s, 10) === q.answer;
   const addKey = (q, s, k) => { s = s || ''; if (k === ',') return q.dec && s && !s.includes(',') ? s + ',' : s; return s.replace(',', '').length >= (q.digits || 3) ? s : s + k; };
   const READY = GRADES.filter((x) => !x.soon);
-  /* Thử thách của Mít (bài Toán nâng cao, js/thu-thach.js): mở khi đạt 2 sao ở bài liên quan, không tính múi mít, không lên bảng xếp hạng */
-  READY.forEach((gr) => { gr.challenge = ((window.THUTHACH || {})[gr.id] || []).map((t) => Object.assign({}, t, { subj: 'toan', grade: gr.id })); });
+  /* Thử thách của Mít (bài nâng cao: Toán ở js/thu-thach.js, Tiếng Việt ở js/thu-thach-tv.js): mở khi đạt 2 sao ở bài liên quan, không tính múi mít, không lên bảng xếp hạng */
+  READY.forEach((gr) => { const of = (src, subj) => ((window[src] || {})[gr.id] || []).map((t) => Object.assign({}, t, { subj, grade: gr.id })); gr.challenge = of('THUTHACH', 'toan').concat(of('THUTHACH_TV', 'tv')); });
   const CHALL = READY.flatMap((gr) => gr.challenge);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
   const topicsOf = (gr) => ['toan', 'tv'].flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
@@ -218,7 +218,7 @@
     let order = [];
     while (order.length < n) order = order.concat(shuffle(topicIds));
     order = order.slice(0, n);
-    return order.map((id, i) => makeQuestion([id], levelAt(i, n), seen));
+    return order.map((id, i) => makeQuestion([id], opt.level || levelAt(i, n), seen));
   };
 
   /* ---------- Trạng thái màn hình ---------- */
@@ -495,20 +495,29 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>${S.s === 'toan' && G.challenge.length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
+      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
-      ${S.s === 'toan' && G.challenge.length ? challengeBox(p) : ''}
+      ${chList().length ? challengeBox(p) : ''}
     </main>`;
   };
+  const chList = () => G.challenge.filter((t) => t.subj === S.s);
   const chOpen = (p, t) => p.chOpen || t.req.some((r) => topicStat(p, r).best >= 2);
+  /* Bài cúp của Mít: 10 câu khó nhất (mức 3) trộn từ mọi dạng thử thách của môn; mở khi đạt từ 2 sao ở một nửa số dạng */
+  const cupId = () => `cup-${S.s}-${G.id}`;
+  const cupNeed = () => Math.ceil(chList().length / 2);
+  const cupDone = (p) => chList().filter((t) => ((p.cups || {})[t.id] || {}).best >= 2).length;
+  const cupOpen = (p) => p.chOpen || cupDone(p) >= cupNeed();
+  const cupCard = (p) => { const c = (p.cups || {})[cupId()] || { best: 0, runs: 0 };
+    return cupOpen(p) ? `<button class="topic challenge cup" data-act="start-cup"><span class="t-name">👑 Bài cúp của Mít</span><span class="t-sgk">10 câu khó nhất, trộn mọi dạng thử thách</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
+      : `<button class="topic challenge cup locked" disabled><span class="t-name">🔒 👑 Bài cúp của Mít</span><span class="t-sgk">Đạt từ 2 sao ở ${cupNeed()} dạng thử thách để mở (em đang có ${cupDone(p)})</span></button>`; };
   const challengeBox = (p) => {
-    const cups = p.cups || {}, locked = G.challenge.filter((t) => !chOpen(p, t)).length;
+    const cups = p.cups || {}, locked = chList().filter((t) => !chOpen(p, t)).length + (cupOpen(p) ? 0 : 1);
     return `<section class="topic-group challenge-group" id="thu-thach"><h2>🏆 Thử thách của Mít</h2>
-      <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao.</p>
-      <div class="topics">${G.challenge.map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
+      <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao. Làm vững một nửa số dạng thì mở được Bài cúp của Mít.</p>
+      <div class="topics">${chList().map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
         return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
-          : `<button class="topic challenge locked" disabled><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}</div>
+          : `<button class="topic challenge locked" disabled><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}${cupCard(p)}</div>
       ${locked ? '<div class="row"><button class="ghost small" data-act="ch-open-all">Mở hết thử thách (cho bé đã học vững)</button></div>' : ''}</section>`;
   };
 
@@ -711,7 +720,7 @@
   const startQuiz = (topicIds, title, mode = 'practice', extra = {}) => {
     if (overLimit()) return go('home', { limitMsg: true });
     const n = extra.n || 10;
-    const items = makeSet(topicIds, n, { reading: extra.reading });
+    const items = makeSet(topicIds, n, { reading: extra.reading, level: extra.level });
     go('quiz', { quiz: Object.assign({ items, i: 0, results: [], given: [], title, mode, topicIds, answered: false }, extra, mode === 'exam' ? { deadline: Date.now() + (extra.minutes || 30) * 60000 } : {}) });
   };
 
@@ -743,7 +752,7 @@
     const earned = ch ? 0 : score + (score === total ? 5 : 0);
     p.mit = (p.mit || 0) + earned; p.updatedAt = Date.now();
     p.stats = p.stats || {};
-    if (ch) { p.cups = p.cups || {}; const c = p.cups[Q.topicIds[0]] || { best: 0, runs: 0, n: 0, c: 0 }; c.runs++; c.n += total; c.c += score; c.best = Math.max(c.best, starsFor(score, total)); p.cups[Q.topicIds[0]] = c; }
+    if (ch) { p.cups = p.cups || {}; const key = Q.cupId || Q.topicIds[0], c = p.cups[key] || { best: 0, runs: 0, n: 0, c: 0 }; c.runs++; c.n += total; c.c += score; c.best = Math.max(c.best, starsFor(score, total)); p.cups[key] = c; }
     else Q.items.forEach((q, i) => { const s = p.stats[q.topic] || { n: 0, c: 0, best: 0, runs: 0 }; s.n++; if (Q.results[i]) s.c++; p.stats[q.topic] = s; });
     if (Q.mode === 'practice' && Q.topicIds.length === 1) { const s = p.stats[Q.topicIds[0]]; s.runs++; s.best = Math.max(s.best, starsFor(score, total)); }
     p.days = p.days || {}; p.days[today()] = (p.days[today()] || 0) + 1;
@@ -752,7 +761,7 @@
     if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
     p.history = (p.history || []).concat(Object.assign({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }, ch ? { ch: true } : {})).slice(-200);
     save(); if (p.rank) rankSync();
-    go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
+    go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
@@ -779,7 +788,8 @@
       case 'grade-close': S.gradePick = false; return render();
       case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } S.gradePick = false; sfx('pop'); return render(); }
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
-      case 'start-ch': { const t = topicById(b.dataset.t); return startQuiz([t.id], 'Thử thách: ' + t.name, 'challenge', { subj: 'toan', n: 8 }); }
+      case 'start-ch': { const t = topicById(b.dataset.t); return startQuiz([t.id], 'Thử thách: ' + t.name, 'challenge', { subj: t.subj, n: 8 }); }
+      case 'start-cup': return startQuiz(chList().map((t) => t.id), `Bài cúp của Mít · ${G.subjects[S.s].name} ${G.id}`, 'challenge', { subj: S.s, n: 10, level: 3, cupId: cupId() });
       case 'ch-open-all': { const p = me(); p.chOpen = true; p.updatedAt = Date.now(); save(); return render(); }
       case 'goto-ch': { const el = document.getElementById('thu-thach'); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
       case 'hint': Q.hintN = (Q.hintN || 0) + 1; return render();

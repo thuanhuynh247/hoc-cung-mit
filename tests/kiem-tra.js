@@ -73,3 +73,33 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   if (e2.length) { console.error(e2.join('\n')); process.exit(1); }
   console.log(`OK: Thử thách của Mít ${allIds.length} dạng, đã sinh và tự giải lại ${m} câu.`);
 }
+/* Thử thách Tiếng Việt: kho chữ tự soạn, mỗi dạng sinh 1 000 câu mỗi mức */
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'thu-thach-tv.js'), 'utf8'), ctx, { filename: 'thu-thach-tv.js' });
+  const CH = W.THUTHACH_TV, e2 = []; let m = 0;
+  const allIds = [...Object.values(CH).flat(), ...Object.values(W.THUTHACH).flat()].map((t) => t.id); if (new Set(allIds).size !== allIds.length) e2.push('trùng mã thử thách');
+  const topicIds = new Set([...W.TV.topics, ...W.TV1.topics, ...W.TV3.topics, ...W.TV4.topics, ...W.TV5.topics].map((t) => t.id));
+  for (const [gr, list] of Object.entries(CH)) for (const t of list) {
+    for (const r of t.req) if (!topicIds.has(r)) e2.push(`${t.id}: req ${r} không tồn tại`);
+    for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 1000; k++) {
+      const q = gfn(lv); m++;
+      const say = (msg) => { if (e2.length < 40 && !e2.some((x) => x.startsWith(t.id + ' L' + lv + ': ' + msg.slice(0, 12)))) e2.push(`${t.id} L${lv}: ${msg} | ${q && q.q}`); };
+      if (!q || !q.q) { say('không có câu'); continue; }
+      if (/undefined|NaN|null|Infinity/.test(q.q + q.explain + (q.passage || '') + JSON.stringify(q.options || '') + JSON.stringify(q.hints || '') + JSON.stringify(q.why || {}))) say('có undefined/NaN');
+      if (!q.hints || q.hints.length !== 3) say('thiếu 3 bậc gợi ý');
+      if (!t.verify(q)) say('verify không khớp, đáp án ' + JSON.stringify(q.kind === 'mc' ? q.options[q.answer] : q.answer));
+      if (q.kind === 'mc') {
+        if (!(q.answer >= 0 && q.answer < q.options.length) || q.options.length < 2) say('trắc nghiệm hỏng');
+        if (new Set(q.options.map(String)).size !== q.options.length) say('lựa chọn trùng');
+        if (q.why && q.why[String(q.options[q.answer])]) say('lời nhắc lỗi gắn vào đáp án đúng');
+      } else if (q.kind === 'num') {
+        if (q.answer < 0 || !Number.isInteger(q.answer) || String(q.answer).length > (q.digits || 3)) say('đáp án số không hợp lệ ' + q.answer);
+      } else if (q.kind === 'order') {
+        if (!q.parts || q.parts.length < 3 || q.parts.map((p) => p.t).join(' ') === q.answer.replace(/\.$/, '')) { if (!q.parts || q.parts.length < 3) say('câu xếp hỏng'); }
+        if (q.parts.slice().sort((a, b) => a.i - b.i).map((p) => p.t).join(' ') + '.' !== q.answer) say('các mảnh không ghép thành đáp án');
+      } else say('kiểu câu lạ');
+    }
+  }
+  if (e2.length) { console.error(e2.join('\n')); process.exit(1); }
+  console.log(`OK: Thử thách Tiếng Việt ${Object.values(CH).flat().length} dạng, đã sinh và tự giải lại ${m} câu.`);
+}

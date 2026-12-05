@@ -435,3 +435,5 @@ html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
 .eq-pic { font-size: 1.35rem; font-weight: 700; line-height: 2.2; }
 .eq-pic .pic.sm, .pic.sm { width: 30px; height: 30px; vertical-align: middle; }
 .hint-box svg + br { display: none; }
+.topic.challenge.cup { border-width: 3px; border-color: #e0a526; background: linear-gradient(180deg, var(--hi), var(--hi), var(--card)); }
+.topic.challenge.cup.locked { background: var(--card); }
