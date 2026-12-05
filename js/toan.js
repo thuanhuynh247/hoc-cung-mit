@@ -447,7 +447,7 @@
       (lv) => { const nums = [rnd(1, 3) * 10, rnd(4, 5) * 10, rnd(6, 8) * 10].filter((x, i, arr) => arr.indexOf(x) === i); return num(`Tính tổng các số tròn chục: ${nums.join(' + ')} = ?`, nums.reduce((x, y) => x + y, 0), { explain: `${nums.join(' + ')} = ${nums.reduce((x, y) => x + y, 0)}.` }); },
       (lv) => { const h = rnd(80, 90), d = rnd(5, 9); return num(`Rô-bốt cao ${h} cm, Mi cao hơn Rô-bốt ${d} cm. Hỏi Mi cao bao nhiêu xăng-ti-mét?`, h + d, { unit: 'cm', explain: `${h} + ${d} = ${h + d} (cm).` }); },
       (lv) => { const a = rnd(10, 30), b = rnd(10, 30); return num(`Mẹ mua con lợn nặng ${a} kg về nuôi. Sau một thời gian, con lợn tăng thêm ${b} kg. Hỏi lúc này con lợn nặng bao nhiêu ki-lô-gam?`, a + b, { unit: 'kg', explain: `${a} + ${b} = ${a + b} (kg).` }); },
-      (lv) => { const x = rnd(11, 20), y = rnd(x + 1, 30); return num(`Tớ có ${x} cái nhãn vở. Bạn Mai có ${y + 5} cái. Số nhãn vở của Rô-bốt nhiều hơn của tớ nhưng ít hơn của Mai. Rô-bốt có thể có bao nhiêu nhãn vở? (Ghi một số bất kì phù hợp, ví dụ số liền sau của ${x})`, x + 1, { explain: `Số đó phải lớn hơn ${x} và bé hơn ${y + 5}, ví dụ ${x + 1}.` }); }
+      (lv) => { const x = rnd(11, 20), y = rnd(x + 1, 30), z = y + 5, ok = rnd(x + 1, z - 1); return mc(`Tớ có ${x} cái nhãn vở. Bạn Mai có ${z} cái. Số nhãn vở của Rô-bốt nhiều hơn của tớ nhưng ít hơn của Mai. Rô-bốt có thể có bao nhiêu nhãn vở?`, ok, [x, z, z + rnd(1, 5)], { explain: `Số đó phải lớn hơn ${x} và bé hơn ${z}, nên ${ok} phù hợp.` }); }
     ]
   });
 
