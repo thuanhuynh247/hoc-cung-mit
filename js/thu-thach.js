@@ -59,6 +59,14 @@
     if (gaps) for (let i = 0; i < n - 1; i++) s += `<path d="M${10 + i * w + w / 2 + 6} 34 q${w / 2 - 6} 8 ${w - 12} 0" fill="none" stroke="#e8a521" stroke-width="1.5"/>`;
     return `<svg viewBox="0 0 ${20 + n * w} 44" width="100%" style="max-width:340px" role="img" aria-label="Hình minh hoạ">${s}</svg>`;
   };
+
+  /* Hình cho bài đếm hình (giai đoạn 3b) */
+  const SV = (w, h, inner, label) => `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:300px" role="img" aria-label="${label}">${inner}</svg>`;
+  const LN = 'stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="none"';
+  const gridSvg = (r, c, label) => { const u = Math.min(260 / c, 160 / r); let t = ''; for (let i = 0; i <= r; i++) t += `<line x1="10" y1="${10 + i * u}" x2="${10 + c * u}" y2="${10 + i * u}" ${LN}/>`; for (let j = 0; j <= c; j++) t += `<line x1="${10 + j * u}" y1="10" x2="${10 + j * u}" y2="${10 + r * u}" ${LN}/>`; return SV(20 + c * u, 20 + r * u, `<rect x="10" y="10" width="${c * u}" height="${r * u}" fill="#fff7dc"/>` + t, label); };
+  const countRect = (r, c, square) => { let n = 0; for (let a = 0; a < r; a++) for (let b = a + 1; b <= r; b++) for (let x = 0; x < c; x++) for (let y = x + 1; y <= c; y++) if (!square || b - a === y - x) n++; return n; };
+  const pan = (x, items) => items.map((it, i) => { const ix = x - (items.length - 1) * 19 + i * 38; return it.kg ? `<path d="M${ix - 14} 92 L${ix - 10} 70 H${ix + 10} L${ix + 14} 92 Z" fill="#8a8f98"/><text x="${ix}" y="88" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">${it.kg}kg</text>` : `<image href="img/e/${it.f}.svg" x="${ix - 17}" y="58" width="34" height="34"/>`; }).join('');
+  const scale = (L, R, label) => SV(300, 130, `<path d="M150 40 V118 M118 118 H182" ${LN}/><line x1="40" y1="94" x2="260" y2="94" ${LN}/><path d="M150 32 l-8 10 h16 z" fill="currentColor"/><path d="M20 94 h80 M200 94 h80" stroke="#2e7a4b" stroke-width="5" stroke-linecap="round"/>${pan(60, L)}${pan(240, R)}`, label);
   const step = (lines) => '<ol class="hint-steps">' + lines.map((l) => `<li>${l}</li>`).join('') + '</ol>';
   const ask = (cho, hoi) => `Đề cho biết: ${cho}. Đề hỏi: ${hoi}.`;
 
@@ -152,7 +160,16 @@
           { p: { n }, explain: `Đĩa xanh có thể có 1, 2, …, ${n - 1} ${fr} (phần còn lại ở đĩa đỏ), nên có ${n - 1} cách.`,
             hints: [ask(`${n} ${fr}, hai đĩa, mỗi đĩa ít nhất 1`, 'số cách chia'), `Viết lần lượt: đĩa xanh 1, đĩa đỏ ${n - 1}; đĩa xanh 2, đĩa đỏ ${n - 2}; …`, `Đĩa xanh nhận từ 1 đến ${n - 1}. Đếm xem có mấy số từ 1 đến ${n - 1}.`] });
       }],
-      verify: (q) => { let c = 0; for (let x = 1; x < q.p.n; x++) if (q.p.n - x >= 1) c++; return c === q.answer; } }
+      verify: (q) => { let c = 0; for (let x = 1; x < q.p.n; x++) if (q.p.n - x >= 1) c++; return c === q.answer; } },
+    { id: 'x1h', name: 'Đếm hình tam giác', req: ['a5'],
+      gens: [(lv) => {
+        const k = lv + 1, ans = k * (k + 1) / 2, xs = Array.from({ length: k + 1 }, (_, i) => 20 + i * 240 / k);
+        const svg = SV(280, 150, `<path d="M140 12 L20 136 H260 Z" fill="#fff7dc" ${LN.replace('fill="none"', '')}/>${xs.slice(1, -1).map((x) => `<line x1="140" y1="12" x2="${x}" y2="136" ${LN}/>`).join('')}`, `Hình tam giác được chia bởi ${k - 1} đoạn thẳng`);
+        return numw('Hình bên có bao nhiêu hình tam giác?', ans, [[k, 'Em mới đếm các tam giác nhỏ. Ghép hai, ba tam giác nhỏ cạnh nhau cũng được tam giác lớn hơn.'], [k + 1, 'Em đếm lại theo từng loại: tam giác nhỏ, tam giác ghép đôi, …']],
+          { visual: svg, p: { k }, explain: `Có ${k} tam giác nhỏ${k > 1 ? `, ${k - 1} tam giác ghép từ 2 hình` : ''}${k > 2 ? `, ${k - 2} tam giác ghép từ 3 hình` : ''}${k > 3 ? ', 1 tam giác ghép từ 4 hình' : ''}. Cộng lại được ${ans} hình tam giác.`,
+            hints: ['Không chỉ đếm hình nhỏ. Hai hình nhỏ nằm cạnh nhau ghép lại cũng là một hình tam giác.', `Đếm tam giác nhỏ trước: có ${k} hình. Rồi đếm tam giác ghép từ 2 hình nhỏ.`, `${Array.from({ length: k }, (_, i) => k - i).join(' + ')} = ?`] });
+      }],
+      verify: (q) => { let c = 0; for (let a = 0; a <= q.p.k; a++) for (let b = a + 1; b <= q.p.k; b++) c++; return c === q.answer; } }
   ];
 
   /* ============================== LỚP 2 (trong phạm vi 100) ============================== */
@@ -248,7 +265,18 @@
         return numw(`Tính nhanh: ${items.join(' + ')}`, s, [], { p: { items }, explain: `Ghép ${a} + ${b} = ${a + b}, ${c} + ${d} = ${c + d}, rồi ${a + b} + ${c + d} = ${s}.`,
           hints: ['Tìm hai số có hàng đơn vị cộng lại bằng 10.', `${a} và ${b} ghép được số tròn chục: ${a} + ${b} = ${a + b}.`, `${a + b} + (${c} + ${d}) = ${a + b} + ${c + d} = ?`] });
       }],
-      verify: (q) => q.answer === q.p.items.reduce((x, y) => x + y, 0) }
+      verify: (q) => q.answer === q.p.items.reduce((x, y) => x + y, 0) },
+    { id: 'x2i', name: 'Cân thăng bằng', req: ['m10'],
+      gens: [(lv) => {
+        const [F, G2] = shuffle([['pineapple', 'quả dứa'], ['watermelon', 'quả dưa hấu'], ['coconut', 'quả dừa'], ['mango', 'quả xoài'], ['pumpkin', 'quả bí']].filter((x) => x[0] !== 'pumpkin')).slice(0, 2);
+        let a, b, c, ans, two = lv > 1; do { a = rnd(1, 5); b = rnd(1, 5); c = rnd(1, lv === 3 ? 9 : 5); ans = (two ? 2 : 1) * (a + b) + c; } while (ans > (lv === 1 ? 20 : 40));
+        const v1 = scale([{ f: F[0] }], [{ kg: a }, { kg: b }], `Cân 1: ${F[1]} nặng bằng ${a} kg và ${b} kg`);
+        const v2 = scale([{ f: G2[0] }], (two ? [{ f: F[0] }, { f: F[0] }] : [{ f: F[0] }]).concat([{ kg: c }]), `Cân 2: ${G2[1]} nặng bằng ${two ? `hai ${F[1]}` : F[1]} và ${c} kg`);
+        return numw(`Hai cân đều thăng bằng. ${G2[1][0].toUpperCase() + G2[1].slice(1)} nặng bao nhiêu ki-lô-gam?`, ans, [[a + b, `Đó là cân nặng của ${F[1]}. Em xem tiếp cân thứ hai.`], [a + b + c === ans ? -1 : a + b + c, `Ở cân 2 có tới hai ${F[1]}.`], [c, 'Em còn phải cộng cân nặng của quả bên cạnh.']],
+          { visual: `<div>${v1}${v2}</div>`, p: { a, b, c, two }, explain: `Cân 1: ${F[1]} nặng ${a} + ${b} = ${a + b} kg. Cân 2: ${G2[1]} nặng ${two ? `${a + b} + ${a + b}` : a + b} + ${c} = ${ans} kg.`,
+            hints: ['Cân thăng bằng thì hai đĩa nặng bằng nhau.', `Từ cân 1, tìm xem ${F[1]} nặng bao nhiêu ki-lô-gam.`, `${F[1]} nặng ${a + b} kg. Ở cân 2: ${two ? `${a + b} + ${a + b}` : a + b} + ${c} = ?`] });
+      }],
+      verify: (q) => { const { a, b, c, two } = q.p; for (let f = 0; f <= 20; f++) if (f === a + b) return q.answer === (two ? 2 * f : f) + c; return false; } }
   ];
 
   /* ============================== LỚP 3 (trong phạm vi 1 000, bảng nhân chia) ============================== */
@@ -348,7 +376,15 @@
           { p: { right: right[1] }, explain: `${right[0]} = ${right[1]}. Có ngoặc thì tính trong ngoặc trước; không có ngoặc thì nhân, chia trước, cộng, trừ sau.`,
             hints: [ask('bốn biểu thức', `biểu thức nào bằng ${right[1]}`), 'Quy tắc: trong ngoặc trước; không có ngoặc thì nhân, chia trước rồi mới cộng, trừ.', `Ví dụ ${E[1][0]}: tính ${b} × ${c} = ${b * c} trước, rồi cộng ${a}. Làm tương tự với từng biểu thức.`] });
       }],
-      verify: (q) => { const ex = optVal(q).replace(/×/g, '*'); return Function('"use strict";return (' + ex + ')')() === q.p.right; } }
+      verify: (q) => { const ex = optVal(q).replace(/×/g, '*'); return Function('"use strict";return (' + ex + ')')() === q.p.right; } },
+    { id: 'x3i', name: 'Đếm hình vuông', req: ['c10'],
+      gens: [(lv) => {
+        const [r, c] = lv === 1 ? [2, 2] : lv === 2 ? pick([[2, 3], [3, 2]]) : pick([[3, 3], [3, 4]]), ans = countRect(r, c, true);
+        return numw('Hình bên có tất cả bao nhiêu hình vuông?', ans, [[r * c, 'Em mới đếm hình vuông nhỏ. Bốn ô nhỏ ghép lại cũng thành hình vuông lớn hơn.'], [r * c + 1, 'Em đếm lại theo cỡ: hình 1 ô, hình 2 × 2 ô, hình 3 × 3 ô.']],
+          { visual: gridSvg(r, c, `Lưới ${r} hàng ${c} cột ô vuông`), p: { r, c }, explain: `Hình vuông 1 ô: ${r * c}. Hình vuông 2 × 2 ô: ${(r - 1) * (c - 1)}.${r > 2 ? ` Hình vuông 3 × 3 ô: ${(r - 2) * (c - 2)}.` : ''} Cộng lại được ${ans} hình vuông.`,
+            hints: ['Đếm theo từng cỡ hình vuông, từ nhỏ đến lớn.', `Hình vuông nhỏ (1 ô): ${r} × ${c} = ${r * c}. Hình vuông 2 × 2 ô thì có mấy cách đặt?`, `${r * c} + ${(r - 1) * (c - 1)}${r > 2 ? ` + ${(r - 2) * (c - 2)}` : ''} = ?`] });
+      }],
+      verify: (q) => { let n = 0; for (let k = 1; k <= Math.min(q.p.r, q.p.c); k++) n += (q.p.r - k + 1) * (q.p.c - k + 1); return n === q.answer; } }
   ];
 
   /* ============================== LỚP 4 (số lớn, tổng – hiệu, tính thuận tiện) ============================== */
@@ -438,7 +474,15 @@
           { p: { a, b, even }, explain: `Số ${even ? 'chẵn' : 'lẻ'} đầu tiên là ${fe}, cuối cùng là ${le}. Có (${le} − ${fe}) : 2 + 1 = ${c} số.`,
             hints: [ask(`các số từ ${a} đến ${b}`, `có mấy số ${even ? 'chẵn' : 'lẻ'}`), `Số ${even ? 'chẵn' : 'lẻ'} đầu tiên là ${fe}, cuối cùng là ${le}. Hai số ${even ? 'chẵn' : 'lẻ'} liền nhau cách nhau 2.`, `Số các số = (số cuối − số đầu) : 2 + 1 = (${le} − ${fe}) : 2 + 1 = ?`] });
       }],
-      verify: (q) => { let c = 0; for (let x = q.p.a; x <= q.p.b; x++) if ((x % 2 === 0) === q.p.even) c++; return c === q.answer; } }
+      verify: (q) => { let c = 0; for (let x = q.p.a; x <= q.p.b; x++) if ((x % 2 === 0) === q.p.even) c++; return c === q.answer; } },
+    { id: 'x4i', name: 'Đếm hình chữ nhật', req: ['f15', 'f16'],
+      gens: [(lv) => {
+        const [r, c] = lv === 1 ? [1, 4] : lv === 2 ? [1, pick([5, 6])] : [2, pick([3, 4])], ans = countRect(r, c, false), one = c * (c + 1) / 2;
+        return numw('Hình bên có tất cả bao nhiêu hình chữ nhật (kể cả hình vuông)?', ans, [[r * c, 'Em mới đếm các ô nhỏ. Ghép các ô liền nhau cũng thành hình chữ nhật.'], [one, r > 1 ? 'Đó mới là số hình trong một hàng. Còn hình nằm trong hàng dưới và hình cao hai hàng.' : -1]].filter((t) => typeof t[1] === 'string'),
+          { visual: gridSvg(r, c, `Lưới ${r} hàng ${c} cột`), p: { r, c }, explain: r === 1 ? `Một hàng ${c} ô: ${Array.from({ length: c }, (_, i) => c - i).join(' + ')} = ${ans} hình.` : `Mỗi hàng có ${one} hình, hai hàng là ${2 * one}; hình cao hai hàng cũng có ${one}. Tổng ${3 * one} = ${ans} hình.`,
+            hints: ['Hình chữ nhật có thể gồm 1 ô, 2 ô liền nhau, 3 ô, … Đếm theo số ô.', r === 1 ? `Hình 1 ô: ${c}, hình 2 ô liền: ${c - 1}, hình 3 ô: ${c - 2}, …` : `Trong một hàng ${c} ô có ${Array.from({ length: c }, (_, i) => c - i).join(' + ')} = ${one} hình. Có mấy "hàng" như vậy (hàng trên, hàng dưới, cả hai hàng)?`, r === 1 ? `${Array.from({ length: c }, (_, i) => c - i).join(' + ')} = ?` : `${one} × 3 = ?`] });
+      }],
+      verify: (q) => { let n = 0; const { r, c } = q.p; for (let a = 0; a < r; a++) for (let b = a + 1; b <= r; b++) n += c * (c + 1) / 2; return n === q.answer; } }
   ];
 
   /* ============================== LỚP 5 (phân số, số thập phân, diện tích) ============================== */
