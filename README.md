@@ -34,3 +34,9 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - `sw.js`: lưu sẵn mã nguồn và hình để học khi mất mạng; giọng đọc được lưu dần khi bé nghe. Đăng nhập, đồng bộ luôn đi thẳng lên mạng.
 - `js/pwa.js`: đăng ký `sw.js`, nút "Cài đặt" (Chrome, Edge, Android) và hướng dẫn "Thêm vào MH chính" cho iPhone, iPad.
 - Sau khi thêm hoặc sửa tệp trong `js/`, `img/`, chạy `node tools/cap-nhat-sw.js` để cập nhật danh sách lưu sẵn (`node tests/kiem-tra.js` sẽ báo nếu quên).
+
+## Thử thách của Mít (bài Toán nâng cao)
+- `js/thu-thach.js`: 39 dạng bài nâng cao cho lớp 1-5, trong phạm vi học kì 1 (Mức 3 Thông tư 27/2020, không dạy trước).
+- Mỗi dạng mở khi bé đạt 2 sao ở bài liên quan (`req`), hoặc ba mẹ bấm "Mở hết thử thách". Mỗi lượt 8 câu, có 3 bậc gợi ý, lời nhắc theo lỗi hay gặp.
+- Không tính múi mít, không lên bảng xếp hạng; bé nhận cúp đồng, bạc, vàng theo số sao (lưu ở `profile.cups`).
+- Mỗi dạng có hàm `verify` tự giải lại; `node tests/kiem-tra.js` sinh 175 500 câu để kiểm tra.

@@ -47,10 +47,13 @@
   const numOk = (q, s) => q.dec ? Math.abs(parseFloat(String(s).replace(',', '.')) - q.answer) < 1e-9 : parseInt(s, 10) === q.answer;
   const addKey = (q, s, k) => { s = s || ''; if (k === ',') return q.dec && s && !s.includes(',') ? s + ',' : s; return s.replace(',', '').length >= (q.digits || 3) ? s : s + k; };
   const READY = GRADES.filter((x) => !x.soon);
+  /* Thử thách của Mít (bài Toán nâng cao, js/thu-thach.js): mở khi đạt 2 sao ở bài liên quan, không tính múi mít, không lên bảng xếp hạng */
+  READY.forEach((gr) => { gr.challenge = ((window.THUTHACH || {})[gr.id] || []).map((t) => Object.assign({}, t, { subj: 'toan', grade: gr.id })); });
+  const CHALL = READY.flatMap((gr) => gr.challenge);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
   const topicsOf = (gr) => ['toan', 'tv'].flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
   const EVERY = READY.flatMap(topicsOf);
-  const topicById = (id) => EVERY.find((t) => t.id === id);
+  const topicById = (id) => EVERY.find((t) => t.id === id) || CHALL.find((t) => t.id === id);
   /* Khối lớp của bé đang học quyết định môn, chủ đề và đề ôn hiển thị */
   let G = READY[1], SUBJECTS = G.subjects, EXAMS = G.exams, ALL_TOPICS = topicsOf(G);
   const useGrade = () => { G = gradeOf(me()); SUBJECTS = G.subjects; EXAMS = G.exams; ALL_TOPICS = topicsOf(G); };
@@ -113,7 +116,7 @@
   const mondayOf = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   /* Múi mít trong tuần (từ thứ Hai), tính lại từ lịch sử làm bài nên không cần lưu thêm */
-  const weekMit = (p) => { const t0 = mondayOf().getTime(); return (p.history || []).filter((h) => h.t >= t0).reduce((a, h) => a + h.score + (h.score === h.total ? 5 : 0), 0); };
+  const weekMit = (p) => { const t0 = mondayOf().getTime(); return (p.history || []).filter((h) => h.t >= t0 && !h.ch).reduce((a, h) => a + h.score + (h.score === h.total ? 5 : 0), 0); };
   const rankRow = (p) => ({ id: p.id, khoi: (p.grade || 2), ten: (p.name || '').slice(0, 16), con_vat: (p.avatar || '').slice(0, 8), lop: (p.cls || '').slice(0, 8), truong: (p.school || '').slice(0, 60), truong_key: schoolKey(p), tinh: (p.province || '').slice(0, 30), tuan: ymd(mondayOf()), mit_tuan: Math.min(5000, weekMit(p)), mit_tong: Math.min(1000000, p.mit || 0) });
   let rankTimer = null;
   const rankSync = (removeIds = []) => {
@@ -492,10 +495,21 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>
+      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>${S.s === 'toan' && G.challenge.length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
+      ${S.s === 'toan' && G.challenge.length ? challengeBox(p) : ''}
     </main>`;
+  };
+  const chOpen = (p, t) => p.chOpen || t.req.some((r) => topicStat(p, r).best >= 2);
+  const challengeBox = (p) => {
+    const cups = p.cups || {}, locked = G.challenge.filter((t) => !chOpen(p, t)).length;
+    return `<section class="topic-group challenge-group" id="thu-thach"><h2>🏆 Thử thách của Mít</h2>
+      <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao.</p>
+      <div class="topics">${G.challenge.map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
+        return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
+          : `<button class="topic challenge locked" disabled><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}</div>
+      ${locked ? '<div class="row"><button class="ghost small" data-act="ch-open-all">Mở hết thử thách (cho bé đã học vững)</button></div>' : ''}</section>`;
   };
 
   const renderVisual = (q) => {
@@ -541,7 +555,7 @@
       const praise = Q.praise || L.praise[0];
       fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     } else if (Q.tried && !answered && !exam) {
-      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>${L.retry}</b>${q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
+      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>${L.retry}</b>${Q.trap ? ' ' + esc(Q.trap) : q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -550,7 +564,7 @@
       ${exam && Q.deadline ? `<div class="timer" id="timer"></div>` : ''}
       <section class="qcard">${renderVisual(q)}
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
-        ${body}${fb}
+        ${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
         ${answered ? `<div class="row end"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
@@ -563,7 +577,7 @@
     return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
-      <p>Em nhận được ${muiMit(R.earned)} múi mít.</p>
+      ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
       ${R.sticker ? `<div class="new-sticker">${img(R.sticker, 'Nhãn dán mới', 'sticker-img')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
@@ -608,7 +622,7 @@
       const tot = EVERY.reduce((a, t) => { const s = topicStat(p, t.id); return { n: a.n + s.n, c: a.c + s.c }; }, { n: 0, c: 0 });
       const weak = EVERY.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
       const hist = (p.history || []).slice(-8).reverse();
-      return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít</small><label class="kid-grade">Đang học <select data-act="kid-grade" data-id="${p.id}">${READY.map((x) => `<option value="${x.id}" ${gradeOf(p).id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label></div></header>
+      return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít · ${Object.values(p.cups || {}).filter((c) => c.best).length} cúp thử thách</small><label class="kid-grade">Đang học <select data-act="kid-grade" data-id="${p.id}">${READY.map((x) => `<option value="${x.id}" ${gradeOf(p).id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label></div></header>
         <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${t.subj === 'toan' ? 'Toán' : 'Tiếng Việt'} ${t.grade}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
@@ -702,12 +716,14 @@
   };
 
   /* Luyện tập: sai lần đầu được thử lại một lần (trừ câu Đúng/Sai hai lựa chọn); thi thử thì không */
+  const whyFor = (q, given) => { if (!q.why || given === undefined || given === null) return null; const g0 = String(given).replace(/\s/g, ''); const k = Object.keys(q.why).find((x) => x.replace(/\s/g, '') === g0); return k ? q.why[k] : null; };
   const canRetry = (q) => !(q.kind === 'mc' && q.options.length <= 2);
   const answer = (ok, given) => {
     const Q = S.quiz, q = Q.items[Q.i];
     if (!ok && Q.mode !== 'exam' && !Q.tried && canRetry(q)) {
       Q.tried = true; if (q.kind === 'mc') Q.wrongPicks = (Q.wrongPicks || []).concat(Q.choice);
       Q.input = ''; Q.order = []; Q.hinted = false; Q.firstGiven = given;
+      Q.trap = whyFor(q, given); if (q.hints) Q.hintN = Math.max(Q.hintN || 0, 1);
       sfx('oops'); say(L.retry, 450); return render();
     }
     Q.answered = true; Q.results[Q.i] = ok; Q.given[Q.i] = ok || !Q.tried ? given : `${Q.firstGiven}, rồi ${given}`;
@@ -723,16 +739,18 @@
   const finish = () => {
     const Q = S.quiz, p = me();
     const score = Q.results.filter((x) => x === true).length, total = Q.items.length;
-    const earned = score + (score === total ? 5 : 0);
+    const ch = Q.mode === 'challenge';
+    const earned = ch ? 0 : score + (score === total ? 5 : 0);
     p.mit = (p.mit || 0) + earned; p.updatedAt = Date.now();
     p.stats = p.stats || {};
-    Q.items.forEach((q, i) => { const s = p.stats[q.topic] || { n: 0, c: 0, best: 0, runs: 0 }; s.n++; if (Q.results[i]) s.c++; p.stats[q.topic] = s; });
+    if (ch) { p.cups = p.cups || {}; const c = p.cups[Q.topicIds[0]] || { best: 0, runs: 0, n: 0, c: 0 }; c.runs++; c.n += total; c.c += score; c.best = Math.max(c.best, starsFor(score, total)); p.cups[Q.topicIds[0]] = c; }
+    else Q.items.forEach((q, i) => { const s = p.stats[q.topic] || { n: 0, c: 0, best: 0, runs: 0 }; s.n++; if (Q.results[i]) s.c++; p.stats[q.topic] = s; });
     if (Q.mode === 'practice' && Q.topicIds.length === 1) { const s = p.stats[Q.topicIds[0]]; s.runs++; s.best = Math.max(s.best, starsFor(score, total)); }
     p.days = p.days || {}; p.days[today()] = (p.days[today()] || 0) + 1;
     const mark = Math.round(score / total * 20) / 2;
     let sticker = null;
     if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
-    p.history = (p.history || []).concat({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }).slice(-200);
+    p.history = (p.history || []).concat(Object.assign({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }, ch ? { ch: true } : {})).slice(-200);
     save(); if (p.rank) rankSync();
     go('result', { result: { sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading } } } });
   };
@@ -761,6 +779,10 @@
       case 'grade-close': S.gradePick = false; return render();
       case 'set-grade': { const p = me(), gr = +b.dataset.g; if (p && READY.some((x) => x.id === gr)) { p.grade = gr; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } S.gradePick = false; sfx('pop'); return render(); }
       case 'subject': return b.dataset.s ? go('subject', { s: b.dataset.s }) : go('home');
+      case 'start-ch': { const t = topicById(b.dataset.t); return startQuiz([t.id], 'Thử thách: ' + t.name, 'challenge', { subj: 'toan', n: 8 }); }
+      case 'ch-open-all': { const p = me(); p.chOpen = true; p.updatedAt = Date.now(); save(); return render(); }
+      case 'goto-ch': { const el = document.getElementById('thu-thach'); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
+      case 'hint': Q.hintN = (Q.hintN || 0) + 1; return render();
       case 'start': { const t = topicById(b.dataset.t); return startQuiz([t.id], t.name, 'practice', { subj: t.subj }); }
       case 'mix': return startQuiz(SUBJECTS[b.dataset.s].topics.map((t) => t.id), `Trộn chủ đề · ${SUBJECTS[b.dataset.s].name}`, 'practice', { subj: b.dataset.s });
       case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
@@ -778,7 +800,7 @@
       case 'spell-hint': { const q = Q.items[Q.i]; const first = G.tvMod.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();
-        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; Q.tried = false; Q.wrongPicks = []; sfx('tap'); render(); return window.scrollTo(0, 0);
+        Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; Q.tried = false; Q.wrongPicks = []; Q.hintN = 0; Q.trap = null; sfx('tap'); render(); return window.scrollTo(0, 0);
       case 'again': { const a = S.result.again; return startQuiz(a.topicIds, a.title, a.mode, a.extra); }
       case 'worksheet': return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
       case 'ws-subj': S.ws = { subj: b.dataset.s, picked: [], n: S.ws.n }; return render();

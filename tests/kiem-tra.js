@@ -45,3 +45,31 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   for (const i of man.icons) if (!fs.existsSync(path.join(__dirname, '..', i.src))) { console.error('thiếu biểu tượng ' + i.src); process.exit(1); }
   console.log(`OK: PWA lưu sẵn ${list.length} tệp, manifest có ${man.icons.length} biểu tượng.`);
 }
+/* Thử thách của Mít: mỗi dạng sinh 1 500 câu mỗi mức, hàm verify tự giải lại phải khớp đáp án */
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'thu-thach.js'), 'utf8'), ctx, { filename: 'thu-thach.js' });
+  const CH = W.THUTHACH, e2 = []; let m = 0;
+  const allIds = Object.values(CH).flat().map((t) => t.id); if (new Set(allIds).size !== allIds.length) e2.push('trùng mã thử thách');
+  const topicIds = new Set([...W.TOAN.topics, ...W.TOAN1.topics, ...W.TOAN3.topics, ...W.TOAN4.topics, ...W.TOAN5.topics].map((t) => t.id));
+  for (const [gr, list] of Object.entries(CH)) for (const t of list) {
+    for (const r of t.req) if (!topicIds.has(r)) e2.push(`${t.id}: req ${r} không tồn tại`);
+    for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 1500; k++) {
+      const q = gfn(lv); m++;
+      const say = (msg) => { if (e2.length < 40 && !e2.some((x) => x.startsWith(t.id + ' L' + lv + ': ' + msg.slice(0, 12)))) e2.push(`${t.id} L${lv}: ${msg} | ${q && q.q}`); };
+      if (!q || !q.q) { say('không có câu'); continue; }
+      if (/undefined|NaN|null|Infinity/.test(q.q + q.explain + JSON.stringify(q.options || '') + JSON.stringify(q.hints || '') + JSON.stringify(q.why || {}))) say('có undefined/NaN');
+      if (!q.hints || q.hints.length !== 3) say('thiếu 3 bậc gợi ý');
+      if (!t.verify(q)) say('verify không khớp, đáp án ' + JSON.stringify(q.kind === 'mc' ? q.options[q.answer] : q.answer));
+      if (q.kind === 'mc') {
+        if (!(q.answer >= 0 && q.answer < q.options.length) || q.options.length < 2) say('trắc nghiệm hỏng');
+        if (new Set(q.options.map(String)).size !== q.options.length) say('lựa chọn trùng');
+        if (q.why && q.why[String(q.options[q.answer])]) say('lời nhắc lỗi gắn vào đáp án đúng');
+      } else if (q.kind === 'num') {
+        if (q.answer < 0 || (!q.dec && !Number.isInteger(q.answer))) say('đáp án số không hợp lệ ' + q.answer);
+        if (String(q.answer).replace('.', '').length > (q.digits || 3)) say('đáp án dài hơn bàn phím cho phép ' + q.answer);
+      } else say('kiểu câu lạ');
+    }
+  }
+  if (e2.length) { console.error(e2.join('\n')); process.exit(1); }
+  console.log(`OK: Thử thách của Mít ${allIds.length} dạng, đã sinh và tự giải lại ${m} câu.`);
+}
