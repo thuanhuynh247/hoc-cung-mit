@@ -148,6 +148,7 @@ kbd { font-family: var(--display); font-size: .75rem; border: 1px solid var(--li
 .keypad button { height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-family: var(--display); font-size: 1.4rem; font-weight: 600; }
 .keypad button.ok { background: var(--accent); color: var(--card); border: 0; font-size: 1.05rem; }
 .keypad button:disabled { opacity: .45; }
+.keypad button.wide { grid-column: 1 / -1; }
 .order { display: flex; flex-direction: column; gap: 12px; }
 .sentence { min-height: 62px; border: 2.5px dashed var(--line); border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sentence.right { border-style: solid; border-color: var(--good); background: var(--good-bg); } .sentence.wrong { border-style: solid; border-color: var(--bad); background: var(--bad-bg); }

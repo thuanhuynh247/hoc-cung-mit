@@ -1,7 +1,7 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
   const { shuffle, pick, esc, img } = window.U;
-  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Lớp 5 sẽ bổ sung sau: chỉ cần thêm tệp chủ đề và một mục ở đây. */
+  /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Thêm lớp mới: thêm tệp chủ đề và một mục ở đây. */
   const mkSubj = (toan, tv) => ({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } });
   const idsOf = (ts) => ts.map((t) => t.id);
   const GRADES = [
@@ -32,8 +32,20 @@
         { id: 'l4-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN4.topics), n: 18, minutes: 40 },
         { id: 'l4-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['h1', 'h2', 'h5', 'h8', 'h9', 'h10', 'h11'], n: 15, minutes: 40, reading: [window.TV4.CHU[0], window.TV4.CHU[1]] },
         { id: 'l4-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV4.topics), n: 20, minutes: 40, reading: true }
-      ] }, { id: 5, name: 'Lớp 5', soon: true }
+      ] },
+    { id: 5, name: 'Lớp 5', subjects: mkSubj(window.TOAN5, window.TV5), tvMod: window.TV5, readN: 5, readTopics: ['k11', 'k12'],
+      exams: [
+        { id: 'l5-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7', 'i8', 'i9'], n: 14, minutes: 40 },
+        { id: 'l5-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN5.topics), n: 18, minutes: 40 },
+        { id: 'l5-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k9', 'k10', 'k11'], n: 15, minutes: 40, reading: [window.TV5.CHU[0], window.TV5.CHU[1]] },
+        { id: 'l5-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV5.topics), n: 20, minutes: 40, reading: true }
+      ] }
   ];
+  /* Số có phần thập phân (lớp 5): dùng dấu phẩy, tách lớp phần nguyên bằng dấu cách. */
+  const fmtN = (v) => { const [a, b] = String(v).split(/[.,]/); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (b !== undefined ? ',' + b : ''); };
+  const ansN = (q) => (q.dec ? fmtN(q.answer) : q.answer) + (q.unit ? ' ' + q.unit : '');
+  const numOk = (q, s) => q.dec ? Math.abs(parseFloat(String(s).replace(',', '.')) - q.answer) < 1e-9 : parseInt(s, 10) === q.answer;
+  const addKey = (q, s, k) => { s = s || ''; if (k === ',') return q.dec && s && !s.includes(',') ? s + ',' : s; return s.replace(',', '').length >= (q.digits || 3) ? s : s + k; };
   const READY = GRADES.filter((x) => !x.soon);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
   const topicsOf = (gr) => ['toan', 'tv'].flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
@@ -490,8 +502,8 @@
       }).join('')}</div>`;
     } else if (q.kind === 'num') {
       const val = Q.input || '';
-      body = `<div class="num-wrap"><div class="num-display ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}" aria-live="polite">${val ? val.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '<span class="ph">?</span>'}${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
-        ${answered ? '' : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-act="key" data-k="${d}">${d}</button>`).join('')}<button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button data-act="key" data-k="0">0</button><button class="ok" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button></div>`}</div>`;
+      body = `<div class="num-wrap"><div class="num-display ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}" aria-live="polite">${val ? fmtN(val) : '<span class="ph">?</span>'}${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
+        ${answered ? '' : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-act="key" data-k="${d}">${d}</button>`).join('')}${q.dec ? `<button data-act="key" data-k="," aria-label="Dấu phẩy">,</button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button class="ok wide" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button>` : `<button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button data-act="key" data-k="0">0</button><button class="ok" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button>`}</div>`}</div>`;
     } else if (q.kind === 'order') {
       const picked = Q.order || [];
       body = `<div class="order"><div class="sentence ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}">${picked.length ? picked.map((pi, k) => `<button class="w on" data-act="unpick" data-k="${k}" ${answered ? 'disabled' : ''}>${esc(q.parts[pi].t)}</button>`).join('') : '<span class="ph">Bấm các từ bên dưới…</span>'}</div>
@@ -506,7 +518,7 @@
     let fb = '';
     if (answered && !exam) {
       const ok = Q.results[Q.i];
-      const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answer;
+      const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? ansN(q) : q.answer;
       const praise = Q.praise || L.praise[0];
       fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     } else if (Q.tried && !answered && !exam) {
@@ -521,14 +533,14 @@
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
         ${body}${fb}
         ${answered ? `<div class="row end"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
-        <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).' : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
+        <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
   };
 
   V.result = () => {
     const R = S.result, exam = R.mode === 'exam';
     const wrong = R.items.map((q, i) => ({ q, ok: R.results[i], given: R.given[i] })).filter((x) => !x.ok);
-    const showAns = (q) => q.kind === 'mc' ? (q.options[q.answer].html ? `<span class="mini">${q.options[q.answer].html}</span>` : esc(q.options[q.answer])) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : esc(q.answer);
+    const showAns = (q) => q.kind === 'mc' ? (q.options[q.answer].html ? `<span class="mini">${q.options[q.answer].html}</span>` : esc(q.options[q.answer])) : q.kind === 'num' ? ansN(q) : esc(q.answer);
     return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
@@ -552,7 +564,7 @@
         else body = `<div class="order-print">${q.parts.map((p) => `<span>${esc(p.t)}</span>`).join(' / ')}</div><div class="blank">→ ……………………………………………………</div>`;
         return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}</li>`;
       };
-      const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? q.answer + (q.unit ? ' ' + q.unit : '') : esc(q.answer);
+      const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? ansN(q) : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← Chọn lại</button><button class="btn" data-act="print">In phiếu</button><button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button></div>
         <p class="noprint note" id="print-note"></p>
         <article class="sheet"><header class="sheet-head"><div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
@@ -600,7 +612,7 @@
       <section class="card"><h2>Chuyển tiến độ bằng mã (không cần đăng nhập)</h2><p class="note">Muốn chuyển sang máy khác mà không đăng nhập: bấm “Sao chép mã”, gửi mã sang máy kia, dán vào ô dưới rồi bấm “Nhập”.</p>
         <textarea id="xfer" rows="3" aria-label="Mã tiến độ">${S.exportText ? esc(S.exportText) : ''}</textarea>
         <div class="row"><button class="ghost" data-act="export">Sao chép mã</button><button class="ghost" data-act="import">Nhập</button>${S.msg ? `<span class="note">${esc(S.msg)}</span>` : ''}</div></section>
-      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, 2, 3, 4 tập một (bộ Kết nối tri thức với cuộc sống). Lớp 5 sẽ bổ sung sau. Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
+      <section class="card about"><h2>Về Học cùng Mít</h2><p>Nội dung bám theo mục lục SGK Toán và Tiếng Việt lớp 1, 2, 3, 4, 5 tập một (bộ Kết nối tri thức với cuộc sống). Câu hỏi Toán được sinh ngẫu nhiên nên mỗi lượt là một đề mới. Bài đọc hiểu do nhóm biên soạn theo chủ điểm của sách, không chép nguyên văn SGK.</p><p>Ứng dụng miễn phí, không quảng cáo. Khi chưa đăng nhập, mọi dữ liệu chỉ nằm trên máy này. Khi ba mẹ đăng nhập Gmail, tên gọi ở nhà và kết quả học của các bé được lưu vào tài khoản để dùng trên nhiều máy, ba mẹ xoá được bất cứ lúc nào.</p></section>
     </main>`;
   };
 
@@ -736,8 +748,8 @@
       case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
       case 'choose': { if (Q.answered) return; const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
-      case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : ((Q.input || '') + k).slice(0, Q.items[Q.i].digits || 3); return render(); }
-      case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(parseInt(Q.input, 10) === q.answer, Q.input); }
+      case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : addKey(Q.items[Q.i], Q.input, k); return render(); }
+      case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(numOk(q, Q.input), Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
       case 'unpick': Q.order.splice(+b.dataset.k, 1); return render();
       case 'submit-order': { const q = Q.items[Q.i]; if (q.kind === 'spell') { const w = Q.order.map((i) => q.tiles[i]).join(''); return answer(w === q.answer.replace(/\s+/g, ''), w); } const s = Q.order.map((i) => q.parts[i].t).join(' ') + '.'; return answer(s === q.answer, s); }
@@ -823,9 +835,10 @@
     if (Q.answered) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('next-btn').click(); } return; }
     if (q.kind === 'mc' && /^[1-4]$/.test(e.key)) { const btn = app.querySelector(`[data-act=choose][data-i="${+e.key - 1}"]`); if (btn) btn.click(); }
     if (q.kind === 'num') {
-      if (/^[0-9]$/.test(e.key)) { Q.input = ((Q.input || '') + e.key).slice(0, q.digits || 3); render(); }
+      if (/^[0-9]$/.test(e.key)) { Q.input = addKey(q, Q.input, e.key); render(); }
+      else if (e.key === ',' || e.key === '.') { Q.input = addKey(q, Q.input, ','); render(); }
       else if (e.key === 'Backspace') { Q.input = (Q.input || '').slice(0, -1); render(); }
-      else if (e.key === 'Enter' && Q.input) { answer(parseInt(Q.input, 10) === q.answer, Q.input); }
+      else if (e.key === 'Enter' && Q.input) { answer(numOk(q, Q.input), Q.input); }
     }
   });
 
