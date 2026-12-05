@@ -21,7 +21,7 @@
     gens: [(lv) => {
       const P = pick(PASS), it = pick(P.qs);
       const o = mc(it[0], it[1], it[2], { passage: { title: P.title, text: P.text }, explain: it[3], p: { right: it[1] } });
-      o.hints = ['Đọc lại cả bài một lượt. Câu hỏi này không có sẵn chữ trong bài, em phải suy nghĩ thêm.', 'Hỏi mình: nhân vật đã làm gì, vì sao làm vậy, kết quả ra sao?', 'Loại bỏ đáp án nào trái với bài đọc hoặc không liên quan, rồi chọn đáp án hợp lí nhất.'];
+      o.hints = ['Đọc lại cả bài một lượt, tìm câu trong bài liên quan tới câu hỏi rồi suy nghĩ thêm.', 'Hỏi mình: nhân vật đã làm gì, vì sao làm vậy, kết quả ra sao?', 'Loại bỏ đáp án nào trái với bài đọc hoặc không liên quan, rồi chọn đáp án hợp lí nhất.'];
       o.why = {}; return o;
     }], verify: checkRight });
 
@@ -32,9 +32,9 @@
     ['ghế gỗ', ['gế gỗ', 'ghế ghỗ'], 'gh đứng trước e, ê, i (ghế); g đứng trước ô (gỗ).'],
     ['gồ ghề', ['ghồ ghề', 'gồ gề'], 'g đứng trước ô (gồ), gh đứng trước ê (ghề).'],
     ['nghỉ ngơi', ['ngỉ ngơi', 'nghỉ nghơi'], 'ngh đứng trước i (nghỉ), ng đứng trước ơ (ngơi).'],
-    ['ngõ nghèo', ['nghõ nghèo', 'ngõ ngèo'], 'ng đứng trước o (ngõ), ngh đứng trước e (nghèo).'],
+    ['nghe ngóng', ['nge ngóng', 'nghe nghóng'], 'ngh đứng trước e (nghe), ng đứng trước o (ngóng).'],
     ['con kiến', ['con ciến', 'kon kiến'], 'k đứng trước i (kiến), c đứng trước o (con).'],
-    ['cá kho', ['ká kho', 'cá cho'], 'c đứng trước a (cá); kho viết kh.'],
+    ['cái kẹo', ['cái cẹo', 'kái kẹo'], 'c đứng trước a (cái), k đứng trước e (kẹo).'],
     ['gà gô', ['ghà gô', 'gà ghô'], 'g đứng trước a, ô.'],
     ['ghi nhớ', ['gi nhớ', 'ghi nghớ'], 'gh đứng trước i (ghi); nhớ viết nh.'],
     ['nghé ọ', ['ngé ọ', 'nghé nghọ'], 'ngh đứng trước e (nghé).'],
@@ -45,30 +45,30 @@
   const DAU = [ // tiếng gốc, dấu, đáp án, gợi nghĩa
     ['ca', 'sắc', 'cá', 'con vật sống dưới nước'], ['ca', 'huyền', 'cà', 'một loại quả, có cà tím'], ['la', 'sắc', 'lá', 'phần màu xanh của cây'],
     ['me', 'huyền', 'mè', 'hạt vừng'], ['bo', 'sắc', 'bó', 'một bó hoa'], ['ho', 'nặng', 'họ', 'họ và tên'],
-    ['mu', 'nặng', 'mụ', 'bà mụ'], ['nho', 'hỏi', 'nhỏ', 'trái nghĩa với to'], ['vo', 'hỏi', 'vỏ', 'lớp ngoài của quả'],
+    ['mu', 'ngã', 'mũ', 'cái mũ đội đầu'], ['nho', 'hỏi', 'nhỏ', 'trái nghĩa với to'], ['vo', 'hỏi', 'vỏ', 'lớp ngoài của quả'],
     ['ba', 'huyền', 'bà', 'mẹ của mẹ hoặc của bố'], ['co', 'hỏi', 'cỏ', 'trâu bò hay ăn'], ['ghe', 'sắc', 'ghé', 'ghé thăm'],
     ['me', 'ngã', 'mẽ', 'mạnh mẽ'], ['đi', 'ngã', 'đĩ', '(bỏ)']
   ].filter((x) => x[3] !== '(bỏ)');
   const TONES = { ngang: '', huyền: '̀', sắc: '́', hỏi: '̉', ngã: '̃', nặng: '̣' };
   const withTone = (base, t) => { const v = base.match(/[aăâeêioôơuưy](?!.*[aăâeêioôơuưy])/i) ? base.search(/[aăâeêioôơuưy][^aăâeêioôơuưy]*$/i) : -1; return v < 0 ? base : (base.slice(0, v + 1) + TONES[t] + base.slice(v + 1)).normalize('NFC'); };
   const VAN = [ // từ có chỗ trống, vần đúng, vần dễ nhầm
-    ['cây b…', 'àng', ['àn', 'àm'], 'cây bàng'], ['quả ch…', 'anh', ['ang', 'an'], 'quả chanh'], ['con ong đốt …', 'đau', ['đao', 'đâu'], 'đau'],
-    ['bông s…', 'en', ['eng', 'em'], 'bông sen'], ['m… nhà', 'ái', ['ấy', 'ai'], 'mái nhà'], ['b… học', 'ạn', ['ạng', 'ạm'], 'bạn học'],
-    ['con h…', 'ươu', ['ưu', 'iêu'], 'con hươu'], ['cái th…', 'ang', ['an', 'anh'], 'cái thang'], ['dòng s…', 'ông', ['ôn', 'ôm'], 'dòng sông'],
-    ['l… gạo', 'úa', ['ụa', 'ừa'], 'lúa gạo'], ['cánh b…', 'uồm', ['uôn', 'uông'], 'cánh buồm'], ['hạt m…', 'ưa', ['ươ', 'ua'], 'hạt mưa']
+    ['cây b…', 'àng', ['àn', 'àm'], 'cây bàng'], ['quả ch…', 'anh', ['ang', 'an'], 'quả chanh'], ['Bé bị ong đốt, rất đ…', 'au', ['ao', 'âu'], 'rất đau'],
+    ['bông s…', 'en', ['eng', 'em'], 'bông sen'], ['m… nhà', 'ái', ['ói', 'áo'], 'mái nhà'], ['b… học', 'ạn', ['ạng', 'ạm'], 'bạn học'],
+    ['con h…', 'ươu', ['ưu', 'iêu'], 'con hươu'], ['cái th…', 'ang', ['an', 'am'], 'cái thang'], ['dòng s…', 'ông', ['ôn', 'ôm'], 'dòng sông'],
+    ['l… gạo', 'úa', ['ụa', 'ừa'], 'lúa gạo'], ['cánh b…', 'uồm', ['uồn', 'uồng'], 'cánh buồm'], ['hạt m…', 'ưa', ['ươ', 'ua'], 'hạt mưa']
   ];
   const CAU1 = [
     'Mẹ đi chợ mua cá', 'Bé tưới nước cho cây', 'Bà kể chuyện cổ tích cho bé nghe', 'Mèo con nằm ngủ trên ghế', 'Chú gà trống gáy vang sân nhà',
     'Hôm nay lớp em đi tham quan', 'Bố chở em đến trường', 'Đàn vịt bơi trên mặt hồ', 'Chị Hà giúp mẹ nấu cơm', 'Lá cờ đỏ bay trên sân trường'
   ];
-  const XEP1 = [['Bé', 'cùng', 'mẹ', 'đi', 'chợ', 'quê'], ['Ông', 'tưới', 'nước', 'cho', 'vườn', 'rau'], ['Đàn', 'cá', 'bơi', 'dưới', 'ao', 'sen'], ['Em', 'quét', 'nhà', 'giúp', 'mẹ'], ['Mèo', 'con', 'đuổi', 'theo', 'quả', 'bóng']];
+  const XEP1 = [['Bé', 'tưới', 'nước', 'cho', 'cây', 'hoa'], ['Ông', 'tưới', 'nước', 'cho', 'vườn', 'rau'], ['Đàn', 'cá', 'bơi', 'dưới', 'ao', 'sen'], ['Em', 'quét', 'sạch', 'sân', 'nhà'], ['Mèo', 'con', 'đuổi theo', 'quả', 'bóng']];
   const DOC1 = [
     { title: 'Chú mèo nhỏ', text: 'Trời mưa to. Chú mèo nhỏ ướt hết lông, đứng run run ngoài cửa. Bé Na mở cửa, lấy khăn lau khô cho mèo và cho mèo ăn cơm.',
-      qs: [['Vì sao chú mèo đứng run run?', 'Vì mèo bị ướt và lạnh', ['Vì mèo đói bụng', 'Vì mèo sợ bé Na'], 'Trời mưa to, mèo ướt hết lông nên lạnh, run run.'],
+      qs: [['Vì sao chú mèo đứng run run?', 'Vì mèo bị ướt và lạnh', ['Vì mèo đang chơi đùa', 'Vì mèo sợ bé Na'], 'Trời mưa to, mèo ướt hết lông nên lạnh, run run.'],
         ['Em thấy bé Na là bạn nhỏ thế nào?', 'Thương con vật', ['Hay sợ hãi', 'Lười biếng'], 'Na lau khô và cho mèo ăn: Na thương con vật.']] },
     { title: 'Cây bàng', text: 'Sân trường em có cây bàng to. Mùa hè, tán lá xanh mát. Giờ ra chơi, chúng em ngồi dưới gốc cây đọc truyện.',
       qs: [['Vì sao các bạn ngồi dưới gốc bàng?', 'Vì tán lá che mát', ['Vì cây có quả ngọt', 'Vì cô giáo bắt ngồi'], 'Bài nói tán lá xanh mát, nên ngồi dưới gốc cây thì mát.'],
-        ['Mùa hè ở sân trường thì thế nào?', 'Trời nắng nóng', ['Trời rất lạnh', 'Có tuyết rơi'], 'Mọi người tìm chỗ mát vì mùa hè nắng nóng.']] },
+        ['Nếu sân trường không có cây bàng, giờ ra chơi mùa hè sẽ thế nào?', 'Các bạn không có chỗ ngồi mát', ['Sân trường mát hơn', 'Các bạn ngồi dưới gốc bàng đọc truyện'], 'Bóng mát là nhờ tán lá cây bàng. Không có cây thì không có chỗ ngồi mát.']] },
     { title: 'Quả trứng', text: 'Gà mẹ nằm ấp trứng suốt nhiều ngày. Gà mẹ ít khi rời ổ. Một sáng, có tiếng “chiếp chiếp” nho nhỏ.',
       qs: [['Tiếng “chiếp chiếp” cho biết điều gì?', 'Gà con đã nở', ['Gà mẹ bị ốm', 'Có con mèo đến'], '“Chiếp chiếp” là tiếng gà con: trứng đã nở.'],
         ['Vì sao gà mẹ ít khi rời ổ?', 'Để giữ ấm cho trứng', ['Vì gà mẹ lười', 'Vì ngoài trời mưa'], 'Ấp trứng là giữ ấm cho trứng nở.']] }
@@ -109,7 +109,7 @@
     ['chăm chỉ', ['trăm trỉ', 'chăm chĩ'], 'chăm chỉ: viết ch, tiếng sau dấu hỏi.'],
     ['nói năng', ['lói lăng', 'nói lăng'], 'nói năng: viết n.'],
     ['lo lắng', ['no nắng', 'lo nắng'], 'lo lắng: viết l.'],
-    ['dịu dàng', ['rịu ràng', 'giịu giàng'], 'dịu dàng: viết d.'],
+    ['dịu dàng', ['rịu ràng', 'dịu giàng'], 'dịu dàng: viết d.'],
     ['rộn ràng', ['dộn dàng', 'rộn giàng'], 'rộn ràng: viết r.'],
     ['gia đình', ['da đình', 'ra đình'], 'gia đình: viết gi.'],
     ['nghỉ ngơi', ['nghĩ ngơi', 'ngỉ ngơi'], 'nghỉ (nghỉ ngơi) dấu hỏi; nghĩ (suy nghĩ) dấu ngã.'],
@@ -120,19 +120,19 @@
   ];
   const LOAI2 = [ // [câu hỏi, đúng, sai…, giải thích]
     ['Từ nào chỉ HOẠT ĐỘNG?', 'cười', ['nụ cười', 'vui vẻ', 'cái miệng'], '“cười” là hoạt động; “nụ cười” là sự vật (tên gọi), “vui vẻ” là đặc điểm.'],
-    ['Từ nào chỉ SỰ VẬT?', 'giấc mơ', ['mơ ước', 'đẹp đẽ', 'ngủ say'], '“giấc mơ” gọi tên sự vật; “ngủ say” là hoạt động.'],
+    ['Từ nào chỉ SỰ VẬT?', 'giấc mơ', ['nằm mơ', 'đẹp đẽ', 'ngủ say'], '“giấc mơ” gọi tên sự vật; “ngủ say” là hoạt động.'],
     ['Từ nào chỉ ĐẶC ĐIỂM?', 'chăm chỉ', ['học bài', 'quyển vở', 'bài học'], '“chăm chỉ” nói về đặc điểm của người.'],
-    ['Từ nào chỉ HOẠT ĐỘNG?', 'nhảy dây', ['sợi dây', 'dài', 'cái nhảy cao'], '“nhảy dây” là việc làm; “sợi dây” là sự vật.'],
+    ['Từ nào chỉ HOẠT ĐỘNG?', 'nhảy dây', ['sợi dây', 'dài', 'quả bóng'], '“nhảy dây” là việc làm; “sợi dây” là sự vật.'],
     ['Từ nào chỉ SỰ VẬT?', 'bài hát', ['hát vang', 'hay', 'líu lo'], '“bài hát” là tên gọi sự vật; “hát vang” là hoạt động.'],
     ['Từ nào chỉ ĐẶC ĐIỂM?', 'xanh mướt', ['lá cây', 'mọc', 'trồng cây'], '“xanh mướt” tả màu sắc, là đặc điểm.'],
     ['Từ nào chỉ HOẠT ĐỘNG?', 'quét nhà', ['cái chổi', 'sạch sẽ', 'ngôi nhà'], '“quét nhà” là việc làm.'],
     ['Từ nào chỉ SỰ VẬT?', 'cơn gió', ['thổi', 'mát rượi', 'bay lượn'], '“cơn gió” là sự vật; “thổi” là hoạt động.']
   ];
   const BP2 = [ // [câu, câu hỏi, đúng, sai…]
-    ['Bạn Minh lớp em vẽ rất đẹp.', 'Bộ phận nào trả lời câu hỏi “Ai?”', 'Bạn Minh lớp em', ['Bạn Minh', 'vẽ rất đẹp']],
+    ['Bạn Minh lớp em vẽ rất đẹp.', 'Bộ phận nào trả lời câu hỏi “Ai?”', 'Bạn Minh lớp em', ['lớp em', 'vẽ rất đẹp']],
     ['Đàn chim sẻ trên mái nhà ríu rít gọi nhau.', 'Bộ phận nào trả lời câu hỏi “Làm gì?”', 'ríu rít gọi nhau', ['trên mái nhà', 'Đàn chim sẻ']],
     ['Chiếc cặp sách mới của em rất đẹp.', 'Bộ phận nào trả lời câu hỏi “Thế nào?”', 'rất đẹp', ['mới của em', 'Chiếc cặp sách']],
-    ['Cô giáo lớp 2A đang giảng bài.', 'Bộ phận nào trả lời câu hỏi “Ai?”', 'Cô giáo lớp 2A', ['Cô giáo', 'đang giảng bài']],
+    ['Cô giáo lớp 2A đang giảng bài.', 'Bộ phận nào trả lời câu hỏi “Ai?”', 'Cô giáo lớp 2A', ['lớp 2A', 'đang giảng bài']],
     ['Mấy chú gà con lông vàng chạy theo mẹ.', 'Bộ phận nào trả lời câu hỏi “Con gì?”', 'Mấy chú gà con lông vàng', ['lông vàng', 'chạy theo mẹ']],
     ['Bông hoa hồng trong vườn nhà bà thơm ngát.', 'Bộ phận nào trả lời câu hỏi “Thế nào?”', 'thơm ngát', ['trong vườn nhà bà', 'Bông hoa hồng']]
   ];
@@ -148,7 +148,7 @@
   const DAUS = ['dấu chấm', 'dấu chấm hỏi', 'dấu chấm than', 'dấu phẩy'];
   const TUC2 = [ // [câu có …, từ đúng, sai…, nghĩa]
     ['Ăn quả nhớ kẻ … cây', 'trồng', ['chặt', 'bán'], 'Được hưởng thành quả thì phải biết ơn người làm ra nó.'],
-    ['Uống nước nhớ …', 'nguồn', ['sông', 'bể'], 'Biết ơn nơi mình được sinh ra, người đã giúp mình.'],
+    ['Uống nước nhớ …', 'nguồn', ['sông', 'bể'], 'Được hưởng điều tốt đẹp thì phải nhớ ơn những người đã làm ra nó, như ông bà, cha mẹ, thầy cô.'],
     ['Một cây làm chẳng nên non, ba cây chụm lại nên hòn núi …', 'cao', ['xanh', 'to'], 'Đoàn kết thì làm được việc lớn.'],
     ['Lá lành đùm lá …', 'rách', ['vàng', 'non'], 'Người có điều kiện giúp đỡ người khó khăn.'],
     ['Có công mài sắt, có ngày nên …', 'kim', ['dao', 'búa'], 'Kiên trì thì sẽ thành công.'],
@@ -162,13 +162,13 @@
     { title: 'Chiếc bút chì', text: 'Giờ vẽ, Lan quên mang bút chì. Lan ngồi im, mắt đỏ hoe. Tuấn có hai chiếc bút. Tuấn chẳng nói gì, chỉ đặt nhẹ một chiếc lên bàn Lan rồi quay về chỗ vẽ tiếp. Cuối giờ, bức tranh của Lan được cô khen.',
       qs: [['Vì sao Lan “mắt đỏ hoe”?', 'Lan buồn vì không có bút để vẽ', ['Lan bị đau mắt', 'Lan không thích vẽ'], 'Lan quên bút nên không vẽ được, Lan buồn sắp khóc.'],
         ['Việc làm của Tuấn cho thấy Tuấn là người thế nào?', 'Biết giúp đỡ bạn', ['Thích khoe đồ', 'Hay nói nhiều'], 'Tuấn lặng lẽ cho bạn mượn bút: Tuấn tốt bụng, biết giúp bạn.'],
-        ['Nếu em là Lan, sau giờ vẽ em nên làm gì?', 'Trả bút và cảm ơn Tuấn', ['Giữ luôn chiếc bút', 'Khoe tranh với các bạn'], 'Mượn đồ thì trả lại và nói lời cảm ơn.']] },
+        ['Nếu em là Lan, sau giờ vẽ em nên làm gì?', 'Trả bút và cảm ơn Tuấn', ['Giữ luôn chiếc bút', 'Khoe tranh với các bạn'], 'Bạn cho dùng nhờ đồ thì dùng xong trả lại và nói lời cảm ơn.']] },
     { title: 'Bà và cháu', text: 'Bà em năm nay đã già, tóc bạc trắng. Mỗi chiều em đi học về, bà đã ngồi chờ ở đầu ngõ. Tối nào em cũng đấm lưng cho bà và đọc truyện cho bà nghe. Bà bảo nghe cháu đọc là bà vui nhất.',
       qs: [['Vì sao bà ngồi chờ ở đầu ngõ?', 'Bà mong cháu đi học về', ['Bà đi chợ', 'Bà thích ngắm xe'], 'Bà thương cháu, mong gặp cháu nên ra đầu ngõ chờ.'],
-        ['Câu tục ngữ nào hợp với bạn nhỏ trong bài?', 'Kính già, già để tuổi cho', ['Ăn quả nhớ kẻ trồng cây', 'Có công mài sắt, có ngày nên kim'], 'Bạn nhỏ biết chăm sóc, kính yêu bà.']] }
+        ['Câu tục ngữ nào hợp với bạn nhỏ trong bài?', 'Kính già, già để tuổi cho', ['Đi một ngày đàng, học một sàng khôn', 'Có công mài sắt, có ngày nên kim'], 'Bạn nhỏ biết chăm sóc, kính yêu bà. Kính trọng người già thì sẽ được người già thương yêu, chúc phúc.']] }
   ];
   const L2 = [
-    { id: 'y2a', name: 'Chính tả khó: s/x, ch/tr, l/n, hỏi/ngã', req: ['t6', 't7'],
+    { id: 'y2a', name: 'Chính tả khó: s/x, ch/tr, l/n, d/gi/r, hỏi/ngã', req: ['t6', 't7'],
       gens: [() => fromBank(CT2, 'Từ nào viết đúng chính tả?', () => ['Đọc chậm từng tiếng, chú ý âm đầu và dấu thanh.', 'Nhớ một câu có từ đó mà em hay gặp trong sách.', 'Từ đúng phải đúng ở cả hai tiếng.'], () => 'Em xem lại âm đầu hoặc dấu hỏi, dấu ngã nhé.')],
       verify: checkRight },
     { id: 'y2b', name: 'Sự vật, hoạt động hay đặc điểm (có bẫy)', req: ['t2'],
@@ -195,8 +195,8 @@
   /* ============================== LỚP 3 ============================== */
   const SS3 = [ // [câu có so sánh, câu không so sánh…]
     ['Mặt trăng tròn vành vạnh tựa chiếc mâm vàng.', ['Mặt trăng hôm nay rất tròn.', 'Em ngắm trăng cùng bà.', 'Trăng chiếu sáng cả sân nhà.']],
-    ['Tiếng suối trong hệt tiếng hát xa.', ['Con suối chảy qua bản em.', 'Nước suối rất trong.', 'Em nghe tiếng suối chảy.']],
-    ['Những ngôi sao lấp lánh như những ngọn đèn nhỏ.', ['Bầu trời đêm có nhiều sao.', 'Em đếm sao trên trời.', 'Sao sáng nhất là sao Hôm.']],
+    ['Chú mèo con trắng hệt như một cục bông.', ['Chú mèo con nằm ngủ trên ghế.', 'Bộ lông mèo con rất mềm.', 'Em vuốt ve chú mèo con.']],
+    ['Những ngôi sao lấp lánh như những ngọn đèn nhỏ.', ['Bầu trời đêm có nhiều sao.', 'Em đếm sao trên trời.', 'Em thấy một ngôi sao rất sáng.']],
     ['Hai má bé đỏ hồng như quả táo chín.', ['Bé cười rất tươi.', 'Bé ăn hết quả táo.', 'Má bé hơi ửng hồng.']],
     ['Cánh đồng lúa chín vàng óng như một tấm thảm khổng lồ.', ['Bác nông dân gặt lúa.', 'Lúa đã chín vàng.', 'Cánh đồng rất rộng.']],
     ['Trẻ em là búp trên cành.', ['Trẻ em thích đi học.', 'Cành cây có nhiều búp non.', 'Búp non mọc trên cành.']]
@@ -235,8 +235,8 @@
     ['Con mèo vồ chuột rất nhanh. Con mèo:', 'nhanh như cắt', ['chậm như rùa', 'cao như sếu']],
     ['Bà em không bao giờ mắng ai, lúc nào cũng nhẹ nhàng. Bà:', 'hiền như bụt', ['dữ như cọp', 'nhanh như cắt']],
     ['Bạn Tí sợ cả con gián, nghe tiếng động là trốn. Tí:', 'nhát như cáy', ['gan như cóc tía', 'khoẻ như voi']],
-    ['Con đường bị mất điện, không nhìn thấy gì. Trời tối:', 'tối như mực', ['trắng như tuyết', 'sáng như gương']],
-    ['Mặt hồ phẳng lặng, soi rõ cả mây trời. Mặt hồ:', 'sáng như gương', ['tối như mực', 'đen như than']]
+    ['Cả xóm bị mất điện, không nhìn thấy gì. Trời tối:', 'tối như mực', ['trắng như tuyết', 'sáng như gương']],
+    ['Mặt hồ phẳng lặng, soi rõ cả mây trời. Mặt hồ:', 'phẳng lặng như gương', ['nóng như lửa', 'cao như núi']]
   ];
   const DOC3 = [
     { title: 'Hạt giống của Bin', text: 'Cô giáo phát cho mỗi bạn một hạt đậu để gieo vào cốc đất. Bin tưới nước mỗi ngày nhưng mãi không thấy mầm. Các bạn khác cây đã lên xanh. Bin định vứt cốc đất đi. Bố bảo: “Con đào thử xem hạt có còn không.” Bin đào lên thì thấy hạt bị chôn quá sâu. Bin gieo lại hạt mới, nông hơn. Ba hôm sau, một mầm nhỏ đã nhú lên.',
@@ -258,10 +258,10 @@
       verify: checkRight },
     { id: 'y3c', name: 'Nhận ra kiểu câu khi thiếu dấu', req: ['e3'],
       gens: [() => { const it = pick(KIEU3); const o = mc(`Câu “${it[0]}” là kiểu câu gì?`, it[1], KIEUS.filter((x) => x !== it[1]), { keepOrder: KIEUS, explain: it[2], p: { right: it[1] } });
-        o.hints = ['Câu không có dấu cuối, em dựa vào từ ngữ và mục đích của câu.', 'Câu hỏi: ai, gì, đâu, vì sao, có … không. Câu cảm: ôi, chà, quá, thật. Câu khiến: hãy, đừng, chớ, nhé.', 'Không có những từ trên, chỉ kể một việc thì là câu kể.']; o.why = {}; return o; }],
+        o.hints = ['Câu không có dấu cuối, em dựa vào từ ngữ và mục đích của câu.', 'Câu hỏi thường có: ai, gì, đâu, vì sao, có … không. Câu cảm thường có: ôi, chà, quá, thật là. Câu khiến thường có: hãy, đừng, chớ, nhé.', 'Không có những từ trên, chỉ kể một việc thì là câu kể.']; o.why = {}; return o; }],
       verify: checkRight },
     { id: 'y3d', name: 'Dấu hỏi, dấu ngã trong từ láy', req: ['e9'],
-      gens: [() => fromBank(HN3, 'Từ nào viết đúng?', () => ['Mẹo từ láy: thanh ngang, sắc đi với thanh hỏi; thanh huyền, nặng đi với thanh ngã (bằng – trắc cùng nhóm).', 'Nhìn dấu của tiếng còn lại trong từ để đoán dấu tiếng kia.', 'Mẹo này đúng với hầu hết từ láy, chưa đúng với mọi từ.'], () => 'Em thử mẹo: ngang – sắc – hỏi đi một nhóm; huyền – nặng – ngã đi một nhóm.')],
+      gens: [() => fromBank(HN3, 'Từ nào viết đúng?', () => ['Mẹo từ láy: thanh ngang, sắc đi với thanh hỏi; thanh huyền, nặng đi với thanh ngã. Dễ nhớ: Không – Sắc – Hỏi; Huyền – Ngã – Nặng.', 'Nhìn dấu của tiếng còn lại trong từ để đoán dấu tiếng kia.', 'Mẹo này đúng với hầu hết từ láy, chưa đúng với mọi từ.'], () => 'Em thử mẹo: ngang – sắc – hỏi đi một nhóm; huyền – nặng – ngã đi một nhóm.')],
       verify: checkRight },
     { id: 'y3e', name: 'Chọn thành ngữ hợp tình huống', req: ['e7', 'e5'],
       gens: [() => { const it = pick(TNGU3); const o = mc(it[0], it[1], it[2], { explain: `Dùng “${it[1]}” là hợp nhất.`, p: { right: it[1] } });
@@ -279,21 +279,25 @@
     ['Những bông hoa đua nhau nở rộ.', 'nở', 'động từ', '“nở” chỉ hoạt động của hoa.'],
     ['Bầu trời mùa thu trong xanh.', 'trong xanh', 'tính từ', '“trong xanh” tả đặc điểm của bầu trời.'],
     ['Niềm vui của cả lớp là được đi cắm trại.', 'niềm vui', 'danh từ', '“niềm vui” là danh từ (chỉ khái niệm), có “niềm” đứng trước.'],
-    ['Cả lớp vui khi được đi cắm trại.', 'vui', 'tính từ', '“vui” chỉ trạng thái, đặc điểm của cả lớp.'],
+    ['Cả lớp vui khi được đi cắm trại.', 'vui', 'tính từ', '“vui” chỉ đặc điểm (tâm trạng) của cả lớp; thêm “rất” được: rất vui, nên là tính từ.'],
     ['Ông em đang sửa chiếc xe đạp.', 'sửa', 'động từ', '“sửa” chỉ hoạt động.'],
     ['Sự cố gắng của bạn Minh được cô khen.', 'sự cố gắng', 'danh từ', 'Có “sự” đứng trước, “sự cố gắng” là danh từ.']
   ];
   const NH4 = [ // [câu, sự vật được nhân hoá, nhiễu…, cách]
-    ['Chị gió nhẹ nhàng ru những ngọn lúa ngủ.', 'gió', ['ngọn lúa', 'cánh đồng'], 'Gọi gió là “chị” và tả gió biết “ru” như người.'],
+    ['Chị gió nhẹ nhàng hát ru trên cánh đồng lúa.', 'gió', ['cánh đồng', 'lúa'], 'Gọi gió là “chị” và tả gió biết “ru” như người.'],
     ['Ông mặt trời thức dậy, vươn vai chào buổi sáng.', 'mặt trời', ['buổi sáng', 'bầu trời'], 'Gọi mặt trời là “ông”, tả “thức dậy, vươn vai” như người.'],
     ['Cây bàng già đứng trầm ngâm giữa sân trường.', 'cây bàng', ['sân trường', 'mùa đông'], 'Cây bàng “trầm ngâm” như người đang suy nghĩ.'],
     ['Mấy chú chim sẻ tranh nhau kể chuyện trên mái nhà.', 'chim sẻ', ['mái nhà', 'câu chuyện'], 'Gọi chim là “chú”, tả chim biết “kể chuyện”.'],
-    ['Dòng sông hiền hoà ôm lấy làng quê.', 'dòng sông', ['làng quê', 'bờ tre'], 'Tả sông biết “ôm” và có tính “hiền hoà” như người.']
+    ['Dòng sông hiền hoà ôm lấy làng quê.', 'dòng sông', ['làng quê', 'mái nhà'], 'Sông được tả biết “ôm lấy” làng quê như người.']
   ];
   const BP4 = [ // [câu, biện pháp]
-    ['Trăng tròn như cái đĩa bạc.', 'So sánh'], ['Ông trăng tròn mỉm cười với em.', 'Nhân hoá'], ['Chị mây trắng như bông, nhởn nhơ dạo chơi.', 'Cả so sánh và nhân hoá'],
-    ['Mặt trăng tròn và sáng.', 'Không có biện pháp nào'], ['Những giọt sương long lanh như hạt ngọc.', 'So sánh'], ['Bác chuông đồng gọi các bạn vào lớp.', 'Nhân hoá'],
-    ['Em làm bài như mọi ngày.', 'Không có biện pháp nào']
+    ['Trăng tròn như cái đĩa bạc.', 'So sánh', 'Trăng được so với đĩa bạc qua từ “như”; không tả trăng như người.'],
+    ['Ông trăng tròn mỉm cười với em.', 'Nhân hoá', 'Gọi trăng là “ông”, tả trăng biết “mỉm cười” như người; không có từ so sánh.'],
+    ['Chị mây trắng như bông, nhởn nhơ dạo chơi.', 'Cả so sánh và nhân hoá', '“Mây trắng như bông” là so sánh; gọi mây là “chị”, tả mây “dạo chơi” là nhân hoá.'],
+    ['Mặt trăng tròn và sáng.', 'Không có biện pháp nào', 'Câu chỉ tả đặc điểm, không có từ so sánh, không tả trăng như người.'],
+    ['Những giọt sương long lanh như hạt ngọc.', 'So sánh', 'Sương được so với hạt ngọc qua từ “như”; không tả sương như người.'],
+    ['Bác chuông đồng gọi các bạn vào lớp.', 'Nhân hoá', 'Gọi chuông là “bác”, tả chuông biết “gọi” như người; không có từ so sánh.'],
+    ['Hôm nay em dậy sớm.', 'Không có biện pháp nào', 'Câu chỉ kể một việc, không có so sánh, không có nhân hoá.']
   ];
   const BPS = ['So sánh', 'Nhân hoá', 'Cả so sánh và nhân hoá', 'Không có biện pháp nào'];
   const HOA4 = ['Trường Tiểu học Kim Đồng', 'Bộ Giáo dục và Đào tạo', 'Đội Thiếu niên Tiền phong Hồ Chí Minh', 'Thư viện Quốc gia Việt Nam', 'Bệnh viện Nhi Trung ương', 'Hội Chữ thập đỏ Việt Nam', 'Nhà văn hoá Thanh niên', 'Trường Trung học cơ sở Lê Lợi'];
@@ -317,8 +321,8 @@
         ['Câu tục ngữ nào hợp với câu chuyện?', 'Thất bại là mẹ thành công', ['Ăn quả nhớ kẻ trồng cây', 'Lá lành đùm lá rách'], 'Chín lần hỏng giúp Nam rút kinh nghiệm để thành công.']] },
     { title: 'Người bạn mới', text: 'Hoa mới chuyển đến lớp, nói giọng miền Trung nên vài bạn trêu. Hoa đỏ mặt, giờ ra chơi chỉ ngồi một góc. Thu đến ngồi cạnh, rủ Hoa dạy mình câu hát ru quê Hoa. Hôm sau, cả nhóm cùng tập. Đến buổi văn nghệ, tiết mục hát ru của nhóm được cả trường vỗ tay.',
       qs: [['Vì sao Hoa ngồi một mình giờ ra chơi?', 'Hoa buồn vì bị trêu giọng nói', ['Hoa không thích chơi', 'Hoa đang ôn bài'], 'Bị trêu nên Hoa ngại, buồn.'],
-        ['Thu đã làm gì khiến Hoa vui trở lại?', 'Coi điều khác biệt của Hoa là điều hay để học', ['Mắng các bạn trêu Hoa', 'Cho Hoa mượn đồ chơi'], 'Thu nhờ Hoa dạy hát ru: điều khác biệt trở thành niềm tự hào.'],
-        ['Em học được gì từ cách làm của Thu?', 'Tôn trọng và học hỏi từ những điểm khác của bạn', ['Nên chơi với bạn giống mình', 'Không nên chơi với bạn mới'], 'Mỗi người một vẻ, biết tôn trọng thì cùng làm được việc hay.']] }
+        ['Thu đã làm gì khiến Hoa vui trở lại?', 'Ngồi cạnh Hoa và nhờ Hoa dạy câu hát ru quê Hoa', ['Mắng các bạn trêu Hoa', 'Cho Hoa mượn đồ chơi'], 'Thu nhờ Hoa dạy hát ru: điều khác biệt trở thành niềm tự hào.'],
+        ['Em học được gì từ cách làm của Thu?', 'Tôn trọng và học hỏi những điểm khác biệt của bạn', ['Nên chơi với bạn giống mình', 'Không nên chơi với bạn mới'], 'Mỗi người một vẻ, biết tôn trọng thì cùng làm được việc hay.']] }
   ];
   const L4 = [
     { id: 'y4a', name: 'Từ loại trong câu (có bẫy)', req: ['h4'],
@@ -330,7 +334,7 @@
         o.hints = ['Nhân hoá: gọi hoặc tả con vật, đồ vật, cây cối như con người.', 'Tìm từ gọi người (ông, bà, chị, chú, bác) hoặc từ chỉ việc làm, tính nết của người.', 'Từ đó đang nói về sự vật nào? Đó là sự vật được nhân hoá.']; o.why = {}; it[2].forEach((w) => { o.why[w] = `“${w}” có trong câu nhưng không được tả như người.`; }); return o; }],
       verify: checkRight },
     { id: 'y4c', name: 'So sánh hay nhân hoá', req: ['h6'],
-      gens: [() => { const it = pick(BP4); const o = mc(`Câu “${it[0]}” dùng biện pháp gì?`, it[1], BPS.filter((x) => x !== it[1]), { keepOrder: BPS, explain: `Đáp án: ${it[1].toLowerCase()}.`, p: { right: it[1] } });
+      gens: [() => { const it = pick(BP4); const o = mc(`Câu “${it[0]}” dùng biện pháp gì?`, it[1], BPS.filter((x) => x !== it[1]), { keepOrder: BPS, explain: it[2], p: { right: it[1] } });
         o.hints = ['So sánh có từ như, tựa, giống, là… nối hai sự vật. Nhân hoá gọi, tả sự vật như người.', 'Câu có “như” chưa chắc là so sánh: phải có HAI sự vật được so với nhau.', 'Kiểm tra lần lượt: có so sánh không? có nhân hoá không? Có thể có cả hai hoặc không có.']; o.why = {}; return o; }],
       verify: checkRight },
     { id: 'y4d', name: 'Viết hoa tên cơ quan, tổ chức', req: ['h5'],
@@ -353,11 +357,11 @@
     ['Con cá voi … dài tới hai mươi mét.', 'khổng lồ', ['nhỏ nhắn', 'vĩ đại'], '“khổng lồ” tả kích thước rất to; “vĩ đại” dùng cho người, sự nghiệp.'],
     ['Bác Hồ là vị lãnh tụ … của dân tộc.', 'vĩ đại', ['khổng lồ', 'to tướng'], '“vĩ đại” dùng cho người có công lao to lớn.'],
     ['Em đứng trên đồi … cả cánh đồng lúa chín.', 'ngắm', ['liếc', 'nhòm'], '“ngắm” là nhìn lâu, thích thú cái đẹp.'],
-    ['Cánh đồng lúa chín vàng … dưới nắng.', 'óng ả', ['vàng khè', 'vàng vọt'], '“vàng óng ả” tả màu vàng đẹp, có sắc thái khen.']
+    ['Cánh đồng lúa chín … dưới nắng.', 'vàng óng', ['vàng khè', 'vàng vọt'], '“vàng óng” tả màu vàng đẹp (khen); “vàng vọt”, “vàng khè” tả màu vàng xấu (chê).']
   ];
   const LAC5 = [ // [nhóm đúng nghĩa…, từ lạc]
     [['chăm chỉ', 'siêng năng', 'cần cù'], 'thông minh'], [['to lớn', 'khổng lồ', 'to tướng'], 'nhỏ nhắn'], [['nhìn', 'ngắm', 'xem'], 'nghe'],
-    [['xinh đẹp', 'xinh xắn', 'tươi đẹp'], 'sạch sẽ'], [['tổ quốc', 'đất nước', 'non sông'], 'quê nhà'], [['hiền lành', 'hiền hậu', 'hiền từ'], 'hiền tài'],
+    [['xinh đẹp', 'xinh xắn', 'tươi đẹp'], 'sạch sẽ'], [['Tổ quốc', 'đất nước', 'non sông'], 'đồng bào'], [['hiền lành', 'hiền hậu', 'hiền từ'], 'hiền tài'],
     [['vui vẻ', 'vui tươi', 'hớn hở'], 'vui lòng']
   ];
   const DNG5 = [ // [từ, câu nghĩa gốc, câu nghĩa chuyển…]
@@ -367,7 +371,7 @@
     ['ăn', 'Cả nhà quây quần ăn cơm tối.', ['Tàu ăn hàng ở cảng.', 'Da bé ăn nắng.', 'Hồ dán không ăn giấy.']],
     ['chạy', 'Các bạn chạy thi trên sân trường.', ['Đồng hồ chạy đúng giờ.', 'Con đường chạy quanh núi.', 'Máy chạy êm.']],
     ['đầu', 'Em đội mũ lên đầu.', ['Nhà bà ở đầu làng.', 'Đầu bút bị gãy.', 'Em đứng đầu hàng.']],
-    ['ngọt', 'Quả xoài chín rất ngọt.', ['Cô giáo nói ngọt ngào.', 'Con dao này cắt rất ngọt.', 'Gió rét ngọt.']]
+    ['ngọt', 'Quả xoài chín rất ngọt.', ['Giọng hò của chị rất ngọt.', 'Con dao này cắt rất ngọt.', 'Gió rét ngọt.'], 'Nghĩa gốc của “ngọt” là có vị như đường, mật; giọng ngọt, dao cắt ngọt, rét ngọt là nghĩa chuyển.']
   ];
   const DT5 = [ // [đoạn, đại từ, thay cho, sai…]
     ['Lớp em trồng một vườn hoa. Ai đi qua cũng dừng lại ngắm nó.', 'nó', 'vườn hoa', ['lớp em', 'ai đi qua']],
@@ -379,13 +383,13 @@
   const KT5 = [ // [câu có … …, cặp đúng, sai…]
     ['… trời mưa to … con đường trở nên lầy lội.', 'Vì … nên', ['Tuy … nhưng', 'Không những … mà còn']],
     ['… nhà xa trường … Hùng chưa bao giờ đi học muộn.', 'Tuy … nhưng', ['Vì … nên', 'Nếu … thì']],
-    ['… em chăm chỉ luyện tập … em sẽ viết chữ đẹp hơn.', 'Nếu … thì', ['Tuy … nhưng', 'Vì … nên']],
+    ['… em chăm chỉ luyện tập … em sẽ viết chữ đẹp hơn.', 'Nếu … thì', ['Tuy … nhưng', 'Không những … mà còn']],
     ['Bạn Linh … học giỏi … còn hát rất hay.', 'không những … mà', ['vì … nên', 'nếu … thì']],
     ['… bị ốm … Hà vẫn cố gắng làm xong bài tập.', 'Tuy … nhưng', ['Vì … nên', 'Nếu … thì']],
     ['… cả lớp đoàn kết … lớp đã giành giải nhất hội diễn.', 'Nhờ … mà', ['Tuy … nhưng', 'Nếu … thì']]
   ];
   const HV5 = [ // [từ, nghĩa đúng, sai…]
-    ['vô hình', 'không nhìn thấy được hình dạng', ['có hình dáng rất đẹp', 'hình vẽ trên tường']], ['vô giá', 'quý đến mức không thể tính bằng tiền', ['không đáng giá gì', 'giá rất rẻ']],
+    ['vô hình', 'không nhìn thấy được hình dạng', ['có hình dáng rất đẹp', 'hình vẽ trên tường']], ['vô giá', 'quý đến mức không thể tính bằng tiền', ['không đáng giá gì', 'giá rất rẻ'], '“vô giá” là quý đến mức không thể định ra giá, chứ không phải “không có giá trị”.'],
     ['vô tận', 'không có chỗ kết thúc', ['đã kết thúc rồi', 'rất ngắn']], ['vô danh', 'không ai biết tên', ['rất nổi tiếng', 'có tên rất dài']],
     ['bất tận', 'không bao giờ hết', ['sắp hết', 'hết rất nhanh']], ['bất ngờ', 'không đoán trước được', ['đã biết từ lâu', 'chờ đợi rất lâu']]
   ];
@@ -393,7 +397,7 @@
     { title: 'Ngọn hải đăng', text: 'Ông Tư giữ ngọn hải đăng trên đảo đã ba mươi năm. Đêm nào ông cũng leo hơn trăm bậc thang để kiểm tra đèn. Có lần bão to, điện mất, ông thức trắng đêm thắp đèn dự phòng. Sáng ra, một chiếc thuyền đánh cá cập đảo, người thuyền trưởng nắm tay ông: “Nhờ ánh đèn mà chúng tôi tìm được đường về.” Ông Tư chỉ cười: “Đèn sáng là việc của tôi.”',
       qs: [['Câu “Đèn sáng là việc của tôi” cho thấy ông Tư là người thế nào?', 'Coi trọng trách nhiệm, không kể công', ['Ít nói và khó gần', 'Không thích người lạ'], 'Ông làm việc đến cùng nhưng không nhận công.'],
         ['Vì sao người thuyền trưởng cảm ơn ông Tư?', 'Vì ánh đèn giúp thuyền tìm đường về trong bão', ['Vì ông Tư cho thuyền mượn dầu', 'Vì ông Tư đánh được nhiều cá'], 'Đêm bão, nhờ đèn dự phòng ông thắp mà thuyền về được.'],
-        ['Câu nào hợp nhất để nói về ông Tư?', 'Việc nhỏ làm đều đặn cũng có thể cứu nhiều người', ['Làm việc chỉ để được khen', 'Gặp bão thì nên nghỉ việc'], 'Ba mươi năm đều đặn, một đêm bão công việc ấy cứu cả thuyền người.']] },
+        ['Câu chuyện muốn nhắn nhủ điều gì?', 'Bền bỉ làm tốt công việc của mình, dù thầm lặng, có thể giúp được nhiều người', ['Làm việc chỉ để được khen', 'Gặp bão thì nên nghỉ việc'], 'Ba mươi năm ông Tư lặng lẽ giữ đèn; một đêm bão, ánh đèn ấy giúp cả thuyền người về được.']] },
     { title: 'Bức tranh dang dở', text: 'Minh vẽ cảnh làng quê cho cuộc thi của trường. Gần xong, em lỡ tay làm đổ nước, một vệt màu loang giữa tranh. Minh định xé bỏ. Nhìn vệt màu một lúc, em chợt thấy nó giống một dòng sông. Minh vẽ thêm con đò, mấy cánh cò bay. Bức tranh được treo ở hành lang trường, ai đi qua cũng dừng lại ngắm.',
       qs: [['Điều gì khiến Minh không xé bức tranh nữa?', 'Minh nhìn ra vệt màu có thể thành dòng sông', ['Cô giáo không cho xé', 'Minh hết giấy vẽ'], 'Minh quan sát kĩ và nghĩ ra cách biến lỗi thành ý mới.'],
         ['Câu chuyện muốn nói điều gì?', 'Bình tĩnh và sáng tạo có thể biến lỗi thành điều hay', ['Vẽ tranh thì không được dùng nước', 'Tranh đẹp là tranh không có lỗi'], 'Minh không bỏ cuộc mà sáng tạo từ chính lỗi của mình.']] }
@@ -408,19 +412,19 @@
         o.hints = ['Ba từ đồng nghĩa với nhau, một từ thì không.', 'Chú ý: có từ trông giống (cùng một tiếng) nhưng nghĩa lại khác.', 'Thử đặt từng từ vào cùng một câu, từ nào làm câu đổi nghĩa là từ lạc.']; o.why = {}; it[0].forEach((w) => { o.why[w] = `“${w}” đồng nghĩa với các từ khác trong nhóm.`; }); return o; }],
       verify: checkRight },
     { id: 'y5c', name: 'Nghĩa gốc hay nghĩa chuyển', req: ['k4'],
-      gens: [() => { const it = pick(DNG5); const o = mc(`Câu nào dùng từ “${it[0]}” với NGHĨA GỐC?`, it[1], it[2], { explain: `Nghĩa gốc là nghĩa đầu tiên, thường chỉ bộ phận cơ thể hoặc hoạt động của người: “${it[1].replace(/\.$/, "")}”.`, p: { right: it[1] } });
-        o.hints = ['Nghĩa gốc: nghĩa có trước, gắn với con người, con vật. Nghĩa chuyển: nghĩa mới, mượn từ nghĩa gốc.', `Nghĩ xem “${it[0]}” lúc đầu dùng để nói về cái gì của con người?`, 'Câu nào nói đúng về người (hoặc con vật) thì từ đó mang nghĩa gốc.']; o.why = {}; it[2].forEach((w) => { o.why[w] = 'Ở câu này từ được dùng theo nghĩa chuyển (nói về đồ vật, sự việc khác).'; }); return o; }],
+      gens: [() => { const it = pick(DNG5); const o = mc(`Câu nào dùng từ “${it[0]}” với NGHĨA GỐC?`, it[1], it[2], { explain: it[3] || `Nghĩa gốc là nghĩa có trước, các nghĩa khác chuyển ra từ nó: “${it[1].replace(/\.$/, "")}”.`, p: { right: it[1] } });
+        o.hints = ['“' + it[0] + '” là từ nhiều nghĩa. Nghĩa gốc: nghĩa có trước. Nghĩa chuyển: nghĩa mới, được chuyển ra từ nghĩa gốc.', `Nghĩ xem nghĩa đầu tiên, quen thuộc nhất của “${it[0]}” là gì.`, 'Câu nào dùng từ đúng với nghĩa đầu tiên ấy thì từ mang nghĩa gốc.']; o.why = {}; it[2].forEach((w) => { o.why[w] = 'Ở câu này từ được dùng theo nghĩa chuyển, chuyển ra từ nghĩa gốc.'; }); return o; }],
       verify: checkRight },
     { id: 'y5d', name: 'Đại từ thay cho gì', req: ['k2'],
       gens: [() => { const it = pick(DT5); const o = mc(`“${it[0]}” Từ “${it[1]}” thay cho:`, it[2], it[3], { explain: `“${it[1]}” thay cho “${it[2]}”, giúp câu văn không lặp từ.`, p: { right: it[2] } });
         o.hints = ['Đại từ dùng để thay thế, tránh lặp lại từ ngữ đã nói ở câu trước.', `Thay ngược lại: đặt từng đáp án vào chỗ “${it[1]}” rồi đọc lại xem câu có đúng ý không.`, 'Đại từ “vậy, thế” thường thay cho cả một việc, không chỉ một người hay vật.']; o.why = {}; return o; }],
       verify: checkRight },
     { id: 'y5e', name: 'Chọn cặp kết từ', req: ['k8'],
-      gens: [() => { const it = pick(KT5); const o = mc(`Chọn cặp kết từ điền vào chỗ trống: “${it[0]}”`, it[1], it[2], { explain: `Dùng “${it[1].replace(/\.$/, "")}”.`, p: { right: it[1] } });
+      gens: [() => { const it = pick(KT5); const o = mc(`Chọn cặp kết từ điền vào chỗ trống: “${it[0]}”`, it[1], it[2], { explain: `Dùng “${it[1]}”: hai vế có quan hệ ${({ 'vì': 'nguyên nhân – kết quả', 'nhờ': 'nguyên nhân – kết quả (điều tốt)', 'tuy': 'trái ngược', 'nếu': 'điều kiện – kết quả', 'không': 'tăng tiến' })[it[1].split(' ')[0].toLowerCase()]}.`, p: { right: it[1] } });
         o.hints = ['Xem quan hệ giữa hai vế: nguyên nhân – kết quả, điều kiện – kết quả, trái ngược, hay tăng tiến?', 'Vì/Nhờ … nên/mà: nguyên nhân – kết quả. Nếu … thì: điều kiện. Tuy … nhưng: trái ngược. Không những … mà còn: thêm ý.', 'Đọc to câu với từng cặp, chọn cặp làm câu hợp lí.']; o.why = {}; it[2].forEach((w) => { o.why[w] = `Cặp “${w}” không đúng quan hệ giữa hai vế câu này.`; }); return o; }],
       verify: checkRight },
     { id: 'y5f', name: 'Nghĩa của từ có “vô”, “bất”', req: ['k1', 'k3'],
-      gens: [() => { const it = pick(HV5); const o = mc(`Từ “${it[0]}” có nghĩa là:`, it[1], it[2], { explain: `“${it[0].split(' ')[0]}” nghĩa là không. “${it[0]}”: ${it[1]}.`, p: { right: it[1] } });
+      gens: [() => { const it = pick(HV5); const o = mc(`Từ “${it[0]}” có nghĩa là:`, it[1], it[2], { explain: it[3] || `“${it[0].split(' ')[0]}” nghĩa là không. “${it[0]}”: ${it[1]}.`, p: { right: it[1] } });
         o.hints = ['“vô”, “bất” là tiếng Hán Việt, có nghĩa là “không”.', `Tách từ: “${it[0].split(' ')[0]}” + “${it[0].split(' ')[1]}”. Tiếng sau nghĩa là gì?`, `Ghép: không + nghĩa tiếng sau.`]; o.why = {}; it[2].forEach((w) => { o.why[w] = '“vô, bất” nghĩa là “không”, em ghép lại thử nhé.'; }); return o; }],
       verify: checkRight },
     readingType('y5g', 'Đọc hiểu: thông điệp và vận dụng', ['k11', 'k12'], DOC5)
