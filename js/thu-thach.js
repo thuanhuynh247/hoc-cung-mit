@@ -572,7 +572,19 @@
           { keepOrder: ['>', '<'], p: { a, b, c, d }, explain: how,
             hints: [ask(`${a}/${b} và ${c}/${d}`, 'phân số nào lớn hơn'), t === 'num' ? 'Hai phân số có cùng tử số. Chia cùng một số phần cho nhiều người hơn thì mỗi phần nhỏ hay lớn?' : t === 'comp' ? `${a}/${b} còn thiếu bao nhiêu nữa thì bằng 1? ${c}/${d} còn thiếu bao nhiêu?` : 'Dùng phân số 1/2 làm "cầu nối": phân số nào lớn hơn 1/2, phân số nào bé hơn 1/2?', how] });
       }],
-      verify: (q) => { const { a, b, c, d } = q.p; return optVal(q) === (a * d > b * c ? '>' : '<'); } }
+      verify: (q) => { const { a, b, c, d } = q.p; return optVal(q) === (a * d > b * c ? '>' : '<'); } },
+    { id: 'x5i', name: 'Diện tích phần tô màu', req: ['i12'],
+      gens: [(lv) => {
+        const b = rnd(3, 8), a = lv === 3 ? rnd(b * 10 + 1, 99) / 10 : rnd(b + 1, 12), m = rnd(15, 85) / 100, shade = lv === 1 ? 'tri' : 'out';
+        const S = r3(a * b), half = r3(S / 2), W = 240, H = Math.round(W * b / Math.max(a, b * 1.2) * 0.9), mx = 20 + m * W;
+        const svg = SV(W + 40, H + 46, `<rect x="20" y="10" width="${W}" height="${H}" fill="${shade === 'out' ? '#fff2c8' : '#fff'}" stroke="currentColor" stroke-width="2.5"/><path d="M${mx} 10 L20 ${10 + H} H${20 + W} Z" fill="${shade === 'tri' ? '#fff2c8' : '#fff'}" stroke="currentColor" stroke-width="2.5"/><text x="${mx}" y="8" font-size="13" text-anchor="middle" fill="currentColor">M</text><text x="${20 + W / 2}" y="${H + 30}" font-size="13" text-anchor="middle" fill="currentColor">${vd(a)} cm</text><text x="${W + 26}" y="${10 + H / 2}" font-size="13" fill="currentColor">${b} cm</text>`, `Hình chữ nhật ${vd(a)} cm × ${b} cm, M nằm trên cạnh trên`);
+        const what = shade === 'tri' ? 'tam giác tô màu (đỉnh M nằm trên cạnh trên)' : 'phần tô màu (hình chữ nhật bỏ đi tam giác có đỉnh M)';
+        return D(`Hình chữ nhật dài ${vd(a)} cm, rộng ${b} cm. Tính diện tích ${what}, đơn vị cm².`, half,
+          [[S, 'Đó là diện tích cả hình chữ nhật.'], [r3(a + b), 'Diện tích không phải là tổng hai cạnh.'], [r3((a + b) * 2), 'Đó là chu vi hình chữ nhật.']],
+          { visual: svg, p: { a, b }, explain: `Tam giác có đáy bằng chiều dài ${vd(a)} cm, chiều cao bằng chiều rộng ${b} cm, nên diện tích ${vd(a)} × ${b} : 2 = ${vd(half)} cm², đúng bằng nửa hình chữ nhật dù M ở đâu.${shade === 'out' ? ` Phần tô màu = ${vd(S)} − ${vd(half)} = ${vd(half)} cm².` : ''}`,
+            hints: ['Không biết M cách góc bao xa cũng tính được. Em xem đáy và chiều cao của tam giác là gì.', `Đáy tam giác là cạnh dưới (${vd(a)} cm). Chiều cao hạ từ M xuống đáy bằng chiều rộng (${b} cm).`, shade === 'tri' ? `${vd(a)} × ${b} : 2 = ?` : `Tam giác = ${vd(a)} × ${b} : 2. Phần tô màu = diện tích hình chữ nhật − diện tích tam giác = ?`] });
+      }],
+      verify: (q) => Math.abs(q.answer - q.p.a * q.p.b / 2) < 1e-9 }
   ];
 
   const LIST = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5 };
