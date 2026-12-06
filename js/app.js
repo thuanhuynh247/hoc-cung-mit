@@ -491,6 +491,7 @@
       <section class="hello">${mascot('happy', 72)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
+      ${goldCard(p)}
       ${S.gradePick ? gradePicker(p) : ''}
       ${S.limitMsg || overLimit() ? `<section class="tip limit"><b>Hôm nay em đã học đủ ${DB.settings.dayMin} phút rồi.</b> Mình nghỉ ngơi, chơi với gia đình, mai học tiếp nhé! (Ba mẹ đổi thời gian trong Góc phụ huynh.)</section>` : ''}
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
@@ -658,6 +659,8 @@
       ${rows || '<p>Chưa có hồ sơ nào.</p>'}
       <section class="card"><h2>Cài đặt</h2>
         <div class="row"><label for="eye">Nhắc bé nghỉ mắt sau</label><select id="eye" data-act="set-eye">${[[10, '10 phút'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [0, 'Không nhắc']].map(([v, l]) => `<option value="${v}" ${st.eyeMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="row"><label for="gold">Giờ vàng (giờ học cố định mỗi ngày)</label><select id="gold" data-act="set-gold"><option value="">Không đặt</option>${Array.from({ length: 31 }, (_, i) => { const m = 360 + i * 30, v = `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`; return `<option value="${v}" ${st.gold === v ? 'selected' : ''}>${v}</option>`; }).join('')}</select></div>
+        <div class="row"><small>Trang chủ sẽ đếm ngược tới giờ vàng. Đúng giờ, Mít nhắc bé học; nếu ba mẹ cho phép thông báo, máy sẽ báo khi đang mở ứng dụng.</small></div>
         <div class="row"><label for="daymin">Mỗi bé học tối đa mỗi ngày</label><select id="daymin" data-act="set-day">${[[0, 'Không giới hạn'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [45, '45 phút'], [60, '60 phút']].map(([v, l]) => `<option value="${v}" ${(st.dayMin || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="row"><label><input type="checkbox" data-act="set-read" ${st.autoRead ? 'checked' : ''}> Tự đọc to câu hỏi (cho bé chưa đọc thạo)</label></div>
         <div class="row"><label><input type="checkbox" data-act="set-sound" ${st.sound ? 'checked' : ''}> Âm thanh khi trả lời (tiếng chuông nhẹ, không có nhạc nền)</label></div>
@@ -708,6 +711,7 @@
     const now = Date.now();
     if (S.view === 'quiz' && document.visibilityState === 'visible') { activeMs += now - lastTick; const p = me(); if (p) { p.secs = p.secs || {}; const k = today(); p.secs[k] = (p.secs[k] || 0) + Math.round((now - lastTick) / 1000); } }
     lastTick = now;
+    goldAlert();
     if (DB.settings.eyeMin && activeMs > DB.settings.eyeMin * 60000 && !document.getElementById('eye-break')) {
       activeMs = 0;
       const d = document.createElement('div'); d.id = 'eye-break'; d.className = 'overlay';
@@ -727,6 +731,36 @@
     else if (viVoice) machine = `<b>Câu Toán có số thay đổi:</b> đọc bằng giọng tiếng Việt của máy (${esc(viVoice.name)}). <button class="ghost small" data-act="test-machine">Nghe thử</button>`;
     else machine = `<b>Câu Toán có số thay đổi:</b> máy này chưa có giọng đọc tiếng Việt nên chưa đọc được. ${how}`;
     return `<p>${rec}</p><p>${machine}</p>`;
+  };
+  /* Giờ vàng: ba mẹ chọn một giờ học cố định mỗi ngày; trang chủ nhắc trước, đúng giờ thì Mít báo (và thông báo nếu ba mẹ cho phép) */
+  const GOLD_WIN = 45;
+  const goldInfo = (p) => {
+    const g0 = DB.settings.gold; if (!g0) return null;
+    const [h, m] = g0.split(':').map(Number), now = new Date(), t = new Date(now); t.setHours(h, m, 0, 0);
+    const diff = Math.round((t - now) / 60000), done = ((p.days || {})[today()] || 0) > 0;
+    return { g0, diff, done, state: done ? 'done' : diff > 0 ? 'before' : diff > -GOLD_WIN ? 'now' : 'missed' };
+  };
+  const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)} giờ${min % 60 ? ' ' + (min % 60) + ' phút' : ''}` : `${min} phút`);
+  const goldCard = (p) => {
+    const gi = goldInfo(p), lim = DB.settings.dayMin, used = usedMin(p);
+    if (!gi && !lim) return '';
+    const bar = lim ? `<div class="gold-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${lim}" aria-valuenow="${Math.min(used, lim)}"><span style="width:${Math.min(100, used / lim * 100)}%"></span></div><small>Đã học ${used}/${lim} phút hôm nay</small>` : '';
+    const msg = !gi ? '' : gi.state === 'done' ? `✅ <b>Hôm nay em đã học rồi, giỏi quá!</b> Giờ vàng ngày mai: ${gi.g0}.`
+      : gi.state === 'before' ? `⏰ <b>Giờ vàng hôm nay: ${gi.g0}.</b><span> Còn ${dur(gi.diff)} nữa.</span>`
+      : gi.state === 'now' ? `🌟 <b>Đến giờ vàng rồi!</b> Mình học cùng Mít 15 phút nhé.`
+      : `🌙 Hôm nay em chưa học. Giờ vàng ${gi.g0} qua rồi, học một lượt ngắn trước khi ngủ nhé.`;
+    return `<section class="gold gold-${gi ? gi.state : 'none'}" aria-live="polite">${msg ? `<p>${msg}</p>` : ''}${bar}</section>`;
+  };
+  let goldFired = '', goldKey = '';
+  const goldAlert = () => {
+    const p = me(); if (!p) return; const gi = goldInfo(p), key = gi ? gi.state : '';
+    const cd = document.querySelector('.gold-before b + span'); if (cd && gi && gi.state === 'before') cd.textContent = ` Còn ${dur(gi.diff)} nữa.`;
+    if (S.view === 'home' && key !== goldKey && !document.querySelector('.overlay')) { goldKey = key; const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (!gi || gi.state !== 'now' || goldFired === today() || S.view === 'quiz') return;
+    goldFired = today();
+    const txt = `Đến giờ vàng ${gi.g0} rồi, ${p.name} ơi! Mình học cùng Mít nhé.`;
+    if (window.Notification && Notification.permission === 'granted') { const o = { body: txt, icon: 'img/app/icon-192.png', tag: 'gio-vang' }; (navigator.serviceWorker ? navigator.serviceWorker.ready.then((r) => r.showNotification('Học cùng Mít', o)) : Promise.reject()).catch(() => { try { new Notification('Học cùng Mít', o); } catch (e) { /* bỏ qua */ } }); }
+    if (document.visibilityState === 'visible') say(txt, 300);
   };
   const usedMin = (p) => Math.floor(((p.secs || {})[today()] || 0) / 60);
   const overLimit = () => { const p = me(); return p && DB.settings.dayMin && usedMin(p) >= DB.settings.dayMin; };
@@ -870,6 +904,7 @@
     if (act === 'kid-rank') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.rank = t.checked; p.updatedAt = Date.now(); save(); rankSync(); toast(t.checked ? `Đã đưa ${esc(p.name)} lên bảng xếp hạng.` : `Đã gỡ ${esc(p.name)} khỏi bảng xếp hạng.`, 3000); } return; }
     if (act === 'kid-grade') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.grade = +t.value; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } return render(); }
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
+    if (act === 'set-gold') { DB.settings.gold = t.value; save(); if (t.value && window.Notification && Notification.permission === 'default') Notification.requestPermission(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
     if (act === 'set-sound') { DB.settings.sound = t.checked; save(); if (t.checked) sfx('ok'); return; }
