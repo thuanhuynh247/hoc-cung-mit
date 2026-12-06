@@ -64,6 +64,21 @@
   /* Hình minh hoạ (bộ Fluent Emoji của Microsoft, giấy phép MIT, lưu sẵn trong img/e) */
   U.img = (name, alt = '', cls = 'pic') => `<img class="${cls}" src="img/e/${name}.svg" alt="${U.esc(alt)}" width="40" height="40" loading="lazy" draggable="false">`;
   /* Vẽ n đồ vật, xếp theo hàng 5 (như khung đếm) để bé dễ đếm */
+
+  /* Tìm hình minh hoạ cho từ trong câu tiếng Việt (ưu tiên cụm dài). Trả về danh sách tên hình trong img/e, không trùng. */
+  const PICW = { 'gấu bông': 'teddy', 'gà trống': 'rooster', 'gà con': 'chick', 'cá heo': 'dolphin', 'gấu trúc': 'panda', 'chim cánh cụt': 'penguin', 'dưa hấu': 'watermelon', 'mặt trời': 'sun', 'mặt trăng': 'moon', 'cầu vồng': 'rainbow', 'bút chì': 'pencil', 'cô giáo': 'teacher', 'xe đạp': 'bicycle', 'xe buýt': 'bus', 'ô tô': 'car', 'bóng bay': 'balloon', 'đồng hồ': 'clock', 'búp bê': 'teddy', 'sân trường': 'school', 'kể chuyện': 'book', 'đọc báo': 'books', 'tô màu': 'crayon', 'ngôi sao': 'star', 'bánh kem': 'cake', 'hướng dương': 'sunflower',
+    'hổ': 'tiger', 'khỉ': 'monkey', 'chuối': 'banana', 'gà': 'chicken', 'vịt': 'duck', 'cá': 'fish', 'mèo': 'catfull', 'chó': 'dogfull', 'thỏ': 'rabbit', 'gấu': 'bear', 'bò': 'cow', 'trâu': 'buffalo', 'nghé': 'buffalo', 'lợn': 'pig', 'heo': 'pig', 'chim': 'bird', 'ong': 'bee', 'bướm': 'butterfly', 'rùa': 'turtle', 'ếch': 'frog', 'cáo': 'fox', 'cú': 'owl',
+    'táo': 'apple', 'cam': 'orange', 'lê': 'pear', 'đào': 'peach', 'dứa': 'pineapple', 'dừa': 'coconut', 'xoài': 'mango', 'nho': 'grapes', 'dâu': 'strawberry', 'kẹo': 'candy', 'bánh': 'cupcake', 'cơm': 'rice', 'thóc': 'rice', 'mì': 'noodle', 'phở': 'noodle', 'trứng': 'egg', 'sữa': 'bottle', 'kem': 'cupcake',
+    'hoa': 'flower', 'sen': 'lotus', 'cây': 'tree', 'mưa': 'umbrella', 'nắng': 'sun', 'trăng': 'moon', 'mây': 'cloud', 'sách': 'book', 'truyện': 'book', 'vở': 'notebook', 'bút': 'pencil', 'thước': 'ruler', 'cặp': 'backpack', 'trường': 'school', 'lớp': 'school',
+    'bố': 'man', 'mẹ': 'woman', 'bà': 'grandma', 'ông': 'grandpa', 'bé': 'baby', 'thuyền': 'boat', 'bóng': 'ball', 'diều': 'kite', 'mũ': 'hat', 'áo': 'shirt', 'giày': 'shoe', 'dép': 'shoe', 'nhà': 'house', 'quà': 'gift', 'cốc': 'cup', 'chợ': 'basket' };
+  const PICK = Object.keys(PICW).sort((a, b) => b.length - a.length);
+  U.picWords = (text, skip = '') => {
+    let t = ' ' + String(text).toLowerCase().replace(/[.,!?:;“”"()]/g, ' ') + ' ';
+    const sk = ' ' + String(skip).toLowerCase().replace(/[.,!?:;“”"()]/g, ' ') + ' ';
+    const out = [];
+    PICK.forEach((w) => { const k = ' ' + w + ' '; let i; while ((i = t.indexOf(k)) >= 0) { t = t.slice(0, i) + ' ' + '|'.repeat(w.length) + ' ' + t.slice(i + k.length); if (!sk.includes(k) && !out.some((o) => o.n === PICW[w])) out.push({ n: PICW[w], i }); } });
+    return out.sort((a, b) => a.i - b.i).map((o) => o.n);
+  };
   U.pics = (name, n, alt = '') => {
     const rows = [];
     for (let i = 0; i < n; i += 5) rows.push(`<span class="pic-row">${Array.from({ length: Math.min(5, n - i) }, () => U.img(name, '', 'pic')).join('')}</span>`);

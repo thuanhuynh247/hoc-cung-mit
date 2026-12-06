@@ -155,5 +155,14 @@
     { chu: 'cuoi', topic: 'b8', title: 'Bạn thân', text: 'Nam có bạn thân là Hà. Hai bạn ngồi cùng bàn. Giờ ra chơi, hai bạn cùng chơi nhảy dây.', qs: [['Bạn thân của Nam là ai?', 'Hà', ['Mai', 'Bin']], ['Hai bạn ngồi ở đâu?', 'Cùng bàn', ['Khác bàn', 'Cuối lớp']], ['Giờ ra chơi, hai bạn chơi gì?', 'Nhảy dây', ['Đá bóng', 'Đá cầu']]] }
   ];
 
+
+  /* Minh hoạ cho câu đọc, chính tả, xếp câu: hình các sự vật trong câu (câu hỏi đọc hiểu thì bỏ hình của đáp án để không lộ đáp án) */
+  const picRow = (names) => `<div class="pic-sum">${names.slice(0, 3).map((n) => img(n, '', 'pic big')).join('')}</div>`;
+  const addPic = (q, text, skip) => { if (q.visual) return q; const ns = g.U.picWords(text, skip); if (ns.length) q.visual = picRow(ns); return q; };
+  T.forEach((t) => {
+    if (t.id === 'b3') t.gens = t.gens.map((f) => (lv) => { const q = f(lv); const w = q.options[q.answer]; const m = q.q.match(/“(.+)”/); return addPic(q, m ? m[1].replace('☐', w) : w, ''); });
+    if (t.id === 'b8') t.gens = t.gens.map((f) => (lv) => { const q = f(lv); const m = q.q.match(/“(.+)”/); return addPic(q, m ? m[1] : '', q.options[q.answer]); });
+    if (t.id === 'b9') t.gens = t.gens.map((f) => (lv) => { const q = f(lv); return q.kind === 'order' ? addPic(q, q.answer, '') : q; });
+  });
   g.TV1 = { topics: T, READINGS, parse, addTone, letters, readingTopics: [] };
 })(window);

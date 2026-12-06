@@ -168,6 +168,7 @@
     for (let i = 0; i < a; i += 5) rows.push(`<span class="pic-row">${Array.from({ length: Math.min(5, a - i) }, (_, j) => (i + j >= a - b ? `<span class="pic-gone">${img(k, '', 'pic')}</span>` : img(k, '', 'pic'))).join('')}</span>`);
     return `<span class="pics" role="img" aria-label="${a} hình, gạch đi ${b} hình">${rows.join('')}</span>`;
   };
+  const thingOf = (name) => { const th = THINGS.find((x) => x[1] === name || name.endsWith(x[1].split(' ').slice(1).join(' ')) && x[1].split(' ').length > 1); return th ? th[0] : (g.U.picWords(name)[0] || null); };
   const op = (t) => `<span class="op">${t}</span>`;
   const autoPic = (q) => {
     if (!q || q.visual || q.passage) return q;
@@ -182,10 +183,16 @@
     else if ((m = t.match(/(\d+) − ☐ = (\d+)/)) && ok(+m[1]) && +m[1] > 0 && +m[2] <= +m[1]) v = crossed(k, +m[1], +m[1] - +m[2]) + op('còn') + row(k, +m[2]);
     else if ((m = t.match(/^Có (\d+) bạn đang chơi, (\d+) bạn về nhà/)) && ok(+m[1]) && +m[1] > 0) v = crossed('boy', +m[1], +m[2]);
     else if ((m = t.match(/^Có (\d+) bạn đang chơi, thêm (\d+) bạn/)) && ok(+m[1] + +m[2])) v = row('boy', +m[1]) + op('+') + row('girl', +m[2]);
+    else if ((m = t.match(/^Bạn Hà có (\d+) (.+?), bạn Nam có (\d+) /)) && ok(+m[1], +m[3])) { const th = thingOf(m[2]); if (th) v = `<div class="pic-stack"><div><b>Hà</b> ${row(th, +m[1])}</div><div><b>Nam</b> ${row(th, +m[3])}</div></div>`; }
+    else if ((m = t.match(/^Có (\d+) con gấu bông và sóc bông, trong đó có (\d+) gấu bông/)) && ok(+m[1])) v = row('teddy', +m[2]) + op('+') + '<span class="pics q-box">?</span>' + op('=') + `<span class="op">${m[1]}</span>`;
+    else if ((m = t.match(/^Tính: (\d+) \+ (\d+) \+ (\d+) = \?$/)) && ok(+m[1] + +m[2] + +m[3])) v = row(k, +m[1]) + op('+') + row(k, +m[2]) + op('+') + row(k, +m[3]);
+    else if ((m = t.match(/^Tính: (\d+) − (\d+) − (\d+) = \?$/)) && ok(+m[1]) && +m[1] > 0) v = crossed(k, +m[1], +m[2] + +m[3]);
+    else if ((m = t.match(/^Hà có (\d+) cái kẹo, mẹ cho thêm (\d+) cái\. Hà cho em (\d+) cái/)) && ok(+m[1] + +m[2])) v = row('candy', +m[1]) + op('+') + row('candy', +m[2]) + op('−') + `<span class="op">${m[3]}</span>`;
+    else if ((m = t.match(/☐ \+ (\d+) = (\d+)/)) && ok(+m[2]) && +m[2] >= +m[1]) v = '<span class="pics q-box">?</span>' + op('+') + row(k, +m[1]) + op('=') + row(k, +m[2]);
     if (v) q.visual = fig(`<div class="pic-sum">${v}</div>`);
     return q;
   };
-  T.filter((t) => ['a3', 'a4', 'a6', 'a7', 'a8'].includes(t.id)).forEach((t) => { t.gens = t.gens.map((f) => (lv) => autoPic(f(lv))); });
+  T.filter((t) => ['a2', 'a3', 'a4', 'a6', 'a7', 'a8', 'a11'].includes(t.id)).forEach((t) => { t.gens = t.gens.map((f) => (lv) => autoPic(f(lv))); });
 
   g.TOAN1 = { topics: T };
 })(window);

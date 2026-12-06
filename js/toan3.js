@@ -81,7 +81,7 @@
   T.push({
     id: 'c1', chu: 'Ôn tập và bổ sung', name: 'Các số đến 1 000', sgk: 'Bài 1 · trang 6',
     gens: [
-      (lv) => { const n = rnd(lv === 1 ? 100 : 101, 999); return mc(`Số “${docSo(n)}” viết là:`, n, [Number(String(n).split('').reverse().join('')), ...W(n, 10, 100)].filter((x) => x !== n && x >= 100).slice(0, 3), { explain: `“${docSo(n)}” viết là ${n}.` }); },
+      (lv) => { const n = rnd(lv === 1 ? 100 : 101, 999); return mc(`Số “${docSo(n)}” viết là:`, n, [Number(String(n).split('').reverse().join('')), ...W(n, 10, 100), n - 1, n - 11].filter((x, i, a) => x !== n && x >= 100 && x <= 999 && a.indexOf(x) === i).slice(0, 3), { explain: `“${docSo(n)}” viết là ${n}.` }); },
       (lv) => { const n = lv === 1 ? rnd(1, 9) * 100 + rnd(1, 9) * 10 : rnd(101, 999); return mc(`Số ${n} đọc là:`, docSo(n), [docSo(Math.min(999, n + 10)), docSo(n % 100 === 0 ? n + 1 : n - n % 10 + ((n % 10) + 1) % 10), docSo(Math.floor(n / 100) * 100 + (n % 10) * 10 + Math.floor(n / 10) % 10)], { explain: `${n} đọc là “${docSo(n)}”.` }); },
       (lv) => { const t = rnd(1, 9), c = rnd(0, 9), d = rnd(0, 9), n = t * 100 + c * 10 + d; return mc(`Số ${n} gồm:`, `${t} trăm, ${c} chục, ${d} đơn vị`, [`${d} trăm, ${c} chục, ${t} đơn vị`, `${t} trăm, ${d} chục, ${c} đơn vị`, `${t} trăm, ${c === 9 ? 8 : c + 1} chục, ${d} đơn vị`], { explain: `${n} = ${t * 100} + ${c * 10} + ${d}.` }); },
       (lv) => { const t = rnd(1, 9), c = rnd(0, 9), d = rnd(0, 9); return num(`Số gồm ${t} trăm, ${c} chục và ${d} đơn vị là số nào?`, t * 100 + c * 10 + d, { explain: `${t * 100} + ${c * 10} + ${d} = ${t * 100 + c * 10 + d}.` }); },
