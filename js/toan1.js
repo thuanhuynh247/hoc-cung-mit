@@ -162,5 +162,30 @@
     ]
   });
 
+  /* Minh hoạ tự động cho câu chỉ có số (phép cộng, trừ, so sánh, tách gộp): thêm hình đồ vật để bé lớp 1 đếm được, dùng cả trong app và phiếu in */
+  const crossed = (k, a, b) => {
+    const rows = [];
+    for (let i = 0; i < a; i += 5) rows.push(`<span class="pic-row">${Array.from({ length: Math.min(5, a - i) }, (_, j) => (i + j >= a - b ? `<span class="pic-gone">${img(k, '', 'pic')}</span>` : img(k, '', 'pic'))).join('')}</span>`);
+    return `<span class="pics" role="img" aria-label="${a} hình, gạch đi ${b} hình">${rows.join('')}</span>`;
+  };
+  const op = (t) => `<span class="op">${t}</span>`;
+  const autoPic = (q) => {
+    if (!q || q.visual || q.passage) return q;
+    const t = q.q || '', k = pick(THINGS)[0], k2 = pick(THINGS)[0], ok = (...n) => n.every((x) => x <= 10);
+    let m, v = null;
+    if ((m = t.match(/^Tính(?: nhẩm)?: (\d+) \+ (\d+) = \?$/)) && ok(+m[1] + +m[2])) v = row(k, +m[1]) + op('+') + row(k, +m[2]);
+    else if ((m = t.match(/^Tính(?: nhẩm)?: (\d+) − (\d+) = \?$/)) && ok(+m[1]) && +m[1] > 0) v = crossed(k, +m[1], +m[2]);
+    else if ((m = t.match(/^Chọn dấu: (\d+) ☐ (\d+)$/)) && ok(+m[1], +m[2])) v = row(k, +m[1]) + op('?') + row(k2, +m[2]);
+    else if ((m = t.match(/^(\d+) và (\d+) gộp lại là mấy\?$/)) && ok(+m[1] + +m[2])) v = row(k, +m[1]) + op('và') + row(k2, +m[2]);
+    else if ((m = t.match(/^(\d+) gồm (\d+) và mấy\?$/)) && ok(+m[1]) && +m[2] <= +m[1]) v = row(k, +m[2]) + op('và') + '<span class="pics q-box">?</span>' + op('=') + row(k, +m[1]);
+    else if ((m = t.match(/(\d+) \+ ☐ = (\d+)/)) && ok(+m[2]) && +m[2] >= +m[1]) v = row(k, +m[1]) + op('+') + '<span class="pics q-box">?</span>' + op('=') + row(k, +m[2]);
+    else if ((m = t.match(/(\d+) − ☐ = (\d+)/)) && ok(+m[1]) && +m[1] > 0 && +m[2] <= +m[1]) v = crossed(k, +m[1], +m[1] - +m[2]) + op('còn') + row(k, +m[2]);
+    else if ((m = t.match(/^Có (\d+) bạn đang chơi, (\d+) bạn về nhà/)) && ok(+m[1]) && +m[1] > 0) v = crossed('boy', +m[1], +m[2]);
+    else if ((m = t.match(/^Có (\d+) bạn đang chơi, thêm (\d+) bạn/)) && ok(+m[1] + +m[2])) v = row('boy', +m[1]) + op('+') + row('girl', +m[2]);
+    if (v) q.visual = fig(`<div class="pic-sum">${v}</div>`);
+    return q;
+  };
+  T.filter((t) => ['a3', 'a4', 'a6', 'a7', 'a8'].includes(t.id)).forEach((t) => { t.gens = t.gens.map((f) => (lv) => autoPic(f(lv))); });
+
   g.TOAN1 = { topics: T };
 })(window);

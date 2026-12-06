@@ -612,25 +612,29 @@
     const sub = SUBJECTS[W.subj];
     if (W.sheet) {
       const qs = W.sheet;
+      const g1 = G.id === 1;
       const fmtQ = (q, i) => {
         let body = '';
         if (q.kind === 'mc') body = `<ol class="abcd">${q.options.map((o) => `<li>${o && o.html ? `<span class="mini">${o.html}</span>` : esc(o)}</li>`).join('')}</ol>`;
-        else if (q.kind === 'num') body = `<div class="blank">Trả lời: ……………${q.unit ? ' ' + q.unit : ''}</div>`;
+        else if (q.kind === 'num') body = g1 ? `<div class="blank">Trả lời: <span class="ans-box"></span>${q.unit ? ' ' + q.unit : ''}</div>` : `<div class="blank">Trả lời: ……………${q.unit ? ' ' + q.unit : ''}</div>`;
         else if (q.kind === 'spell') body = `<div class="order-print">${q.tiles.map((t) => `<span>${esc(t)}</span>`).join(' / ')}</div><div class="blank">→ ${'＿ '.repeat(q.tiles.length)}</div>`;
         else body = `<div class="order-print">${q.parts.map((p) => `<span>${esc(p.t)}</span>`).join(' / ')}</div><div class="blank">→ ……………………………………………………</div>`;
-        return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}</li>`;
+        return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}${g1 ? '<span class="q-star" aria-hidden="true">☆</span>' : ''}</li>`;
       };
       const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? ansN(q) : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← Chọn lại</button><button class="btn" data-act="print">In phiếu</button><button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button></div>
         <p class="noprint note" id="print-note"></p>
-        <article class="sheet"><header class="sheet-head"><div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
+        <article class="sheet${g1 ? ' g1' : ''}"><header class="sheet-head">${g1 ? `<div class="sheet-mit">${mascot('happy', 64)}</div>` : ''}<div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
+        ${g1 ? '<p class="sheet-tip">Làm xong câu nào, em tô màu ngôi sao ☆ của câu đó nhé. Cố lên, Mít tin em làm được!</p>' : ''}
         <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol>
+        ${g1 ? '<p class="sheet-end">Em đã tô được ……… ngôi sao. Ba mẹ khen: ……………………………</p>' : ''}
         <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol></section></article></main>`;
     }
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button><h1 class="page-title">Tạo phiếu bài tập</h1>
       <p class="sub">Chọn môn và các bài muốn luyện. Mỗi lần bấm “Tạo phiếu” là một phiếu mới với số liệu khác.</p>
       <div class="seg">${Object.keys(SUBJECTS).map((k) => `<button class="${W.subj === k ? 'on' : ''}" data-act="ws-subj" data-s="${k}">${SUBJECTS[k].name}</button>`).join('')}</div>
       <div class="checks">${sub.topics.map((t) => `<label><input type="checkbox" data-act="ws-topic" value="${t.id}" ${W.picked.includes(t.id) ? 'checked' : ''}><span><b>${esc(t.name)}</b><small>${esc(t.sgk)}</small></span></label>`).join('')}</div>
+      ${G.challenge.some((t) => t.subj === W.subj) ? `<h2 class="ws-ch">🏆 Bài nâng cao (Thử thách của Mít)</h2><div class="checks">${G.challenge.filter((t) => t.subj === W.subj).map((t) => `<label><input type="checkbox" data-act="ws-topic" value="${t.id}" ${W.picked.includes(t.id) ? 'checked' : ''}><span><b>${esc(t.name)}</b><small>Nâng cao</small></span></label>`).join('')}</div>` : ''}
       <div class="row"><label for="ws-n">Số câu</label><select id="ws-n" data-act="ws-n">${[6, 10, 15, 20].map((n) => `<option ${W.n === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <button class="btn" data-act="ws-make" ${W.picked.length ? '' : 'disabled'}>Tạo phiếu</button><button class="ghost" data-act="ws-all">Chọn tất cả</button></div></main>`;
   };
