@@ -42,3 +42,7 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - Mỗi dạng có hàm `verify` tự giải lại; `node tests/kiem-tra.js` sinh 175 500 câu để kiểm tra.
 - `js/thu-thach-tv.js`: 31 dạng Tiếng Việt nâng cao (mã y1a-y5g): chính tả khó, thành ngữ, tục ngữ, từ đồng nghĩa, trái nghĩa, nghĩa gốc/chuyển, kết từ, biện pháp so sánh, nhân hoá và bài đọc tự viết với câu hỏi suy luận. Kho chữ tự soạn, cần giáo viên duyệt (danh sách duyệt ở thư mục dự án `nghien-cuu/duyet-thu-thach-tieng-viet.md`).
 - Bài cúp của Mít: 10 câu mức 3 trộn mọi dạng thử thách của một môn; mở khi đạt từ 2 sao ở một nửa số dạng. Lưu ở `profile.cups['cup-<môn>-<lớp>']`.
+
+## Trang quản trị
+- `quan-tri.html` + `js/quan-tri.js`: mở `https://<tên-miền>/quan-tri.html`, đăng nhập bằng Gmail quản trị. Xem số gia đình, số bé theo lớp, lượt học 14 ngày, gỡ bé khỏi bảng xếp hạng. Không hiện email hay dữ liệu riêng của từng gia đình.
+- Cài một lần: sửa Gmail ở cuối `supabase/quan-tri.sql` rồi chạy trong Supabase > SQL Editor. Thêm admin khác: `insert into public.hcm_admin (email) values ('...');`
