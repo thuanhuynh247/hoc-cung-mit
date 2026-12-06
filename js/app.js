@@ -588,7 +588,7 @@
       <section class="qcard">${renderVisual(q)}
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
         ${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
-        ${answered ? `<div class="row end"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
+        ${answered ? `<div class="row end next-row"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
   };
@@ -687,7 +687,8 @@
     if (S.view === 'quiz') {
       const Q = S.quiz;
       if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
-      const nb = document.getElementById('next-btn'); if (nb) nb.focus();
+      const nb = document.getElementById('next-btn'); if (nb) nb.focus({ preventScroll: true });
+      if (!Q.answered && Q.topFor !== Q.i) { Q.topFor = Q.i; window.scrollTo(0, 0); }
       tickTimer();
     }
     if (S.view === 'result' && !S.result.played) {

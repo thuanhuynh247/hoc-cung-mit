@@ -454,3 +454,14 @@ html:not(.no-fx) .ycloud { animation: drift 40s linear infinite alternate; }
 .hint-box svg + br { display: none; }
 .topic.challenge.cup { border-width: 3px; border-color: #e0a526; background: linear-gradient(180deg, var(--hi), var(--hi), var(--card)); }
 .topic.challenge.cup.locked { background: var(--card); }
+
+/* Điện thoại: không phải phóng to hay kéo xuống. Nút "Câu tiếp theo" dính ở đáy màn hình, hình thu nhỏ, ô nhập không làm iPhone tự phóng to */
+input, select, textarea { font-size: max(16px, 1em); }
+@media (max-width: 600px) {
+  .next-row { position: sticky; bottom: 0; z-index: 5; margin: 8px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -4px 12px rgba(0,0,0,.08); }
+  .next-row .btn { width: 100%; font-size: 1.15rem; padding: 14px; }
+  .visual svg, .visual img { max-width: 100%; height: auto; }
+  .visual { max-height: 38vh; overflow: auto; }
+  .pic.big { width: 72px; height: 72px; }
+  .feedback { padding: 8px 10px; } .feedback .mascot { width: 40px; height: 40px; }
+}
