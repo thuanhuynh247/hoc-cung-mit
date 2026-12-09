@@ -23,12 +23,14 @@
         { id: 'ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA2.topics.slice(0, 8)), n: 14, minutes: 30 },
         { id: 'hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA2.topics.slice(8)), n: 14, minutes: 30 }
       ] },
-    { id: 3, name: 'Lớp 3', subjects: mkSubj(window.TOAN3, window.TV3), tvMod: window.TV3, readN: 4, readTopics: ['e12', 'e13'],
+    { id: 3, name: 'Lớp 3', subjects: mkSubj(window.TOAN3, window.TV3, window.TA3), tvMod: window.TV3, readN: 4, readTopics: ['e12', 'e13'],
       exams: [
         { id: 'l3-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10'], n: 12, minutes: 40 },
         { id: 'l3-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN3.topics), n: 16, minutes: 40 },
         { id: 'l3-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['e1', 'e2', 'e3', 'e4', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12'], n: 14, minutes: 40, reading: [window.TV3.CHU[0], window.TV3.CHU[1]] },
-        { id: 'l3-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV3.topics), n: 18, minutes: 40, reading: true }
+        { id: 'l3-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV3.topics), n: 18, minutes: 40, reading: true },
+        { id: 'l3-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA3.topics.slice(0, 10)), n: 16, minutes: 35 },
+        { id: 'l3-hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA3.topics.slice(10)), n: 16, minutes: 35 }
       ] },
     { id: 4, name: 'Lớp 4', subjects: mkSubj(window.TOAN4, window.TV4), tvMod: window.TV4, readN: 5, readTopics: ['h11', 'h12'],
       exams: [
@@ -532,7 +534,7 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–16 sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
+      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}

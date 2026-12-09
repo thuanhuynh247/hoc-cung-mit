@@ -1,7 +1,7 @@
 # Nguồn hình ảnh, âm thanh, phông chữ
 
-- **Hình minh hoạ** trong thư mục `img/e/`: bộ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft, kiểu Flat, giấy phép MIT (xem `img/LICENSE-fluentui-emoji.txt`). Hình được lưu nguyên bản, không chỉnh sửa. Riêng desk, gate, jam, mop, top, yogurt, table, blanket (.svg, môn Tiếng Anh) do dự án tự vẽ.
-- **Tiếng Anh lớp 1, 2**: chủ đề theo Unit 1–16 SGK Tiếng Anh 1, 2 (Global Success); câu hỏi tự soạn, không dùng tranh hay âm thanh của sách. Giọng đọc tiếng Anh là giọng có sẵn trên máy người dùng (Web Speech API).
+- **Hình minh hoạ** trong thư mục `img/e/`: bộ [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) của Microsoft, kiểu Flat, giấy phép MIT (xem `img/LICENSE-fluentui-emoji.txt`). Hình được lưu nguyên bản, không chỉnh sửa. Riêng desk, gate, jam, mop, top, yogurt, table, blanket, eraser, pencilcase (.svg, môn Tiếng Anh) do dự án tự vẽ.
+- **Tiếng Anh lớp 1, 2, 3**: chủ đề theo SGK Tiếng Anh 1, 2, 3 (Global Success); câu hỏi tự soạn, không dùng tranh hay âm thanh của sách. Giọng đọc tiếng Anh là giọng có sẵn trên máy người dùng (Web Speech API).
 - **Âm thanh**: tự tạo bằng Web Audio ngay trong trình duyệt (`js/am.js`), không dùng tệp âm thanh của bên thứ ba.
 - **Giọng đọc thu sẵn** trong `audio/v/`: tạo bằng [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) của tác giả Phạm Nguyễn Ngọc Bảo (mã nguồn và mô hình giấy phép Apache 2.0), giọng có sẵn “Quỳnh Anh”. Công cụ tạo: `tools/xuat-cau-doc.js` và `tools/tao_giong_doc.py`.
 - **Giọng đọc dự phòng** cho câu Toán có số ngẫu nhiên: giọng tiếng Việt có sẵn trên máy người dùng (Web Speech API). Trang không gửi câu hỏi đi đâu.
