@@ -30,7 +30,7 @@ begin
     'hoat_dong_7',   (select count(*) from public.hcm_tien_do where updated_at >= now() - interval '7 days'),
     'so_be',         (select count(*) from be),
     'be_theo_lop',   (select coalesce(jsonb_object_agg(k, n), '{}'::jsonb) from (select coalesce(h ->> 'grade', '2') k, count(*) n from be group by 1) x),
-    'luot_14_ngay',  (select jsonb_agg(jsonb_build_object('ngay', ngay, 'luot', (select coalesce(sum((h -> 'days' ->> to_char(ngay, 'YYYY-MM-DD'))::int), 0) from be))) order by ngay) from ngay),
+    'luot_14_ngay',  (select jsonb_agg(jsonb_build_object('ngay', ngay, 'luot', (select coalesce(sum((h -> 'days' ->> to_char(ngay, 'YYYY-MM-DD'))::int), 0) from be)) order by ngay) from ngay),
     'xep_hang',      (select count(*) from public.hcm_xep_hang),
     'xep_hang_theo_khoi', (select coalesce(jsonb_object_agg(khoi, n), '{}'::jsonb) from (select khoi, count(*) n from public.hcm_xep_hang group by 1) x)
   ) into r;

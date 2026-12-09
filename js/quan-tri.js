@@ -21,8 +21,7 @@
     const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
     if (!user) { app.innerHTML = head() + '<div class="card"><p>Đăng nhập bằng Gmail quản trị để xem số liệu.</p><button id="in">Đăng nhập với Google</button></div>'; return bind(); }
     const ad = await sb.rpc('hcm_la_admin');
-    if (ad.error) { app.innerHTML = head() + `<p class="err">Chưa cài phần quản trị trên Supabase (chạy tệp supabase/quan-tri.sql). Chi tiết: ${esc(ad.error.message)}</p>`; return bind(); }
-    if (!ad.data) { app.innerHTML = head() + '<p class="err">Gmail này chưa có quyền quản trị. Thêm Gmail vào bảng hcm_admin trong Supabase, hoặc đăng xuất và chọn Gmail khác.</p>'; return bind(); }
+    if (ad.error || !ad.data) { app.innerHTML = head() + await setupCard(ad.error ? 'Trang quản trị chưa được cài trên Supabase.' : 'Gmail này chưa có quyền quản trị.', ['supabase/quan-tri.sql', 'supabase/email-nhac-bai.sql']); bind(); return bindSetup(); }
     const st = await sb.rpc('hcm_thong_ke');
     if (st.error) { app.innerHTML = head() + `<p class="err">Lỗi lấy số liệu: ${esc(st.error.message)}</p>`; return bind(); }
     const s = st.data || {}, days = s.luot_14_ngay || [], max = Math.max(1, ...days.map((d) => d.luot));
@@ -42,10 +41,70 @@
         <tr><td>Số bé</td>${[1, 2, 3, 4, 5].map((k) => `<td>${fmt(lop[k])}</td>`).join('')}</tr><tr><td>Trên bảng xếp hạng</td>${[1, 2, 3, 4, 5].map((k) => `<td>${fmt(xh[k])}</td>`).join('')}</tr></table></section>
       <section class="card"><h2>Kiểm tra bảng xếp hạng</h2>
         <p>Khối <select id="khoi">${[1, 2, 3, 4, 5].map((k) => `<option ${k === khoi ? 'selected' : ''}>${k}</option>`).join('')}</select> <span class="muted">Gỡ bé có tên hoặc tên trường không phù hợp. Ba mẹ bé vẫn có thể bật lại.</span></p>
-        <div id="rank">Đang tải…</div></section>`;
+        <div id="rank">Đang tải…</div></section>
+      <section class="card" id="email"><h2>Email chào mừng và nhắc bài</h2><p>Đang tải…</p></section>`;
     bind();
+    email();
     document.getElementById('khoi').onchange = (e) => { khoi = +e.target.value; rank(); };
     rank();
+  }
+
+  /* Cài đặt một lần: trang tự ghép tệp SQL, điền sẵn Gmail đang đăng nhập; anh chỉ cần Sao chép → dán vào Supabase → Run */
+  const REF = (String(C.url).match(/https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1] || '';
+  let setupSql = '';
+  async function setupCard(why, files) {
+    try {
+      const parts = await Promise.all(files.map((f) => fetch(f + '?v=' + Date.now()).then((r) => { if (!r.ok) throw new Error(f); return r.text(); })));
+      setupSql = parts.join('\n\n').replace(/GMAIL_ADMIN@gmail\.com/g, user.email.replace(/'/g, ''));
+    } catch (e) { setupSql = ''; }
+    return `<section class="card setup"><h2>${esc(why)} Làm một lần, khoảng 2 phút:</h2>
+      <ol>
+        <li>Bấm <b>Sao chép lệnh cài đặt</b>. Lệnh đã điền sẵn Gmail <b>${esc(user.email)}</b> làm quản trị.</li>
+        <li>Bấm <b>Mở Supabase</b> (mở tab mới, đăng nhập Supabase nếu được hỏi).</li>
+        <li>Bấm vào ô soạn thảo lớn, nhấn <b>Ctrl + V</b> (máy Mac: Cmd + V) để dán, rồi bấm nút xanh <b>Run</b> ở góc dưới bên phải.
+          Nếu Supabase hỏi “destructive operation”, bấm <b>Run this query</b>. Thấy chữ <b>Success</b> là xong.</li>
+        <li>Quay lại đây, bấm <b>Kiểm tra lại</b>.</li>
+      </ol>
+      ${setupSql ? '' : '<p class="err">Không tải được tệp lệnh. Tải lại trang rồi thử lại.</p>'}
+      <p><button id="copy" ${setupSql ? '' : 'disabled'}>Sao chép lệnh cài đặt</button>
+        <a href="https://supabase.com/dashboard/project/${REF}/sql/new" target="_blank" rel="noopener"><button class="ghost" type="button">Mở Supabase</button></a>
+        <button class="ghost" id="again">Kiểm tra lại</button> <span id="copied" class="muted"></span></p>
+      <details><summary class="muted">Xem lệnh sẽ chạy</summary><textarea id="sql" rows="10" readonly style="width:100%;font:12px monospace">${esc(setupSql)}</textarea></details>
+      <p class="muted"><small>Lệnh chỉ tạo bảng và hàm mới, không xoá dữ liệu của các gia đình. Chạy lại nhiều lần cũng không sao. Chỉ người có tài khoản Supabase của dự án mới chạy được, nên người khác vào trang này cũng không tự thành quản trị được.</small></p></section>`;
+  }
+  function bindSetup() {
+    const c = document.getElementById('copy');
+    if (c) c.onclick = async () => {
+      const ok = await navigator.clipboard.writeText(setupSql).then(() => true, () => false);
+      if (!ok) { const t = document.getElementById('sql'); t.closest('details').open = true; t.select(); document.execCommand('copy'); }
+      document.getElementById('copied').textContent = 'Đã sao chép. Giờ bấm Mở Supabase.';
+    };
+    const a = document.getElementById('again'); if (a) a.onclick = show;
+  }
+
+  /* Email: khóa Resend, người gửi, gửi thử, trạng thái gửi gần nhất */
+  async function email() {
+    const el = document.getElementById('email');
+    const { data: s, error } = await sb.rpc('hcm_email_trang_thai');
+    if (error) { el.innerHTML = '<h2>Email chào mừng và nhắc bài</h2>' + await setupCard('Phần email chưa được cài.', ['supabase/email-nhac-bai.sql']); return bindSetup(); }
+    const ph = (s.phan_hoi || []).map((r) => `<tr><td>${esc(new Date(r.created).toLocaleString('vi-VN'))}</td><td>${r.status_code === 200 ? '✅ Đã gửi' : '⚠️ ' + esc(r.status_code || 'lỗi')}</td><td><small>${esc(r.status_code === 200 ? '' : r.noi_dung)}</small></td></tr>`).join('');
+    el.innerHTML = `<h2>Email chào mừng và nhắc bài</h2>
+      <div class="kpis">
+        <div class="card kpi"><b>${s.co_khoa ? '✅' : '⏸️'}</b><small>${s.co_khoa ? 'Đang gửi email' : 'Chưa gửi (chưa có khóa Resend)'}</small></div>
+        <div class="card kpi"><b>${fmt(s.da_chao)}</b><small>gia đình đã nhận email chào mừng</small></div>
+        <div class="card kpi"><b>${fmt(s.bat)}</b><small>gia đình bật nhắc hằng tuần</small></div>
+        <div class="card kpi"><b>${fmt(s.gui_7)}</b><small>email nhắc đã gửi 7 ngày qua</small></div>
+      </div>
+      <p class="muted">Lịch nhắc: tối Chủ nhật 19:00–21:00, tối Thứ Hai gửi bù; mỗi gia đình tối đa 1 email/tuần; nghỉ học hơn 5 tuần thì tự ngừng. ${s.lich ? '' : '<b class="err">Chưa có lịch gửi, hãy chạy lại lệnh cài đặt email.</b>'}</p>
+      <p><label>Khóa API Resend<br><input id="rk" type="password" placeholder="${s.co_khoa ? 'Đã lưu. Dán khóa mới nếu muốn đổi' : 're_...'}" style="width:min(420px,100%);padding:8px;border-radius:8px;border:1px solid #cbd5c5"></label> <button id="rks">Lưu khóa</button></p>
+      <p><label>Tên và địa chỉ người gửi<br><input id="ng" value="${esc(s.nguoi_gui)}" style="width:min(420px,100%);padding:8px;border-radius:8px;border:1px solid #cbd5c5"></label> <button class="ghost" id="ngs">Lưu</button></p>
+      <p><button id="thu" ${s.co_khoa ? '' : 'disabled'}>Gửi thử 2 mẫu email tới ${esc(user.email)}</button> <span id="em-msg" class="muted"></span></p>
+      ${ph ? `<h2>5 lần gửi gần nhất</h2><table>${ph}</table><p class="muted"><small>Bấm Làm mới sau vài giây để thấy kết quả lần gửi mới.</small></p>` : ''}`;
+    const msg = (t) => { document.getElementById('em-msg').textContent = t; };
+    const save = async (k, v, done) => { const r = await sb.rpc('hcm_dat_cau_hinh', { p_k: k, p_v: v }); if (r.error) alert('Chưa lưu được: ' + r.error.message); else { done && done(); email(); } };
+    document.getElementById('rks').onclick = () => { const v = document.getElementById('rk').value.trim(); if (!/^re_/.test(v)) return alert('Khóa Resend bắt đầu bằng re_'); save('resend_key', v); };
+    document.getElementById('ngs').onclick = () => { const v = document.getElementById('ng').value.trim(); if (!/<[^>]+@[^>]+>/.test(v)) return alert('Viết theo mẫu: Học cùng Mít <nhac@hoc.huynhanhthuan.com>'); save('nguoi_gui', v); };
+    document.getElementById('thu').onclick = async () => { msg('Đang gửi…'); const r = await sb.rpc('hcm_gui_thu'); msg(r.error ? 'Lỗi: ' + r.error.message : 'Đã gửi. Mở Gmail (xem cả mục Quảng cáo/Spam), rồi bấm Làm mới để xem kết quả.'); };
   }
 
   async function rank() {

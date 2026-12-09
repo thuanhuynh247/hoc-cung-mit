@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Email nhắc bài · Học cùng Mít</title>
+<meta name="theme-color" content="#2e7a4b">
+<link rel="icon" href="img/app/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+<style>
+  body { font-family: Nunito, system-ui, sans-serif; margin: 0; background: #f6f8f3; color: #1d2a1b; }
+  .box { max-width: 480px; margin: 48px auto; background: #fff; border-radius: 16px; padding: 28px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.06); text-align: center; }
+  img { width: 64px; height: 64px; border-radius: 16px; } h1 { font-size: 1.35rem; margin: 12px 0 8px; } p { line-height: 1.55; }
+  button, .btn { font: inherit; font-weight: 800; border: 0; border-radius: 12px; padding: 11px 20px; cursor: pointer; background: #2e7a4b; color: #fff; text-decoration: none; display: inline-block; margin: 4px; }
+  .ghost { background: #e4ebe0; color: #1d2a1b; } .muted { color: #5b6b58; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main class="box"><img src="img/app/icon-192.png" alt=""><div id="o"><p>Đang xử lý…</p></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  /* Bật/tắt email nhắc bài bằng link trong email. Tắt: một chạm. Bật: phải bấm nút (tránh trình quét thư tự bật). */
+  const o = document.getElementById('o'), q = new URLSearchParams(location.search), t = q.get('t') || '', want = q.get('bat') === '1';
+  const home = '<p><a class="btn ghost" href="./">Về trang học</a></p>';
+  if (!/^[0-9a-f-]{36}$/i.test(t) || !window.supabase) { o.innerHTML = '<h1>Link chưa đúng</h1><p>Ba mẹ có thể bật hoặc tắt email nhắc trong <b>Góc phụ huynh</b>.</p>' + home; return; }
+  const C = window.HCM_CONFIG, sb = window.supabase.createClient(C.url, C.key, { auth: { persistSession: false } });
+  async function set(on) {
+    o.innerHTML = '<p>Đang lưu…</p>';
+    const { data, error } = await sb.rpc('hcm_nhac_token', { p_token: t, p_bat: on });
+    if (error || !data) { o.innerHTML = '<h1>Chưa lưu được</h1><p>Ba mẹ thử lại sau, hoặc bật/tắt trong <b>Góc phụ huynh</b>.</p>' + home; return; }
+    o.innerHTML = on
+      ? '<h1>Đã bật email nhắc bài</h1><p>Mỗi tối Chủ nhật, ba mẹ sẽ nhận một email ngắn tóm tắt tuần học của bé. Tối đa 1 email mỗi tuần.</p><p><button class="ghost" id="sw">Thôi, tắt đi</button></p>' + home
+      : '<h1>Đã tắt email nhắc bài</h1><p>Ba mẹ sẽ không nhận email nhắc nữa. Tiến độ học của bé vẫn được giữ nguyên.</p><p><button class="ghost" id="sw">Bật lại</button></p>' + home;
+    document.getElementById('sw').onclick = () => set(!on);
+  }
+  if (!want) set(false);
+  else { o.innerHTML = '<h1>Nhận email nhắc bài hằng tuần?</h1><p>Mỗi tối Chủ nhật một email ngắn: bé học mấy ngày trong tuần và một gợi ý nhỏ cho ba mẹ. Không quảng cáo, tắt được bất cứ lúc nào.</p><p><button id="yes">Có, bật nhắc bài</button></p>' + home; document.getElementById('yes').onclick = () => set(true); }
+})();
+</script>
+</body>
+</html>

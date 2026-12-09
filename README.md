@@ -45,4 +45,10 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 
 ## Trang quản trị
 - `quan-tri.html` + `js/quan-tri.js`: mở `https://<tên-miền>/quan-tri.html`, đăng nhập bằng Gmail quản trị. Xem số gia đình, số bé theo lớp, lượt học 14 ngày, gỡ bé khỏi bảng xếp hạng. Không hiện email hay dữ liệu riêng của từng gia đình.
-- Cài một lần: sửa Gmail ở cuối `supabase/quan-tri.sql` rồi chạy trong Supabase > SQL Editor. Thêm admin khác: `insert into public.hcm_admin (email) values ('...');`
+- Cài một lần: mở trang, đăng nhập Gmail; trang tự ghép `supabase/quan-tri.sql` + `supabase/email-nhac-bai.sql`, điền sẵn Gmail đang đăng nhập. Bấm Sao chép lệnh cài đặt → Mở Supabase → dán → Run. Thêm admin khác: `insert into public.hcm_admin (email) values ('...');`
+
+## Email chào mừng và nhắc bài hằng tuần
+- `supabase/email-nhac-bai.sql`: gửi qua Resend bằng pg_net, lịch pg_cron `hcm-nhac-tuan` (tối Chủ nhật 19:00–21:00 giờ VN, tối Thứ Hai gửi bù, 1 email/2 phút để không vượt 100 email/ngày của gói miễn phí).
+- Email chào mừng: gửi một lần khi tài khoản lưu tiến độ lần đầu (trigger trên `hcm_tien_do`), có link mời bật nhắc.
+- Nhắc tuần: chỉ gửi khi ba mẹ tự bật (Góc phụ huynh hoặc link trong email); có link tắt một chạm `nhac-bai.html?t=<mã>&bat=0`; nghỉ học hơn 5 tuần hoặc chưa học sau 4 lần nhắc thì tự thôi gửi.
+- Khóa Resend và tên người gửi dán ở trang quản trị (bảng `hcm_cau_hinh`, người dùng thường không đọc được). Có nút gửi thử 2 mẫu tới Gmail admin.

@@ -84,7 +84,7 @@
 
   /* ---------- Đồng bộ tài khoản ba mẹ ---------- */
   const Cloud = window.HCMCloud || { enabled: false, user: null };
-  let syncTimer = null, syncState = '';
+  let syncTimer = null, syncState = '', remind = null;
   const payload = () => ({ v: 1, profiles: DB.profiles, deleted: DB.deleted || [] });
   const stamp = (p) => (p.updatedAt || p.created || 0);
   const merge = (remote) => {
@@ -111,7 +111,7 @@
       syncState = 'Đang tải tiến độ từ tài khoản…'; refreshAcct();
       merge(await Cloud.pull()); saveLocal();
       await Cloud.push(payload());
-      syncState = 'Đã đồng bộ với tài khoản.'; rankSync();
+      syncState = 'Đã đồng bộ với tài khoản.'; rankSync(); Cloud.remindGet().then((v) => { if (v !== remind) { remind = v; if (S.view === 'parent') render(); } });
     } catch (e) { console.warn(e); syncState = 'Chưa đồng bộ được. Kiểm tra mạng rồi tải lại trang.'; }
     if (['profiles', 'home', 'parent'].includes(S.view)) render(); else refreshAcct();
   };
@@ -314,6 +314,7 @@
     if (!u) return `<section class="acct ${where === 'parent' ? 'card' : ''}">${where === 'parent' ? '<h2>Tài khoản ba mẹ</h2>' : ''}<button class="gbtn" data-act="signin">${G_ICON}Ba mẹ đăng nhập Gmail để lưu tiến độ</button><p class="note">Không bắt buộc. Đăng nhập để các bé học tiếp trên điện thoại, máy tính khác mà không mất múi mít.</p></section>`;
     const av = Cloud.avatar(u);
     return `<section class="acct ${where === 'parent' ? 'card' : ''}">${where === 'parent' ? '<h2>Tài khoản ba mẹ</h2>' : ''}<div class="acct-row">${av ? `<img src="${esc(av)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>${esc(Cloud.name(u))}</b><br><small id="sync-state">${esc(syncState || 'Tiến độ các bé được lưu vào tài khoản này.')}</small></div><button class="ghost small" data-act="signout">Đăng xuất</button></div>
+      ${where === 'parent' && remind !== null ? `<div class="row"><label class="ck"><input type="checkbox" data-act="remind" ${remind ? 'checked' : ''}> Gửi email nhắc nhẹ mỗi tối Chủ nhật tới ${esc(Cloud.email(u))}: tóm tắt tuần học của các bé và một gợi ý nhỏ cho ba mẹ</label></div><p class="note">Tối đa 1 email mỗi tuần, không quảng cáo. Tắt bất cứ lúc nào ở đây hoặc bằng link trong email.</p>` : ''}
       ${where === 'parent' ? (S.confirmCloud ? `<div class="row"><span class="err">Xoá toàn bộ dữ liệu của các bé trên máy chủ? Dữ liệu trên máy này vẫn giữ.</span><button class="btn danger" data-act="cloud-del-yes">Xoá trên máy chủ</button><button class="ghost" data-act="cloud-del-no">Không xoá</button></div>` : `<div class="row"><button class="ghost small" data-act="cloud-del-ask">Xoá dữ liệu trên máy chủ</button></div>`) : ''}</section>`;
   };
   const G_ICON = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -908,7 +909,7 @@
       case 'ws-back': S.ws.sheet = null; return render();
       case 'print': try { window.print(); } catch (err) { } return;
       case 'signin': Cloud.signIn(); return;
-      case 'signout': Cloud.signOut().then(() => { syncState = ''; render(); }); return;
+      case 'signout': Cloud.signOut().then(() => { syncState = ''; remind = null; render(); }); return;
       case 'cloud-del-ask': S.confirmCloud = true; return render();
       case 'cloud-del-no': S.confirmCloud = false; return render();
       case 'cloud-del-yes': S.confirmCloud = false; Cloud.deleteAll().then(() => { syncState = 'Đã xoá dữ liệu trên máy chủ.'; render(); }, () => { syncState = 'Chưa xoá được, thử lại sau.'; render(); }); return;
@@ -943,6 +944,7 @@
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
     if (act === 'set-gold') { DB.settings.gold = t.value; save(); if (t.value && window.Notification && Notification.permission === 'default') Notification.requestPermission(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
+    if (act === 'remind') { const on = t.checked; Cloud.remindSet(on).then((v) => { remind = v; toast(v ? 'Đã bật email nhắc mỗi tối Chủ nhật.' : 'Đã tắt email nhắc.', 3000); }, () => { t.checked = !on; toast('Chưa đổi được, ba mẹ thử lại sau nhé.', 3000); }); return; }
     if (act === 'set-read') { DB.settings.autoRead = t.checked; save(); return; }
     if (act === 'set-sound') { DB.settings.sound = t.checked; save(); if (t.checked) sfx('ok'); return; }
     if (act === 'set-vfb') { DB.settings.voiceFb = t.checked; save(); if (t.checked) say(L.praise[2]); return; }

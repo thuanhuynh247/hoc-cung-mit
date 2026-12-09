@@ -71,7 +71,11 @@
   async function deleteAll() {
     const { error } = await sb.from(TABLE).delete().eq('user_id', user.id); if (error) throw error;
     await sb.from(RANK).delete().eq('user_id', user.id);
+    await sb.rpc('hcm_dat_nhac', { p_bat: false });
   }
+  /* Email nhắc bài hằng tuần (supabase/email-nhac-bai.sql). null = máy chủ chưa cài phần email */
+  async function remindGet() { const { data, error } = await sb.rpc('hcm_nhac_cua_toi'); return error ? null : !!data; }
+  async function remindSet(on) { const { error } = await sb.rpc('hcm_dat_nhac', { p_bat: !!on }); if (error) throw error; return !!on; }
   /* Bảng xếp hạng theo khối: ai cũng xem được, chỉ ba mẹ đã đăng nhập mới đưa bé nhà mình vào */
   const RANK = 'hcm_xep_hang';
   const COLS = 'id,khoi,ten,con_vat,lop,truong,tinh,mit_tuan,mit_tong';
@@ -89,7 +93,7 @@
 
   const meta = (u) => (u && u.user_metadata) || {};
   window.HCMCloud = {
-    enabled: !!sb, ready, signIn, signOut, pull, push, deleteAll, rankTop, rankSave, rankRemove,
+    enabled: !!sb, ready, signIn, signOut, pull, push, deleteAll, rankTop, rankSave, rankRemove, remindGet, remindSet,
     get user() { return user; },
     onChange: (f) => subs.push(f),
     name: (u) => meta(u).full_name || meta(u).name || (u && u.email) || '',
