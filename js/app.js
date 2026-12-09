@@ -41,12 +41,14 @@
         { id: 'l4-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA4.topics.slice(0, 10)), n: 18, minutes: 35 },
         { id: 'l4-hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA4.topics.slice(10)), n: 18, minutes: 35 }
       ] },
-    { id: 5, name: 'Lớp 5', subjects: mkSubj(window.TOAN5, window.TV5), tvMod: window.TV5, readN: 5, readTopics: ['k11', 'k12'],
+    { id: 5, name: 'Lớp 5', subjects: mkSubj(window.TOAN5, window.TV5, window.TA5), tvMod: window.TV5, readN: 5, readTopics: ['k11', 'k12'],
       exams: [
         { id: 'l5-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7', 'i8', 'i9'], n: 14, minutes: 40 },
         { id: 'l5-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN5.topics), n: 18, minutes: 40 },
         { id: 'l5-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k9', 'k10', 'k11'], n: 15, minutes: 40, reading: [window.TV5.CHU[0], window.TV5.CHU[1]] },
-        { id: 'l5-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV5.topics), n: 20, minutes: 40, reading: true }
+        { id: 'l5-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV5.topics), n: 20, minutes: 40, reading: true },
+        { id: 'l5-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA5.topics.slice(0, 10)), n: 20, minutes: 40 },
+        { id: 'l5-hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA5.topics.slice(10)), n: 20, minutes: 40 }
       ] }
   ];
   /* Số có phần thập phân (lớp 5): dùng dấu phẩy, tách lớp phần nguyên bằng dấu cách. */
