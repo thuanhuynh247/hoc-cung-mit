@@ -189,11 +189,11 @@
   });
 
   T.push({
-    id: 'h5', chu: 'Luyện từ và câu', name: 'Viết hoa tên cơ quan, tổ chức, tên riêng', sgk: 'Bài 3, 7',
+    id: 'h5', chu: 'Luyện từ và câu', name: 'Viết hoa tên cơ quan, tổ chức, tên riêng Việt Nam', sgk: 'Bài 3, 7',
     gens: [
       (lv) => { const [ok, wr] = pick(ORG); return mc('Tên cơ quan, tổ chức nào viết đúng?', ok, wr, { explain: `Viết hoa chữ cái đầu của mỗi bộ phận tạo thành tên: ${ok}.` }); },
       (lv) => mc('Quy tắc viết hoa tên cơ quan, tổ chức là:', 'Viết hoa chữ cái đầu của mỗi bộ phận tạo thành tên đó', ['Viết hoa tất cả các chữ cái', 'Không cần viết hoa', 'Chỉ viết hoa chữ cuối cùng'], { explain: 'Ví dụ: Trường Tiểu học Kim Đồng (Trường / Tiểu học / Kim Đồng).' }),
-      (lv) => { const [ok, wr] = pick([['Lê Quý Đôn', ['lê quý đôn', 'Lê quý Đôn', 'Lê Quý đôn']], ['Phan-xi-păng', ['phan-xi-păng', 'Phan-Xi-Păng', 'Phan xi păng']], ['Mát-xcơ-va', ['mát-xcơ-va', 'Mát-Xcơ-Va', 'Mát xcơ va']], ['Hồ Gươm', ['hồ gươm', 'Hồ gươm', 'hồ Gươm']], ['Võ Thị Sáu', ['võ thị sáu', 'Võ thị Sáu', 'Võ Thị sáu']]]); return mc('Tên riêng nào viết đúng?', ok, wr, { explain: `Viết đúng: ${ok}. Tên riêng nước ngoài phiên âm thì viết hoa chữ cái đầu, các tiếng nối bằng dấu gạch nối.` }); }
+      (lv) => { const [ok, wr] = pick([['Lê Quý Đôn', ['lê quý đôn', 'Lê quý Đôn', 'Lê Quý đôn']], ['Trường Sơn', ['trường sơn', 'Trường sơn', 'trường Sơn']], ['Nguyễn Trãi', ['nguyễn trãi', 'Nguyễn trãi', 'nguyễn Trãi']], ['Hồ Gươm', ['hồ gươm', 'Hồ gươm', 'hồ Gươm']], ['Võ Thị Sáu', ['võ thị sáu', 'Võ thị Sáu', 'Võ Thị sáu']]]); return mc('Tên riêng nào viết đúng?', ok, wr, { explain: `Viết đúng: ${ok}. Tên người, tên địa lí Việt Nam viết hoa chữ cái đầu của mỗi tiếng.` }); }
     ]
   });
 

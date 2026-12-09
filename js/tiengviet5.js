@@ -1,5 +1,5 @@
 /* Ngân hàng sinh đề Tiếng Việt 5, học kì 1 – bám theo mục lục SGK Tiếng Việt 5 tập một (Kết nối tri thức với cuộc sống).
-   Câu ví dụ và bài đọc hiểu đều tự soạn theo chủ điểm của sách, không chép nguyên văn SGK. Mã chủ đề: k1…k13. */
+   Câu ví dụ và bài đọc hiểu đều tự soạn theo chủ điểm của sách, không chép nguyên văn SGK. Mã chủ đề: k1…k14. */
 (function (g) {
   const { pick, shuffle, sample, mc, esc } = g.U;
 
@@ -220,6 +220,23 @@
   T.push({
     id: 'k10', chu: 'Luyện từ và câu', name: 'Sắp xếp từ thành câu', sgk: 'Ôn tập luyện câu',
     gens: [(lv) => { const parts = pick(ORDER); return { kind: 'order', q: 'Bấm lần lượt các từ để sắp xếp thành câu đúng:', parts: shuffle(parts.map((p, i) => ({ t: p, i }))), answer: parts.join(' ') + '.', explain: `Câu đúng: “${parts.join(' ')}.”` }; }]
+  });
+
+  /* ---------- Viết tên người, tên địa lí nước ngoài (chuyển từ lớp 4 sang theo GDPT 2018) ---------- */
+  const NN = ['Mát-xcơ-va', 'Lu-i Pa-xtơ', 'An-đéc-xen', 'Ma-ri Quy-ri', 'Xin-ga-po', 'Ác-hen-ti-na', 'Pa-ri', 'Li-ơn'];
+  const HV = ['Bắc Kinh', 'Nhật Bản', 'Hàn Quốc', 'Ấn Độ', 'Thượng Hải'];
+  T.push({
+    id: 'k14', chu: 'Luyện từ và câu', name: 'Viết tên người, tên địa lí nước ngoài', sgk: 'Quy tắc viết hoa',
+    gens: [
+      (lv) => {
+        const ok = pick(NN);
+        const wr = [ok.toLowerCase(), ok.split(' ').map((b) => b.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join('-')).join(' '), ok.replace(/-/g, ' ')].filter((x) => x !== ok);
+        return mc('Tên nước ngoài nào viết đúng?', ok, wr, { explain: `Viết đúng: ${ok}. Viết hoa chữ cái đầu của mỗi bộ phận tạo thành tên; các tiếng trong một bộ phận nối với nhau bằng dấu gạch nối.` });
+      },
+      (lv) => mc('Khi viết tên người, tên địa lí nước ngoài phiên âm theo cách đọc, ta làm thế nào?', 'Viết hoa chữ cái đầu của mỗi bộ phận, các tiếng trong một bộ phận nối bằng dấu gạch nối', ['Viết hoa chữ cái đầu của mọi tiếng, không dùng dấu gạch nối', 'Viết thường tất cả', 'Viết hoa tất cả các chữ cái'], { explain: 'Ví dụ: Lu-i Pa-xtơ có hai bộ phận: Lu-i và Pa-xtơ.' }),
+      (lv) => { const ok = pick(HV); return mc('Tên nào được viết theo âm Hán Việt, viết hoa như tên riêng Việt Nam?', ok, sample(NN, 3), { explain: `${ok} đọc theo âm Hán Việt nên viết hoa chữ cái đầu mỗi tiếng, không dùng dấu gạch nối.` }); },
+      (lv) => { const ok = pick(['Lu-i Pa-xtơ', 'Ma-ri Quy-ri']); return mc(`Tên “${ok}” có mấy bộ phận?`, '2 bộ phận', ['1 bộ phận', '3 bộ phận', '4 bộ phận'], { explain: `${ok}: mỗi bộ phận viết hoa chữ cái đầu, hai bộ phận cách nhau một khoảng trắng.` }); }
+    ]
   });
 
   const readingGen = (chu) => (lv) => {
