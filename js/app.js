@@ -271,7 +271,10 @@
     cheer: '<path d="M21 35 Q25 30 29 35" fill="none" stroke="var(--ink)" stroke-width="2.8" stroke-linecap="round"/><path d="M35 35 Q39 30 43 35" fill="none" stroke="var(--ink)" stroke-width="2.8" stroke-linecap="round"/>',
     think: '<circle cx="25" cy="34" r="3" fill="var(--ink)"/><circle cx="40" cy="32" r="3" fill="var(--ink)"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="41" cy="31" r="1" fill="#fff"/><path d="M36 26 L44 24" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>'
   };
-  const mascot = (mood = 'happy', size = 64) => { if (mood === 'sad') mood = 'calm'; return `<svg class="mascot m-${mood}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+  const MIT_PIC = { happy: 'mit-chao', cheer: 'mit-vui', calm: 'mit-dong-vien', think: 'mit-dong-vien', cup: 'mit-cup', read: 'mit-doc-sach' };
+  const mascot = (mood = 'happy', size = 64, svg = false) => { if (mood === 'sad') mood = 'calm';
+    if (!svg && size >= 48) return `<img class="mascot mit-pic m-${mood}" src="img/ai/${MIT_PIC[mood] || MIT_PIC.happy}.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`;
+    if (mood === 'cup' || mood === 'read') mood = 'happy'; return `<svg class="mascot m-${mood}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M32 4 C36 2 42 3 44 6 C39 6 35 8 33 11 Z" fill="var(--leaf)"/>
     <ellipse cx="32" cy="36" rx="22" ry="25" fill="var(--fruit)" stroke="var(--fruit-edge)" stroke-width="2"/>
     ${[[20, 22], [32, 18], [44, 22], [16, 36], [48, 36], [22, 50], [42, 50], [32, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="var(--fruit-edge)" opacity=".7"/>`).join('')}
@@ -336,7 +339,7 @@
   const gradePicker = (p) => `<section class="card grade-pick"><h2>${esc(p.name)} đang học lớp mấy?</h2><p class="sub">Đổi lớp không làm mất kết quả đã học. Múi mít và nhãn dán vẫn giữ nguyên.</p><div class="grade-row">${gradeBtns(gradeOf(p).id, 'set-grade')}</div><div class="row"><button class="ghost" data-act="grade-close">Đóng</button></div></section>`;
 
   V.profiles = () => `${header()}<main class="wrap">
-    <section class="hello">${mascot('happy', 72)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
+    <section class="hello">${mascot('happy', 96)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
     <div class="profile-grid">
       ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${avImg(p.avatar)}</span><b>${esc(p.name)}</b><small>${gradeOf(p).name} · ${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
       <button class="profile add" data-act="new-profile"><span class="big-av">＋</span><b>Thêm bạn mới</b><small>Dành cho anh chị em, bạn bè</small></button>
@@ -460,7 +463,7 @@
   const use3d = () => can3d() && DB.settings.yard3d !== false;
   const loadThree = () => threeP || (threeP = new Promise((res, rej) => { if (window.THREE) return res(); const sc = document.createElement('script'); sc.src = 'js/vendor/three.min.js'; sc.onload = () => res(); sc.onerror = () => { threeP = null; rej(new Error('three')); }; document.head.appendChild(sc); }));
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
-  const mitSrc = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascot('happy', 128).replace(/var\((--[a-z-]+)\)/g, (_, v) => cssVar(v)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  const mitSrc = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascot('happy', 128, true).replace(/var\((--[a-z-]+)\)/g, (_, v) => cssVar(v)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const avSrc = (a) => (AV_IMG[a] ? `img/e/${AV_IMG[a]}.svg` : 'img/e/smile.svg');
   const loadFriends = (khoi) => {
     if (friendsCache[khoi] || !Cloud.enabled || !Cloud.rankTop) return;
@@ -518,7 +521,7 @@
     const todayN = (p.days && p.days[today()]) || 0;
     const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5 && x.s.c / x.s.n < 0.7).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 2);
     return `${header()}<main class="wrap">
-      <section class="hello">${mascot('happy', 72)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
+      <section class="hello">${mascot('happy', 96)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
       ${goldCard(p)}
@@ -539,7 +542,7 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
+      <img class="subj-cover" src="img/ai/${{ math: 'bia-toan', viet: 'bia-tieng-viet', eng: 'bia-tieng-anh' }[sub.color] || 'bia-toan'}.webp" width="720" height="540" alt="" decoding="async"><h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}
@@ -557,7 +560,7 @@
       : `<button class="topic challenge cup locked" disabled><span class="t-name">🔒 👑 Bài cúp của Mít</span><span class="t-sgk">Đạt từ 2 sao ở ${cupNeed()} dạng thử thách để mở (em đang có ${cupDone(p)})</span></button>`; };
   const challengeBox = (p) => {
     const cups = p.cups || {}, locked = chList().filter((t) => !chOpen(p, t)).length + (cupOpen(p) ? 0 : 1);
-    return `<section class="topic-group challenge-group" id="thu-thach"><h2>🏆 Thử thách của Mít</h2>
+    return `<section class="topic-group challenge-group" id="thu-thach"><img class="ch-cover" src="img/ai/bia-thu-thach.webp" width="720" height="540" alt="" loading="lazy" decoding="async"><h2>🏆 Thử thách của Mít</h2>
       <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao. Làm vững một nửa số dạng thì mở được Bài cúp của Mít.</p>
       <div class="topics">${chList().map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
         return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
@@ -606,9 +609,9 @@
       const ok = Q.results[Q.i];
       const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? ansN(q) : q.answer;
       const praise = Q.praise || L.praise[0];
-      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 52)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 64)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     } else if (Q.tried && !answered && !exam) {
-      fb = `<div class="feedback retry" role="status">${mascot('think', 52)}<div><b>${L.retry}</b>${Q.trap ? ' ' + esc(Q.trap) : q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
+      fb = `<div class="feedback retry" role="status">${mascot('think', 64)}<div><b>${L.retry}</b>${Q.trap ? ' ' + esc(Q.trap) : q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -627,7 +630,7 @@
     const R = S.result, exam = R.mode === 'exam';
     const wrong = R.items.map((q, i) => ({ q, ok: R.results[i], given: R.given[i] })).filter((x) => !x.ok);
     const showAns = (q) => q.kind === 'mc' ? (q.options[q.answer].html ? `<span class="mini">${q.options[q.answer].html}</span>` : esc(q.options[q.answer])) : q.kind === 'num' ? ansN(q) : esc(q.answer);
-    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
+    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.9 ? 'cup' : R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
       ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
@@ -753,7 +756,7 @@
       activeMs = 0;
       const d = document.createElement('div'); d.id = 'eye-break'; d.className = 'overlay';
       let left = 20;
-      d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mình nghỉ mắt một chút nhé!</h2><p>Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.</p><p class="big" id="eye-left">${left}</p></div>`;
+      d.innerHTML = `<div class="card">${mascot('read', 96)}<h2>Mình nghỉ mắt một chút nhé!</h2><p>Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.</p><p class="big" id="eye-left">${left}</p></div>`;
       document.body.appendChild(d); say(L.eye, 300);
       const t = setInterval(() => { left--; const el = document.getElementById('eye-left'); if (el) el.textContent = left; if (left <= 0) { clearInterval(t); d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mắt khoẻ rồi!</h2><button class="btn" id="eye-done">Học tiếp</button></div>`; document.getElementById('eye-done').onclick = () => d.remove(); say(L.eyeDone); } }, 1000);
     }

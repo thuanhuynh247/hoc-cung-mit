@@ -1,7 +1,7 @@
 /* Bố cục: một cột hẹp như trang vở, thẻ bài rõ ràng, nút to cho ngón tay trẻ.
    Màu: xanh lá mít + vàng múi mít trên nền giấy xanh nhạt. */
 :root {
-  --bg: #f1f6ea; --card: #ffffff; --ink: #1d2a1b; --muted: #58684f; --line: #d6e2cb;
+  --bg: #f1f6ea; --card: #ffffff; --ink: #1d2a1b; --muted: #58684f; --line: #d6e2cb; --scene: url(img/ai/san-ngay-ngang.webp); --scene-tall: url(img/ai/san-ngay-doc.webp);
   --accent: #2e7a4b; --accent-ink: #1c5533; --warm: #e8a521; --hi: #fff2c8;
   --good: #23854d; --good-bg: #e2f5e8; --bad: #c8473f; --bad-bg: #fde8e5;
   --math: #2e6fb8; --math-bg: #e4eefa; --viet: #b0532c; --viet-bg: #fbeadf; --eng: #1f8a70; --eng-bg: #e2f5ee;
@@ -15,7 +15,7 @@
     --accent: #6cc28b; --accent-ink: #bfeccb; --warm: #f2bd48; --hi: #3a3219;
     --good: #5fd08a; --good-bg: #183323; --bad: #f2837a; --bad-bg: #3b1d1a;
     --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318; --eng: #6fd3b5; --eng-bg: #15332b;
-    --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark;
+    --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark; --scene: url(img/ai/san-dem.webp); --scene-tall: url(img/ai/san-dem.webp);
   }
 }
 :root[data-theme="dark"] {
@@ -23,7 +23,7 @@
   --accent: #6cc28b; --accent-ink: #bfeccb; --warm: #f2bd48; --hi: #3a3219;
   --good: #5fd08a; --good-bg: #183323; --bad: #f2837a; --bad-bg: #3b1d1a;
   --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318; --eng: #6fd3b5; --eng-bg: #15332b;
-  --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark;
+  --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark; --scene: url(img/ai/san-dem.webp); --scene-tall: url(img/ai/san-dem.webp);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5;
@@ -478,3 +478,18 @@ input, select, textarea { font-size: max(16px, 1em); }
 .num-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; padding: 0 6px; box-sizing: border-box; height: 40px; border-radius: 12px; background: var(--eng-bg); color: var(--eng); border: 2px solid var(--eng); font: 800 1.2rem Lexend, Nunito, sans-serif; }
 .num-badge.big { min-width: 112px; height: 112px; font-size: 2.6rem; border-radius: 24px; }
 @media (max-width: 420px) { .num-badge.big { min-width: 96px; height: 96px; font-size: 2.2rem; } }
+
+
+/* Ảnh AI: nền sân trường, Mít, bìa môn (img/ai, 2026-12-09) */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 35%, transparent) 0, color-mix(in srgb, var(--bg) 55%, transparent) 22vh, var(--bg) 62vh), var(--scene) center top / cover no-repeat, var(--bg); }
+@media (max-width: 600px) and (orientation: portrait) { body::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 30%, transparent) 0, color-mix(in srgb, var(--bg) 55%, transparent) 28vh, var(--bg) 60vh), var(--scene-tall) center top / cover no-repeat, var(--bg); } }
+body { background: transparent; }
+html { background: var(--bg); }
+img.mit-pic { object-fit: contain; height: auto; aspect-ratio: auto; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .12)); }
+.hello img.mit-pic { width: 96px; max-height: 120px; }
+.feedback img.mit-pic { width: 64px; max-height: 80px; }
+.result img.mit-pic { display: block; margin: 0 auto 6px; width: 110px; max-height: 140px; }
+.subj-cover, .ch-cover { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 18px; border: 1.5px solid var(--line); margin: 6px 0 10px; }
+.ch-cover { max-height: 150px; }
+@media print { body::before { display: none; } .subj-cover, .ch-cover { display: none; } }

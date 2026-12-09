@@ -11,3 +11,6 @@
 ## three.js (sân trường 3D)
 - Thư viện three.js r160, giấy phép MIT (© 2010-2023 three.js authors). Tệp js/vendor/three.min.js, giấy phép ở js/vendor/three-LICENSE.txt.
 - Mô hình sân trường, nhà, cây, cờ trong js/san-truong.js do dự án tự dựng bằng khối hình học, không dùng mô hình của nơi khác.
+
+## Ảnh minh hoạ AI (img/ai, img/app)
+Nền sân trường, nhân vật Mít, bìa môn, ảnh chia sẻ và biểu tượng app do anh Huỳnh Anh Thuận tạo bằng Google Gemini (Antigravity) tháng 12/2026, nén WebP. Thuộc dự án Học cùng Mít.
