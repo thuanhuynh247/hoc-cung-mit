@@ -72,7 +72,7 @@
   /* ---------- Các dạng câu hỏi dùng chung ---------- */
   const askOnset = (bank) => (lv) => {
     const pool = bank.filter((x) => x.onset); const x = pick(pool);
-    const others = sample(uniq(W_ALL.map((y) => y.onset).filter((o) => o && o !== x.onset)), 3);
+    const others = sample(uniq(W_ALL.map((y) => y.onset).filter((o) => o && o !== x.onset && !x.onset.startsWith(o) && !o.startsWith(x.onset))), 3); /* bỏ nhiễu là phần đầu của chữ ghép (k – kh, ng – ngh, g – gi…) để không có hai đáp án đúng */
     return mc(`Tiếng “${x.word}” (trong “${x.phrase}”) bắt đầu bằng chữ nào?`, x.onset, others, { visual: picOf(x) || bigWord(x.word), explain: `“${x.word}” gồm “${x.onset}” và “${x.rhyme}”${x.tone !== 'ngang' ? `, ${toneLabel(x.tone)}` : ''}.` });
   };
   const askRhyme = (bank) => (lv) => {
@@ -86,7 +86,7 @@
   const askTone = (bank) => (lv) => {
     const x = pick(bank.filter((y) => lv > 1 || y.tone !== 'ngã'));
     const right = x.tone === 'ngang' ? TONE_NAMES[0] : 'dấu ' + x.tone;
-    return mc(`Tiếng “${x.word}” có dấu thanh gì?`, right, sample(TONE_NAMES.filter((t) => t !== right), 3), { visual: picOf(x) || bigWord(x.word), explain: `“${x.word}” có ${toneLabel(x.tone)}.` });
+    return mc(`Tiếng “${x.word}” có dấu thanh gì?`, right, sample(TONE_NAMES.filter((t) => t !== right), 3), { visual: picOf(x) || bigWord(x.word), explain: x.tone === 'ngang' ? `“${x.word}” không có dấu thanh (thanh ngang).` : `“${x.word}” có ${toneLabel(x.tone)}.` });
   };
   const build = (bank) => (lv) => {
     const x = pick(bank.filter((y) => y.onset));
@@ -123,7 +123,7 @@
     gens: [
       (lv) => { const L = ['a', 'b', 'c', 'e', 'ê', 'o', 'ô', 'd', 'đ', 'ơ', 'i', 'h', 'l', 'u', 'ư', 'm', 'n']; const x = pick(L); return mc(`Bấm vào chữ “${x}”.`, x, sample(L.filter((y) => y !== x && (lv > 1 || y[0] !== x[0])), 3), { explain: `Đây là chữ “${x}”.` }); },
       askTone(W_AM.slice(0, 26)),
-      (lv) => { const bases = ['ba', 'bo', 'ca', 'co', 'de', 'da', 'le', 'lo', 'me', 'mo', 'no', 'ho']; const b = pick(bases), t = pick(['huyền', 'sắc', 'hỏi', 'ngã', 'nặng']); const right = addTone(b, t); return mc(`Thêm ${toneLabel(t)} vào “${b}” được tiếng nào?`, right, sample(['huyền', 'sắc', 'hỏi', 'ngã', 'nặng'].filter((u) => u !== t).map((u) => addTone(b, u)), 3), { explain: `${b} + ${toneLabel(t)} = ${right}.` }); },
+      (lv) => { /* chỉ hỏi những tiếng có nghĩa (bà, bỏ, cọ, mõ…), không bắt trẻ ghép tiếng vô nghĩa */ const REAL = [['ba', 'huyền'], ['ba', 'ngã'], ['bo', 'huyền'], ['bo', 'sắc'], ['bo', 'hỏi'], ['bo', 'nặng'], ['ca', 'huyền'], ['ca', 'sắc'], ['ca', 'hỏi'], ['co', 'huyền'], ['co', 'sắc'], ['co', 'hỏi'], ['co', 'nặng'], ['de', 'hỏi'], ['da', 'nặng'], ['le', 'hỏi'], ['le', 'ngã'], ['lo', 'huyền'], ['lo', 'nặng'], ['me', 'huyền'], ['me', 'nặng'], ['mo', 'hỏi'], ['mo', 'ngã'], ['ho', 'huyền'], ['ho', 'nặng'], ['no', 'sắc'], ['bi', 'sắc']]; const [b, t] = pick(REAL); const right = addTone(b, t); return mc(`Thêm ${toneLabel(t)} vào “${b}” được tiếng nào?`, right, sample(['huyền', 'sắc', 'hỏi', 'ngã', 'nặng'].filter((u) => u !== t).map((u) => addTone(b, u)), 3), { explain: `${b} + ${toneLabel(t)} = ${right}.` }); },
       askOnset(W_AM.slice(0, 26))
     ] });
   T.push({ id: 'b2', chu: 'Âm và chữ ghi âm', name: 'Âm đầu: ch, kh, gi, gh, nh, ng, tr, th, ph, qu…', sgk: 'Bài 11–30 · trang 34',
@@ -131,15 +131,15 @@
   T.push({ id: 'b3', chu: 'Âm và chữ ghi âm', name: 'Chính tả: c hay k, g hay gh, ng hay ngh', sgk: 'Bài 29 · trang 70',
     gens: [
       (lv) => { const [ok, bad] = pick(SPELL_PAIRS); return mc('Từ nào viết đúng chính tả?', ok, [bad], { explain: `Viết đúng là “${ok}”. ${ruleOf(ok)}` }); },
-      (lv) => { const items = [['☐ẻ vở', 'k', 'c'], ['☐á vàng', 'c', 'k'], ['☐ế gỗ', 'gh', 'g'], ['☐à trống', 'g', 'gh'], ['☐é con', 'ngh', 'ng'], ['☐õ nhỏ', 'ng', 'ngh'], ['☐ì đà', 'k', 'c'], ['☐ỉ hè', 'ngh', 'ng'], ['☐ủ ngon', 'ng', 'ngh'], ['☐i nhớ', 'gh', 'g'], ['☐ô xôi', 'c', 'k'], ['☐ẹo dẻo', 'k', 'c']]; const [w, ok, bad] = pick(items); return mc(`Điền chữ vào ô trống: “${w}”`, ok, [bad], { keepOrder: [ok, bad].sort(), explain: `Viết “${w.replace('☐', ok)}”. ${ruleOf(ok)}` }); }
+      (lv) => { const items = [['☐ẻ vở', 'k', 'c'], ['☐á vàng', 'c', 'k'], ['☐ế gỗ', 'gh', 'g'], ['☐à trống', 'g', 'gh'], ['☐é con', 'ngh', 'ng'], ['☐õ nhỏ', 'ng', 'ngh'], ['☐ì đà', 'k', 'c'], ['☐ỉ hè', 'ngh', 'ng'], ['☐ủ ngon', 'ng', 'ngh'], ['☐i nhớ', 'gh', 'g'], ['☐ô giáo', 'c', 'k'], ['☐ẹo dẻo', 'k', 'c']]; const [w, ok, bad] = pick(items); return mc(`Điền chữ vào ô trống: “${w}”`, ok, [bad], { keepOrder: [ok, bad].sort(), explain: `Viết “${w.replace('☐', ok)}”. ${ruleOf(ok)}` }); }
     ] });
   T.push({ id: 'b4', chu: 'Vần', name: 'Vần an, am, ai, ao, au… (Bài 31–45)', sgk: 'Bài 31–45 · trang 74', gens: [askRhyme(W_V1), findRhyme(W_V1), build(W_V1), askTone(W_V1)] });
   T.push({ id: 'b5', chu: 'Vần', name: 'Vần ac, at, ap, anh, ang, ong… (Bài 46–61)', sgk: 'Bài 46–61 · trang 102', gens: [askRhyme(W_V2), findRhyme(W_V2), build(W_V2), picWord(W_V2)] });
   T.push({ id: 'b6', chu: 'Vần', name: 'Vần iê, uô, ươ, oa, uy… (Bài 62–80)', sgk: 'Bài 62–80 · trang 136', gens: [askRhyme(W_V3), findRhyme(W_V3), build(W_V3), picWord(W_V3)] });
   T.push({ id: 'b7', chu: 'Đọc', name: 'Nhìn tranh, chọn từ', sgk: 'Ôn âm, vần cả học kì',
-    gens: [picWord(W_ALL), picWord(W_ALL), (lv) => { const x = pick(W_ALL.filter((y) => y.pic)); return mc('Tiếng nào có trong tên của tranh?', x.word, sample(W_ALL.filter((y) => y.word !== x.word && !x.phrase.includes(y.word)), 3).map((y) => y.word), { visual: picOf(x), explain: `Tranh vẽ “${x.phrase}”, có tiếng “${x.word}”.` }); }] });
+    gens: [picWord(W_ALL), picWord(W_ALL), (lv) => { const x = pick(W_ALL.filter((y) => y.pic)); return mc('Tiếng nào có trong tên của tranh?', x.word, sample(W_ALL.filter((y) => y.word !== x.word && y.pic !== x.pic && !x.phrase.includes(y.word)), 3).map((y) => y.word), { visual: picOf(x), explain: `Tranh vẽ “${x.phrase}”, có tiếng “${x.word}”.` }); }] });
   T.push({ id: 'b8', chu: 'Đọc', name: 'Đọc câu, trả lời câu hỏi', sgk: 'Đọc câu ở các bài ôn tập',
-    gens: [(lv) => { const [s, q, a, w] = pick(SENT); return mc(`Đọc câu: “${s}” ${q}`, a, w, { explain: `Câu “${s}” cho biết: ${a.toLowerCase()}.` }); }] });
+    gens: [(lv) => { const [s, q, a, w] = pick(SENT); return mc(`Đọc câu: “${s}” ${q}`, a, w, { explain: `Câu “${s}” cho biết: ${a[0].toLowerCase() + a.slice(1)}.` }); }] });
   T.push({ id: 'b9', chu: 'Trò chơi chữ', name: 'Ghép chữ, xếp từ thành câu', sgk: 'Ôn tập cả học kì',
     gens: [
       (lv) => { const [w, pic] = pick(SPELL1); const L = letters(w); let tiles = shuffle(L), k = 0; while (k++ < 12 && L.length > 1 && tiles.join('') === L.join('')) tiles = shuffle(L); return { kind: 'spell', q: 'Tranh vẽ gì? Xếp các chữ thành tiếng đúng.', tiles, answer: w, explain: `Tiếng đúng là “${w}”: ${L.join(' – ')}.`, visual: `<div class="pic-hero">${img(pic, 'Tranh', 'pic big')}</div>` }; },

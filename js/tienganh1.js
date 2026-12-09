@@ -14,13 +14,19 @@
 
   /* Chuỗi không được xuất hiện trong ô điền chữ (tránh vô tình ghép ra từ xấu) */
   const BAD = /kike|fag|fuck|shit|cunt|dick|cock|piss|slut|twat|damn|crap|butt|porn|nazi|poop|tit|sex|fart|nig|homo|rape|anal|anus|cum|bitch|boob|pube|turd|wank|jizz|spic|chink|gook|dyke|wop|ass|hell|kill|die|dead/;
+  /* Nhóm từ gần nghĩa: không đưa cùng lúc làm đáp án và nhiễu (bé dễ thấy cả hai đều đúng) */
+  const NEAR = [['hello', 'goodbye'], ['drawing', 'painting', 'draw'], ['fun', 'interesting', 'exciting', 'fantastic', 'beautiful'], ['big', 'tall'], ['juice', 'apple juice', 'drink fresh juice'], ['walking', 'going for a walk', 'walk around the lake', 'on foot', 'go out'], ['play games', 'playing games', 'games'], ['beach', 'sand', 'sea', 'walk on the beach'], ['bike', 'bicycle', 'riding', 'cycling', 'ride a bike'], ['run', 'running'], ['swim', 'swimming', 'practise swimming', 'swimming pool'], ['school', 'class', 'classroom', 'building', 'study at school', 'go to school'], ['mountain', 'mountains', 'Ba Na Hills', 'Phong Nha Cave'], ['lake', 'river', 'Hoan Kiem Lake', 'Huong River'], ['city', 'town', 'busy', 'flat'], ['films', 'watch films', 'cinema'], ['books', 'library', 'reading books', 'reading', 'book', 'bookshop'], ['teacher', 'Teachers\' Day'], ['cook', 'cooking', 'cook meals', 'help with the cooking'], ['singer', 'singing', 'singing songs'], ['IT', 'computer room', 'surfing the Internet']];
   /* Tạo bộ chủ đề cho một khối lớp từ danh sách Unit. U: { id, n, name, vi, letter, words: [[en, nghĩa, hình]], extra, fill, order, qa } */
   const build = (UNITS) => {
     UNITS.forEach((u) => { u.W = u.words.map(([en, vi, pic]) => ({ en, vi, pic, core: true })).concat((u.extra || []).map(([en, vi, pic]) => ({ en, vi, pic }))); });
     const ALLW = UNITS.flatMap((u) => u.W);
     const poolFor = (u, lv) => (lv >= 3 ? UNITS.filter((x) => x.n <= u.n).flatMap((x) => x.W) : u.W);
     const nOpt = (lv) => (lv === 1 ? 3 : 4);
-    const distinct = (pool, x, n, key = 'pic') => { const seen = new Set([x[key], x.en]); const out = []; shuffle(pool).forEach((y) => { if (out.length < n && !seen.has(y[key]) && !seen.has(y.en)) { seen.add(y[key]); seen.add(y.en); out.push(y); } }); return out; };
+    /* Lựa chọn nhiễu không được trùng hình, trùng chữ, trùng nghĩa tiếng Việt hay gần nghĩa (NEAR) với đáp án và với nhau */
+    const near = (a, b) => NEAR.some((grp) => grp.includes(a) && grp.includes(b));
+    const distinct = (pool, x, n, key = 'pic') => { const seen = new Set([x[key], x.en, x.pic, x.vi]); const out = []; shuffle(pool).forEach((y) => { if (out.length < n && !seen.has(y[key]) && !seen.has(y.en) && !seen.has(y.pic) && !seen.has(y.vi) && !near(x.en, y.en) && !out.some((o) => near(o.en, y.en))) { [y[key], y.en, y.pic, y.vi].forEach((v) => seen.add(v)); out.push(y); } }); return out; };
+    /* Viết hoa chữ đầu khi chỗ trống đứng đầu câu */
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const target = (u, lv) => (lv === 1 ? pick(u.W.filter((w) => w.core)) : pick(u.W));
 
     const G = {
@@ -52,9 +58,11 @@
       },
       /* Từ nào có chữ của Unit */
       phonics: (u) => (lv) => {
-        const L = u.letter, has = u.W.filter((w) => w.en.includes(L)), x = pick(has);
-        const others = ALLW.filter((w) => !w.en.includes(L));
-        const wr = distinct(others, x, nOpt(lv) - 1);
+        const L = u.letter, has = u.W.filter((w) => w.en.toLowerCase().includes(L)), x = pick(has);
+        /* Nhiễu ưu tiên từ các Unit đã học; chỉ khi thiếu mới lấy thêm từ Unit sau */
+        const noL = (w) => !w.en.toLowerCase().includes(L);
+        let wr = distinct(UNITS.filter((y) => y.n <= u.n).flatMap((y) => y.W).filter(noL), x, nOpt(lv) - 1);
+        if (wr.length < nOpt(lv) - 1) wr = wr.concat(distinct(ALLW.filter((w) => noL(w) && !wr.some((o) => o.en === w.en || o.pic === w.pic || o.vi === w.vi || near(o.en, w.en))), x, nOpt(lv) - 1 - wr.length));
         const q = mc(`Từ nào có chữ “${L}”?`, wordOpt(x), wr.map(wordOpt), { explain: `“${x.en}” có chữ “${L}”.`, enAfter: x.en });
         return fixKeyAnswer(q, x.en);
       },
@@ -68,15 +76,15 @@
       fill: (u) => (lv) => {
         const f = pick(u.fill), x = pick(u.W.filter((w) => (f.only ? f.only.includes(w.en) : w.core)));
         const wr = distinct(u.W, x, nOpt(lv) - 1).map((y) => y.en);
-        const full = f.t.replace('___', x.en);
-        return mc(`Nhìn tranh, chọn từ điền vào chỗ trống: “${f.t}”`, x.en, wr, { visual: hero(x.pic), explain: `Câu đúng: “${full}”${f.vi ? ' – ' + f.vi.replace('___', x.vi) : ''}.`, enAfter: full });
+        const full = cap(f.t.replace('___', x.en));
+        return mc(`Nhìn tranh, chọn từ điền vào chỗ trống: “${f.t}”`, x.en, wr, { visual: hero(x.pic), explain: `Câu đúng: “${full}”${f.vi ? ' – ' + cap(f.vi.replace('___', x.vi)) : ''}.`, enAfter: full });
       },
       /* Nghe câu, chọn tranh */
       listenSent: (u) => (lv) => {
         const f = pick(u.fill), pool = u.W.filter((w) => (f.only ? f.only.includes(w.en) : w.core)), x = pick(pool);
         const wr = distinct(u.W, x, nOpt(lv) - 1);
-        const full = f.t.replace('___', x.en);
-        const q = mc('Nghe câu và chọn tranh đúng.', picOpt(x.pic, x.en), wr.map((y) => picOpt(y.pic, y.en)), { en: full, listen: true, pq: `Khoanh vào tranh đúng với câu: “${full}”`, explain: `“${full}”${f.vi ? ' – ' + f.vi.replace('___', x.vi) : ''}.` });
+        const full = cap(f.t.replace('___', x.en));
+        const q = mc('Nghe câu và chọn tranh đúng.', picOpt(x.pic, x.en), wr.map((y) => picOpt(y.pic, y.en)), { en: full, listen: true, pq: `Khoanh vào tranh đúng với câu: “${full}”`, explain: `“${full}”${f.vi ? ' – ' + cap(f.vi.replace('___', x.vi)) : ''}.` });
         return fixPicAnswer(q, x.pic);
       },
       /* Xếp từ thành câu */
@@ -155,8 +163,8 @@
       qa: [{ q: 'Touch your head.', a: 'OK!', w: ['Bye, Bill.', 'There\'s a goat.'], pic: 'head', vi: 'Được ạ!' }, { q: 'What is it?', a: 'It\'s a horse.', w: ['It\'s a hand.', 'It\'s a head.'], pic: 'horse', vi: 'Đó là con ngựa' }] }
     ,
     { id: 'n9', n: 9, chu: 'Học kì 2 · Unit 9–12', name: 'In the shop', vi: 'Trong cửa hàng', letter: 'o',
-      words: [['clocks', 'những cái đồng hồ', 'clock'], ['locks', 'những cái ổ khoá', 'lock'], ['mops', 'những cây lau nhà', 'mop'], ['pots', 'những cái nồi', 'pot']],
-      extra: [['dolls', 'những con búp bê', 'teddy'], ['boxes', 'những cái hộp', 'box'], ['robots', 'những con rô-bốt', 'robot']],
+      words: [['clocks', 'cái đồng hồ', 'clock'], ['locks', 'cái ổ khoá', 'lock'], ['mops', 'cây lau nhà', 'mop'], ['pots', 'cái nồi', 'pot']],
+      extra: [['socks', 'chiếc tất', 'socks'], ['boxes', 'cái hộp', 'box'], ['robots', 'con rô-bốt', 'robot']],
       fill: [{ t: 'I can see two ___.', vi: 'Tớ nhìn thấy hai ___' }],
       order: ['How many clocks?', 'Two.', 'How many pots?', 'I can see two locks.'],
       qa: [{ q: 'How many clocks?', a: 'Two.', w: ['Three.', 'One.'], pic: 'clock', n: 2, vi: 'Hai cái' }, { q: 'How many pots?', a: 'Three.', w: ['Two.', 'Four.'], pic: 'pot', n: 3, vi: 'Ba cái' }, { q: 'How many locks?', a: 'Four.', w: ['Five.', 'Two.'], pic: 'lock', n: 4, vi: 'Bốn cái' }, { q: 'How many mops?', a: 'One.', w: ['Two.', 'Three.'], pic: 'mop', n: 1, vi: 'Một cái' }] },
@@ -169,7 +177,7 @@
     { id: 'n11', n: 11, chu: 'Học kì 2 · Unit 9–12', name: 'At the bus stop', vi: 'Ở bến xe buýt', letter: 'u',
       words: [['bus', 'xe buýt', 'bus'], ['run', 'chạy', 'run'], ['sun', 'mặt trời', 'sun'], ['truck', 'xe tải', 'truck']],
       extra: [['umbrella', 'cái ô', 'umbrella'], ['duck', 'con vịt', 'duck'], ['cup', 'cái cốc', 'cup']],
-      fill: [{ t: 'I can see a ___.', vi: 'Tớ nhìn thấy ___', only: ['bus', 'truck', 'duck', 'cup', 'sun'] }],
+      fill: [{ t: 'I can see a ___.', vi: 'Tớ nhìn thấy ___', only: ['bus', 'truck', 'duck', 'cup'] }],
       order: ['She\'s running.', 'He\'s running.', 'I can see a bus.', 'Look at the sun.'],
       qa: [{ q: 'What\'s she doing?', a: 'She\'s running.', w: ['That\'s a bus.', 'Two.'], pic: 'run', vi: 'Bạn ấy đang chạy' }, { q: 'What can you see?', a: 'I can see a bus.', w: ['I can see a truck.', 'I can see the sun.'], pic: 'bus', vi: 'Tớ nhìn thấy xe buýt' }, { q: 'What can you see?', a: 'I can see a truck.', w: ['I can see a bus.', 'She\'s running.'], pic: 'truck', vi: 'Tớ nhìn thấy xe tải' }] },
     { id: 'n12', n: 12, chu: 'Học kì 2 · Unit 9–12', name: 'At the lake', vi: 'Ở bên hồ', letter: 'l',
@@ -177,7 +185,7 @@
       extra: [['lion', 'con sư tử', 'lion'], ['lollipop', 'kẹo mút', 'lollipop'], ['ball', 'quả bóng', 'ball'], ['bell', 'cái chuông', 'bell']],
       fill: [{ t: 'Look at the ___.', vi: 'Nhìn ___ kìa' }],
       order: ['Look at the lemons.', 'Look at the lake.', 'Look at the leaf.'],
-      qa: [{ q: 'What can you see?', a: 'Look at the lemons!', w: ['That\'s a monkey.', 'She\'s running.'], pic: 'lemon', vi: 'Nhìn những quả chanh kìa' }, { q: 'Where are you?', a: 'At the lake.', w: ['At the zoo.', 'In the shop.'], pic: 'river', vi: 'Ở bên hồ' }] },
+      qa: [{ q: 'What can you see?', a: 'I can see lemons.', w: ['That\'s a monkey.', 'She\'s running.'], pic: 'lemon', vi: 'Tớ nhìn thấy những quả chanh' }, { q: 'Where are you?', a: 'At the lake.', w: ['At the zoo.', 'In the shop.'], pic: 'river', vi: 'Ở bên hồ' }] },
     { id: 'n13', n: 13, chu: 'Học kì 2 · Unit 13–16', name: 'In the school canteen', vi: 'Ở căng tin trường', letter: 'n',
       words: [['bananas', 'những quả chuối', 'banana'], ['noodles', 'mì sợi', 'noodle'], ['nuts', 'các loại hạt', 'nuts']],
       extra: [['rice', 'cơm', 'rice'], ['bread', 'bánh mì', 'bread'], ['sandwich', 'bánh kẹp', 'sandwich'], ['milk', 'sữa', 'milk']],
@@ -197,7 +205,7 @@
       order: ['Point to your hand.', 'Point to your face.', 'Point to your foot.', 'I like football.'],
       qa: [{ q: 'Point to your face.', a: 'OK!', w: ['Two.', 'At the lake.'], pic: 'face', vi: 'Được ạ!' }, { q: 'Who\'s that?', a: 'That\'s my father.', w: ['That\'s my mother.', 'That\'s a tiger.'], pic: 'man', vi: 'Đó là bố tớ' }, { q: 'What is it?', a: 'It\'s a football.', w: ['It\'s a foot.', 'It\'s a face.'], pic: 'soccer', vi: 'Đó là quả bóng đá' }] },
     { id: 'n16', n: 16, chu: 'Học kì 2 · Unit 13–16', name: 'At home', vi: 'Ở nhà', letter: 'w',
-      words: [['wash', 'rửa', 'soap'], ['water', 'nước', 'water'], ['window', 'cửa sổ', 'window']],
+      words: [['washing', 'rửa', 'soap'], ['water', 'nước', 'water'], ['window', 'cửa sổ', 'window']],
       extra: [['door', 'cái cửa', 'door'], ['bed', 'cái giường', 'bed'], ['chair', 'cái ghế', 'chair'], ['TV', 'ti vi', 'tv']],
       fill: [{ t: 'Look at the ___.', vi: 'Nhìn ___ kìa', only: ['window', 'door', 'bed', 'chair', 'water'] }],
       order: ['How many windows can you see?', 'I can see six.', 'I can see three.', 'Wash your hands.'],

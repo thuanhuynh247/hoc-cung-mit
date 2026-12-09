@@ -179,7 +179,7 @@
   T.push({
     id: 'c10', chu: 'Làm quen với hình phẳng, hình khối', name: 'Tam giác, tứ giác, hình chữ nhật, hình vuông, khối hộp', sgk: 'Bài 19, 21 · trang 56, 63',
     gens: [
-      (lv) => { const q = pick([['Hình tam giác có mấy cạnh?', 3], ['Hình tam giác có mấy đỉnh?', 3], ['Hình tứ giác có mấy cạnh?', 4], ['Hình tứ giác có mấy góc?', 4], ['Hình chữ nhật có mấy góc vuông?', 4], ['Hình vuông có mấy cạnh bằng nhau?', 4]]); return num(q[0], q[1], { explain: `Đáp án: ${q[1]}.` }); },
+      (lv) => { const q = pick([['Hình tam giác có mấy cạnh?', 3], ['Hình tam giác có mấy đỉnh?', 3], ['Hình tứ giác có mấy cạnh?', 4], ['Hình tứ giác có mấy góc?', 4], ['Hình chữ nhật có mấy góc vuông?', 4], ['Hình vuông có mấy cạnh bằng nhau?', 4]]); return num(q[0], q[1], { explain: q[0].startsWith('Hình tam giác') ? 'Hình tam giác có 3 cạnh, 3 đỉnh, 3 góc.' : q[0].startsWith('Hình tứ giác') ? 'Hình tứ giác có 4 cạnh, 4 đỉnh, 4 góc.' : q[0].startsWith('Hình chữ nhật') ? 'Hình chữ nhật có 4 góc vuông; hai cạnh dài bằng nhau, hai cạnh ngắn bằng nhau.' : 'Hình vuông có 4 góc vuông và 4 cạnh dài bằng nhau.' }); },
       (lv) => { const q = pick([['Khối lập phương có mấy mặt?', 6], ['Khối lập phương có mấy đỉnh?', 8], ['Khối lập phương có mấy cạnh?', 12], ['Khối hộp chữ nhật có mấy mặt?', 6], ['Khối hộp chữ nhật có mấy đỉnh?', 8], ['Khối hộp chữ nhật có mấy cạnh?', 12]]); return num(q[0], q[1], { explain: 'Khối lập phương và khối hộp chữ nhật đều có 6 mặt, 8 đỉnh, 12 cạnh.' }); },
       (lv) => mc('Hình nào có 4 góc vuông và 4 cạnh bằng nhau?', 'Hình vuông', ['Hình chữ nhật', 'Hình tam giác', 'Hình tròn'], { explain: 'Hình vuông có 4 góc vuông, 4 cạnh dài bằng nhau.' }),
       (lv) => mc('Hình chữ nhật có đặc điểm nào?', '4 góc vuông, 2 cạnh dài bằng nhau, 2 cạnh ngắn bằng nhau', ['4 cạnh bằng nhau, không có góc vuông', '3 cạnh, 3 góc', 'Không có cạnh nào'], { explain: 'Hình chữ nhật có 4 góc vuông, hai chiều dài bằng nhau và hai chiều rộng bằng nhau.' }),
@@ -210,7 +210,7 @@
       (lv) => { const b = rnd(3, 9); return mc(`Trong phép chia cho ${b}, số dư lớn nhất có thể là:`, b - 1, [b, b + 1, b - 2 > 0 ? b - 2 : b + 2], { explain: `Số dư phải bé hơn số chia, nên lớn nhất là ${b - 1}.` }); },
       (lv) => { const b = rnd(2, 9), q = rnd(lv === 1 ? 10 : 11, Math.floor(99 / b)); return num(`${b * q} : ${b} = ?`, q, { explain: `Chia lần lượt từ hàng chục đến hàng đơn vị: ${b * q} : ${b} = ${q}.` }); },
       (lv) => { const k = rnd(2, 6), a = k * rnd(3, 15); return num(`Giảm ${a} đi ${k} lần được bao nhiêu?`, a / k, { explain: `Muốn giảm một số đi nhiều lần, ta chia số đó cho số lần: ${a} : ${k} = ${a / k}.` }); },
-      (lv) => { const k = rnd(2, 5), a = k * rnd(4, 18); return num(`Mẹ có ${a} quả trứng. Số trứng còn lại sau khi làm bánh giảm đi ${k} lần. Hỏi mẹ còn lại bao nhiêu quả trứng?`, a / k, { explain: `${a} : ${k} = ${a / k} (quả).` }); },
+      (lv) => { const k = rnd(2, 5), a = k * rnd(4, 18); return num(`Mẹ có ${a} quả trứng. Sau khi làm bánh, số trứng của mẹ giảm đi ${k} lần. Hỏi mẹ còn lại bao nhiêu quả trứng?`, a / k, { explain: `${a} : ${k} = ${a / k} (quả).` }); },
       (lv) => { const b = rnd(3, 9), q = rnd(3, 9), r = rnd(1, b - 1), n = b * q + r; return num(`Có ${n} học sinh, mỗi xe chở ${b} bạn. Cần ít nhất bao nhiêu xe để chở hết các bạn?`, q + 1, { explain: `${n} : ${b} = ${q} (dư ${r}). ${q} xe chở ${b * q} bạn, còn ${r} bạn cần thêm 1 xe: ${q} + 1 = ${q + 1} (xe).` }); },
       (lv) => { const b = rnd(2, 9), n = rnd(10, 60); const ok = n % b === 0; return mc(`Phép chia ${n} : ${b} là phép chia hết hay chia có dư?`, ok ? 'Chia hết' : 'Chia có dư', ['Chia hết', 'Chia có dư'], { keepOrder: ['Chia hết', 'Chia có dư'], explain: ok ? `${n} : ${b} = ${n / b}, không dư.` : `${n} : ${b} = ${Math.floor(n / b)} (dư ${n % b}).` }); }
     ]
@@ -296,7 +296,7 @@
       (lv) => { const n = rnd(2, 6), each = rnd(3, 9), extra = rnd(1, each - 1); return num(`Có ${n * each + extra} quả cam xếp vào các đĩa, mỗi đĩa ${each} quả. Hỏi xếp đầy được mấy đĩa và còn thừa mấy quả? (Điền số quả thừa)`, extra, { explain: `${n * each + extra} : ${each} = ${n} (dư ${extra}): đầy ${n} đĩa, thừa ${extra} quả.` }); },
       (lv) => { const a = rnd(2, 9), b = rnd(10, 99); const v = a * b; return num(`An nghĩ một số. Lấy số đó chia cho ${a} thì được ${b}. Số An nghĩ là số nào?`, v, { explain: `Số bị chia = thương × số chia: ${b} × ${a} = ${v}.` }); },
       (lv) => { const price = rnd(2, 9), n = rnd(2, 9); return num(`Mỗi quyển vở giá ${price} nghìn đồng. Mua ${n} quyển vở hết bao nhiêu nghìn đồng?`, price * n, { explain: `${price} × ${n} = ${price * n} (nghìn đồng).` }); },
-      (lv) => { const a = rnd(100, 400), b = rnd(100, 400); return mc(`Tổng của ${a} và ${b} là số chẵn hay số lẻ?`, (a + b) % 2 === 0 ? 'Số chẵn' : 'Số lẻ', ['Số chẵn', 'Số lẻ'], { keepOrder: ['Số chẵn', 'Số lẻ'], explain: `${a} + ${b} = ${a + b}, chữ số hàng đơn vị là ${(a + b) % 10} nên là ${(a + b) % 2 === 0 ? 'số chẵn' : 'số lẻ'}.` }); }
+      (lv) => { const a = rnd(100, 400), b = rnd(100, 400), s = a + b; return num(`Tổng của ${a} và ${b} có chữ số hàng chục là mấy?`, Math.floor(s / 10) % 10, { explain: `${a} + ${b} = ${s}. Chữ số hàng chục của ${s} là ${Math.floor(s / 10) % 10}.` }); }
     ]
   });
 

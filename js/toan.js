@@ -170,7 +170,7 @@
       (lv) => { const [a, b] = noBorrowSub(); return num(`${a} − ${b} = ?`, a - b, { explain: `Trừ đơn vị với đơn vị, chục với chục: ${a} − ${b} = ${a - b}.` }); },
       (lv) => { const [a, b] = noCarryAdd(99); return num('Đặt tính rồi tính:', a + b, { visual: column(a, '+', b), explain: `${a} + ${b} = ${a + b}.` }); },
       (lv) => { const [a, b] = noBorrowSub(); return num('Đặt tính rồi tính:', a - b, { visual: column(a, '−', b), explain: `${a} − ${b} = ${a - b}.` }); },
-      (lv) => { const [a, b] = noCarryAdd(99); const x = pick(NAMES); return num(`Lớp của ${x} có ${a} bạn nam và ${b} bạn nữ. Hỏi lớp có tất cả bao nhiêu bạn?`, a + b, { explain: `${a} + ${b} = ${a + b} (bạn).` }); }
+      (lv) => { const [a, b] = noCarryAdd(99); const x = pick(NAMES); return num(`Vườn nhà ${x} có ${a} cây cam và ${b} cây bưởi. Hỏi vườn nhà ${x} có tất cả bao nhiêu cây?`, a + b, { explain: `${a} + ${b} = ${a + b} (cây).` }); }
     ]
   });
 
@@ -273,7 +273,7 @@
       (lv) => { const kinds = [['doanthang', 'Đoạn thẳng AB'], ['duongthang', 'Đường thẳng AB'], ['duongcong', 'Đường cong'], ['gapkhuc', 'Đường gấp khúc']]; const [k, name] = pick(kinds); return mc('Hình vẽ dưới đây là gì?', name, kinds.map((x) => x[1]).filter((x) => x !== name), { visual: shapeSvg(k).replace('class="shape"', 'class="fig small"'), explain: `Đây là ${name.charAt(0).toLowerCase() + name.slice(1)}.` }); },
       (lv) => { const s = Math.random() < .5; return mc('Ba điểm A, B, C có thẳng hàng không?', s ? 'Có, ba điểm thẳng hàng' : 'Không thẳng hàng', [s ? 'Không thẳng hàng' : 'Có, ba điểm thẳng hàng'], { keepOrder: ['Có, ba điểm thẳng hàng', 'Không thẳng hàng'], visual: SVG.points3(s), explain: s ? 'Ba điểm cùng nằm trên một đường thẳng.' : 'Ba điểm không cùng nằm trên một đường thẳng.' }); },
       (lv) => { return num('Trên đường thẳng có ba điểm A, B, C. Có bao nhiêu đoạn thẳng có hai đầu là hai trong ba điểm đó?', 3, { visual: SVG.points3(true), explain: 'Có 3 đoạn thẳng: AB, BC, AC.' }); },
-      (lv) => mc('Đoạn thẳng là đường như thế nào?', 'Đường thẳng có hai điểm đầu mút', ['Đường không thẳng, uốn lượn', 'Đường kéo dài mãi hai phía', 'Gồm nhiều đoạn nối nhau'], { explain: 'Đoạn thẳng có hai đầu là hai điểm.' })
+      (lv) => mc('Đoạn thẳng là đường như thế nào?', 'Đường thẳng, có hai đầu là hai điểm', ['Đường không thẳng, uốn lượn', 'Đường thẳng kéo dài mãi về hai phía', 'Gồm nhiều đoạn nối nhau'], { explain: 'Đoạn thẳng là đường thẳng bị giới hạn bởi hai điểm ở hai đầu. Đường thẳng thì kéo dài mãi về hai phía.' })
     ]
   });
 
@@ -355,7 +355,7 @@
     (lv) => { const t = rnd(2, 9) * 10, x = rnd(1, t / 10 - 1) * 10; return Math.random() < 0.5 ? num(`Số? ${t - x} + ? = ${t}`, x, { explain: `${t} − ${t - x} = ${x}.` }) : num(`Số? ${t} − ? = ${t - x}`, x, { explain: `${t} − ${t - x} = ${x}.` }); },
     (lv) => { const [a, b] = noBorrowSub(); const [c, d] = noCarryAdd(99); const x = a - b, y = c + d; const sg = x > y ? '>' : x < y ? '<' : '='; return mc(`${a} − ${b} ☐ ${c} + ${d}`, sg, ['>', '<', '='], { keepOrder: ['>', '<', '='], explain: `${a} − ${b} = ${x}; ${c} + ${d} = ${y}.` }); },
     (lv) => { let tot, used; do { tot = rnd(60, 99); used = rnd(20, tot - 10); } while ((tot % 10) < (used % 10)); return num(`Một rạp xiếc có ${tot} ghế, trong đó ${used} ghế đã có khán giả ngồi. Hỏi còn bao nhiêu ghế trống?`, tot - used, { explain: `Số ghế trống là: ${tot} − ${used} = ${tot - used} (ghế).` }); },
-    (lv) => { const tot = rnd(20, 39), a = rnd(10, tot - 5); if ((tot % 10) < (a % 10)) { const b = tot - a; return num(`Đàn trâu và bò nhà bác Bình có ${tot} con, trong đó có ${b} con bò. Hỏi có bao nhiêu con trâu?`, a, { explain: `${tot} − ${b} = ${a} (con).` }); } return num(`Đàn trâu và bò nhà bác Bình có ${tot} con, trong đó có ${a} con trâu. Hỏi có bao nhiêu con bò?`, tot - a, { explain: `Số con bò là: ${tot} − ${a} = ${tot - a} (con).` }); }
+    (lv) => { let tot, a; do { tot = rnd(20, 39); a = rnd(10, tot - 5); } while ((tot % 10) < (a % 10)); if (Math.random() < 0.5) { const b = tot - a; return num(`Đàn trâu và bò nhà bác Bình có ${tot} con, trong đó có ${b} con bò. Hỏi có bao nhiêu con trâu?`, a, { explain: `${tot} − ${b} = ${a} (con).` }); } return num(`Đàn trâu và bò nhà bác Bình có ${tot} con, trong đó có ${a} con trâu. Hỏi có bao nhiêu con bò?`, tot - a, { explain: `Số con bò là: ${tot} − ${a} = ${tot - a} (con).` }); }
   ]);
 
   add('m6', [
@@ -376,7 +376,7 @@
   ]);
 
   add('m9', [
-    (lv) => { const more = Math.random() < 0.5; const a = rnd(8, 20), d = rnd(2, Math.min(8, a - 2)); const [x, y, u] = pick([['Nam', 'Nữ', 'bạn'], ['Gà', 'Vịt', 'con'], ['Tàu thứ nhất', 'Tàu thứ hai', 'thùng hàng'], ['Đội Một', 'Đội Hai', 'người']]); return num(`Giải bài toán theo tóm tắt: ${tomTat([[x, `${a} ${u}`], [`${y} ${more ? 'nhiều hơn' : 'ít hơn'} ${x.charAt(0).toLowerCase() + x.slice(1)}`, `${d} ${u}`], [y, `… ${u}?`]])}`, more ? a + d : a - d, { explain: `${more ? 'Nhiều hơn thì cộng' : 'Ít hơn thì trừ'}: ${a} ${more ? '+' : '−'} ${d} = ${more ? a + d : a - d} (${u}).` }); }
+    (lv) => { const more = Math.random() < 0.5; const a = rnd(8, more ? 18 : 20), d = rnd(2, Math.min(8, more ? 20 - a : a - 2)); const [x, y, u] = pick([['Nam', 'Nữ', 'bạn'], ['Gà', 'Vịt', 'con'], ['Tàu thứ nhất', 'Tàu thứ hai', 'thùng hàng'], ['Đội Một', 'Đội Hai', 'người']]); return num(`Giải bài toán theo tóm tắt: ${tomTat([[x, `${a} ${u}`], [`${y} ${more ? 'nhiều hơn' : 'ít hơn'} ${x.charAt(0).toLowerCase() + x.slice(1)}`, `${d} ${u}`], [y, `… ${u}?`]])}`, more ? a + d : a - d, { explain: `${more ? 'Nhiều hơn thì cộng' : 'Ít hơn thì trừ'}: ${a} ${more ? '+' : '−'} ${d} = ${more ? a + d : a - d} (${u}).` }); }
   ]);
 
   add('m10', [
@@ -415,6 +415,8 @@
   ]);
 
   add('m14', [
+    (lv) => { const hi = lv === 1 ? 9 : lv === 2 ? 15 : 40; let a, b; do { a = rnd(2, hi); b = rnd(2, hi); } while (a === b); return num(`Đoạn thẳng AB dài ${a} cm, đoạn thẳng CD dài ${b} cm. Đoạn thẳng dài hơn thì dài hơn đoạn kia mấy xăng-ti-mét?`, Math.abs(a - b), { unit: 'cm', explain: `Đoạn thẳng ${a > b ? 'AB' : 'CD'} dài hơn: ${Math.max(a, b)} − ${Math.min(a, b)} = ${Math.abs(a - b)} (cm).` }); },
+    (lv) => { const hi = lv === 1 ? 9 : lv === 2 ? 20 : 45; const a = rnd(2, hi), b = rnd(2, hi); return num(`Ba điểm A, B, C thẳng hàng, điểm B nằm giữa hai điểm A và C. Đoạn thẳng AB dài ${a} cm, đoạn thẳng BC dài ${b} cm. Đoạn thẳng AC dài mấy xăng-ti-mét?`, a + b, { unit: 'cm', explain: `B nằm giữa A và C nên AC = AB + BC = ${a} + ${b} = ${a + b} (cm).` }); },
     (lv) => { const n = lv === 1 ? 3 : 4; const names = 'ABCD'.slice(0, n).split(''); const segs = []; names.forEach((x, i) => names.slice(i + 1).forEach((y) => segs.push(x + y))); return num(`Trên một đường thẳng có ${n} điểm ${names.join(', ')}. Có bao nhiêu đoạn thẳng có hai đầu là hai trong các điểm đó?`, segs.length, { explain: `Các đoạn thẳng: ${segs.join(', ')}.` }); },
     (lv) => { const len = rnd(3, 12); return mc(`Vẽ đoạn thẳng dài ${len} cm. Đặt vạch số 0 của thước trùng với điểm đầu, điểm cuối chấm ở vạch nào?`, `Vạch ${len}`, [`Vạch ${len + 1}`, `Vạch ${len - 1}`, 'Vạch 1'], { explain: `Từ vạch 0 đến vạch ${len} là ${len} cm.` }); }
   ]);
@@ -444,7 +446,7 @@
     gens: [
       (lv) => { const g = shuffle([rnd(11, 19), rnd(11, 19), rnd(11, 19)]); const max = rnd(Math.min(g[0] + g[1], g[0] + g[2], g[1] + g[2]), 38); const pairs = [[0, 1], [0, 2], [1, 2]].filter(([i, j]) => g[i] + g[j] <= max); if (pairs.length !== 1) return num(`Ba con dê cân nặng ${g.join(' kg, ')} kg. Tổng cân nặng của cả ba con là bao nhiêu ki-lô-gam?`, g[0] + g[1] + g[2], { unit: 'kg', explain: `${g.join(' + ')} = ${g[0] + g[1] + g[2]} (kg).` }); const [i, j] = pairs[0]; const right = `Con ${g[i]} kg và con ${g[j]} kg`; return mc(`Ba con dê cân nặng ${g.join(' kg, ')} kg. Thuyền chỉ chở được nhiều nhất ${max} kg. Hai con dê nào có thể cùng sang sông?`, right, [[0, 1], [0, 2], [1, 2]].filter((x) => x[0] !== i || x[1] !== j).map(([a, b]) => `Con ${g[a]} kg và con ${g[b]} kg`), { explain: `${g[i]} + ${g[j]} = ${g[i] + g[j]} kg, không quá ${max} kg; hai cặp còn lại nặng hơn ${max} kg.` }); },
       (lv) => { let a, b, x, c; do { a = rnd(5, 9); b = rnd(2, 5); x = rnd(2, 9); c = a + b; } while (a === b || x === a || x === b || a + x === c || b + x === c); const bags = shuffle([a, b, x]); const lab = (u, v) => `Túi ${u} kg và túi ${v} kg`; return mc(`Đĩa cân bên trái có túi gạo ${c} kg. Lấy hai trong ba túi ${bags.join(' kg, ')} kg nào đặt lên đĩa bên phải để cân thăng bằng?`, lab(a, b), [lab(a, x), lab(b, x)], { explain: `${a} + ${b} = ${c} (kg).` }); },
-      (lv) => { const nums = [rnd(1, 3) * 10, rnd(4, 5) * 10, rnd(6, 8) * 10].filter((x, i, arr) => arr.indexOf(x) === i); return num(`Tính tổng các số tròn chục: ${nums.join(' + ')} = ?`, nums.reduce((x, y) => x + y, 0), { explain: `${nums.join(' + ')} = ${nums.reduce((x, y) => x + y, 0)}.` }); },
+      (lv) => { let nums; do { nums = [rnd(1, 3) * 10, rnd(2, 5) * 10, rnd(1, 6) * 10]; } while (new Set(nums).size < 3 || nums.reduce((x, y) => x + y, 0) > 100); return num(`Tính tổng các số tròn chục: ${nums.join(' + ')} = ?`, nums.reduce((x, y) => x + y, 0), { explain: `${nums.join(' + ')} = ${nums.reduce((x, y) => x + y, 0)}.` }); },
       (lv) => { const h = rnd(80, 90), d = rnd(5, 9); return num(`Rô-bốt cao ${h} cm, Mi cao hơn Rô-bốt ${d} cm. Hỏi Mi cao bao nhiêu xăng-ti-mét?`, h + d, { unit: 'cm', explain: `${h} + ${d} = ${h + d} (cm).` }); },
       (lv) => { const a = rnd(10, 30), b = rnd(10, 30); return num(`Mẹ mua con lợn nặng ${a} kg về nuôi. Sau một thời gian, con lợn tăng thêm ${b} kg. Hỏi lúc này con lợn nặng bao nhiêu ki-lô-gam?`, a + b, { unit: 'kg', explain: `${a} + ${b} = ${a + b} (kg).` }); },
       (lv) => { const x = rnd(11, 20), y = rnd(x + 1, 30), z = y + 5, ok = rnd(x + 1, z - 1); return mc(`Tớ có ${x} cái nhãn vở. Bạn Mai có ${z} cái. Số nhãn vở của Rô-bốt nhiều hơn của tớ nhưng ít hơn của Mai. Rô-bốt có thể có bao nhiêu nhãn vở?`, ok, [x, z, z + rnd(1, 5)], { explain: `Số đó phải lớn hơn ${x} và bé hơn ${z}, nên ${ok} phù hợp.` }); }

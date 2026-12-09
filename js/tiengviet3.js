@@ -40,7 +40,7 @@
   /* Câu thiếu dấu: [câu không dấu cuối, dấu đúng] */
   const PUNCT = [
     ['Mẹ ơi, mấy giờ bố về', '?'], ['Năm nay em lên lớp ba', '.'], ['Ôi, đàn cá đẹp quá', '!'], ['Bạn có thích đi biển không', '?'], ['Sáng nay trời mưa to', '.'], ['A, mẹ về', '!'],
-    ['Ai đã vẽ bức tranh này', '?'], ['Chiếc lá vàng rơi nhẹ xuống sân', '.'], ['Chà, con diều bay cao quá', '!'], ['Thư viện mở cửa lúc mấy giờ', '?'], ['Ông em là cựu chiến binh', '.'], ['Em hãy giúp bà xâu kim', '!']
+    ['Ai đã vẽ bức tranh này', '?'], ['Chiếc lá vàng rơi nhẹ xuống sân', '.'], ['Chà, con diều bay cao quá', '!'], ['Thư viện mở cửa lúc mấy giờ', '?'], ['Ông em là cựu chiến binh', '.'], ['Chà, bạn Lan hát hay quá', '!']
   ];
   const COLON = [
     ['Mẹ dặn em_ “Con nhớ khoá cửa nhé!”', ':', 'Dấu hai chấm báo hiệu sau đó là lời nói của nhân vật.'],
@@ -73,9 +73,9 @@
 
   /* ---------- Vốn từ theo chủ điểm ---------- */
   const TOPIC_WORDS = {
-    'mùa hè': ['nắng chói chang', 'tiếng ve', 'hoa phượng', 'tắm biển', 'nghỉ hè', 'oi bức', 'dưa hấu', 'thả diều'],
-    'nhà trường': ['lớp học', 'sân trường', 'bảng lớp', 'thầy cô', 'giờ ra chơi', 'lễ khai giảng', 'bục giảng', 'trống trường'],
-    'thư viện': ['giá sách', 'thẻ thư viện', 'mượn sách', 'trả sách', 'phiếu mượn', 'thủ thư', 'phòng đọc', 'mục lục sách'],
+    'mùa hè': ['nắng chói chang', 'tiếng ve', 'hoa phượng', 'tắm biển', 'nghỉ hè', 'oi bức', 'dưa hấu', 'quạt mát'],
+    'nhà trường': ['lớp học', 'sân trường', 'bảng lớp', 'bàn ghế', 'giờ ra chơi', 'lễ khai giảng', 'bục giảng', 'trống trường'],
+    'thư viện': ['giá sách', 'thẻ thư viện', 'mượn sách', 'trả sách', 'phiếu mượn', 'tủ sách', 'phòng đọc', 'mục lục sách'],
     'người thân': ['ông bà', 'cha mẹ', 'anh chị', 'cô dì', 'chú bác', 'em gái', 'cậu mợ', 'anh họ'],
     'nghề nghiệp': ['bác sĩ', 'kĩ sư', 'nông dân', 'giáo viên', 'công nhân', 'thợ may', 'lính cứu hoả', 'đầu bếp'],
     'thành thị': ['nhà cao tầng', 'đường phố', 'xe buýt', 'siêu thị', 'công viên', 'đèn giao thông'],
@@ -88,26 +88,26 @@
   /* Âm đầu: [từ có chỗ trống, đáp án, lựa chọn] */
   const SPELL_START = [
     ['con _iến', 'k', ['c', 'k']], ['_ỉ niệm', 'k', ['c', 'k']], ['cái _ẻng', 'k', ['c', 'k']], ['_ì nghỉ', 'k', ['c', 'k']], ['_on cò', 'c', ['c', 'k']], ['_ánh rừng', 'c', ['c', 'k']], ['_ổng trường', 'c', ['c', 'k']],
-    ['_ồ ghề', 'g', ['g', 'gh']], ['_i chép', 'gh', ['g', 'gh']], ['_ặp lại', 'g', ['g', 'gh']], ['cái _ế', 'gh', ['g', 'gh']], ['_ồ đá', 'g', ['g', 'gh']], ['_e tàu', 'gh', ['g', 'gh']],
+    ['_ồ ghề', 'g', ['g', 'gh']], ['_i chép', 'gh', ['g', 'gh']], ['_ặp lại', 'g', ['g', 'gh']], ['cái _ế', 'gh', ['g', 'gh']], ['_ỗ quý', 'g', ['g', 'gh']], ['con _ẹ', 'gh', ['g', 'gh']],
     ['_ỉ ngơi', 'ngh', ['ng', 'ngh']], ['_ọn núi', 'ng', ['ng', 'ngh']], ['_iêng ngả', 'ngh', ['ng', 'ngh']], ['_ày hè', 'ng', ['ng', 'ngh']], ['_ề nghiệp', 'ngh', ['ng', 'ngh']], ['_ước nhìn', 'ng', ['ng', 'ngh']],
     ['_ải nghiệm', 'tr', ['ch', 'tr']], ['_ăm sóc', 'ch', ['ch', 'tr']], ['bóng _uyền', 'ch', ['ch', 'tr']], ['_òn xoe', 'tr', ['ch', 'tr']], ['_ân thành', 'ch', ['ch', 'tr']], ['_uyện trò', 'tr', ['ch', 'tr']], ['_ợ giúp', 'tr', ['ch', 'tr']], ['_ơi chuyền', 'ch', ['ch', 'tr']],
-    ['_ăn tay', 'v', ['v', 'd']], ['_ỗ dành', 'd', ['v', 'd']], ['_ững vàng', 'v', ['v', 'd']], ['_ịu dàng', 'd', ['v', 'd']], ['_ui chơi', 'v', ['v', 'd']], ['_ành dụm', 'd', ['v', 'd']],
+    ['_ẫy tay', 'v', ['v', 'd']], ['_ỗ dành', 'd', ['v', 'd']], ['_ững vàng', 'v', ['v', 'd']], ['_ịu dàng', 'd', ['v', 'd']], ['_ui chơi', 'v', ['v', 'd']], ['_ành dụm', 'd', ['v', 'd']],
     ['_âu xa', 's', ['s', 'x']], ['_ung quanh', 'x', ['s', 'x']], ['_ắc màu', 's', ['s', 'x']], ['_inh xắn', 'x', ['s', 'x']], ['_ương sớm', 's', ['s', 'x']], ['_ôn xao', 'x', ['s', 'x']], ['_ẻ chia', 's', ['s', 'x']], ['ngôi _ao', 's', ['s', 'x']],
     ['_ộn ràng', 'r', ['r', 'd', 'gi']], ['_ó mát', 'gi', ['r', 'd', 'gi']], ['_ạy dỗ', 'd', ['r', 'd', 'gi']], ['_ữ gìn', 'gi', ['r', 'd', 'gi']], ['_ực rỡ', 'r', ['r', 'd', 'gi']], ['_ẻo dai', 'd', ['r', 'd', 'gi']], ['_ặt giũ', 'gi', ['r', 'd', 'gi']], ['_ừng cây', 'r', ['r', 'd', 'gi']],
-    ['_ặng lẽ', 'l', ['l', 'n']], ['_ồng nàn', 'n', ['l', 'n']], ['_ung linh', 'l', ['l', 'n']], ['_o lắng', 'l', ['l', 'n']], ['_ắng nóng', 'n', ['l', 'n']], ['_ấp lánh', 'l', ['l', 'n']], ['_ở hoa', 'n', ['l', 'n']], ['_ũy tre', 'l', ['l', 'n']]
+    ['_ặng lẽ', 'l', ['l', 'n']], ['_ồng nàn', 'n', ['l', 'n']], ['_ung linh', 'l', ['l', 'n']], ['_o lắng', 'l', ['l', 'n']], ['_ắng nóng', 'n', ['l', 'n']], ['_ấp lánh', 'l', ['l', 'n']], ['_ở hoa', 'n', ['l', 'n']], ['_uỹ tre', 'l', ['l', 'n']]
   ];
   /* Vần: [đúng, sai] */
   const SPELL_RHYME = {
-    'an / ang': [['lan man', 'lang mang'], ['mênh mang', 'mênh man'], ['hàng cây', 'hàn cây'], ['nhà sàn', 'nhà sàng'], ['ngỡ ngàng', 'ngỡ ngàn'], ['bàn bạc', 'bàng bạc']],
+    'an / ang': [['lan man', 'lang mang'], ['mênh mang', 'mênh man'], ['hàng cây', 'hàn cây'], ['nhà sàn', 'nhà sàng'], ['ngỡ ngàng', 'ngỡ ngàn'], ['bàn chân', 'bàng chân']],
     'ăn / ăng': [['nắng gắt', 'nắn gắt'], ['băn khoăn', 'băng khoăng'], ['khăn quàng', 'khăng quàng'], ['vắng lặng', 'vắn lặn'], ['chăn bông', 'chăng bông']],
     'ân / âng': [['tần ngần', 'tầng ngầng'], ['nâng niu', 'nân niu'], ['vầng trăng', 'vần trăng'], ['thân thiết', 'thâng thiết'], ['tầng lầu', 'tần lầu']],
-    'iêu / ươu': [['con hươu', 'con hiêu'], ['yêu thương', 'yươu thương'], ['bướu cổ', 'biếu cổ'], ['buổi chiều', 'buổi chườu'], ['rượu nếp', 'riệu nếp']],
+    'iêu / ươu': [['con hươu', 'con hiêu'], ['yêu thương', 'yươu thương'], ['chim khướu', 'chim khiếu'], ['buổi chiều', 'buổi chườu'], ['rượu nếp', 'riệu nếp']],
     'en / eng': [['leng keng', 'len ken'], ['khen ngợi', 'kheng ngợi'], ['cái xẻng', 'cái xẻn'], ['quen thuộc', 'queng thuộc'], ['eng éc', 'en éc']],
     'iu / ưu': [['nghỉ hưu', 'nghỉ hiu'], ['trĩu nặng', 'trữu nặng'], ['cứu giúp', 'cíu giúp'], ['líu lo', 'lứu lo'], ['bưu điện', 'biu điện']],
     'iên / iêng': [['siêng năng', 'siên năng'], ['hiền lành', 'hiềng lành'], ['cái kiềng', 'cái kiền'], ['tiếng chim', 'tiến chim'], ['biển xanh', 'biểng xanh']],
     'uôn / uông': [['buôn làng', 'buông làng'], ['luống rau', 'luốn rau'], ['cuộn chỉ', 'cuộng chỉ'], ['chuồng gà', 'chuồn gà'], ['muốn đi', 'muống đi']],
-    'ươn / ương': [['vườn rau', 'vường rau'], ['con đường', 'con đườn'], ['vươn vai', 'vương vai'], ['thương yêu', 'thươn yêu'], ['lườn cá', 'lường cá']],
-    'ao / au': [['mai sau', 'mai sao'], ['ngôi sao', 'ngôi sau'], ['rau cải', 'rao cải'], ['lao xao', 'lau xau'], ['cây cau', 'cây cao']]
+    'ươn / ương': [['vườn rau', 'vường rau'], ['con đường', 'con đườn'], ['vươn vai', 'vương vai'], ['thương yêu', 'thươn yêu'], ['con lươn', 'con lương']],
+    'ao / au': [['mai sau', 'mai sao'], ['ngôi sao', 'ngôi sau'], ['rau cải', 'rao cải'], ['lao xao', 'lau xau'], ['cháu ngoan', 'cháo ngoan']]
   };
   /* Dấu hỏi / dấu ngã: [đúng, sai] */
   const HOI_NGA = [['bãi biển', 'bải biển'], ['nghĩ ngợi', 'nghỉ ngợi'], ['sẵn sàng', 'sẳn sàng'], ['vẽ tranh', 'vẻ tranh'], ['dũng cảm', 'dủng cảm'], ['kỉ niệm', 'kĩ niệm'], ['nhỏ nhẹ', 'nhõ nhẹ'], ['đỏ thắm', 'đõ thắm'], ['rõ ràng', 'rỏ ràng'], ['mãi mãi', 'mải mải'], ['ngỡ ngàng', 'ngở ngàng'], ['giữ gìn', 'giử gìn'], ['tưởng tượng', 'tưỡng tượng'], ['sửa chữa', 'sữa chửa'], ['chim sẻ', 'chim sẽ'], ['bổ ích', 'bỗ ích']];
@@ -119,7 +119,7 @@
     ['Đà Lạt', ['đà lạt', 'Đà lạt', 'đà Lạt']],
     ['Nguyễn Văn Bình', ['nguyễn văn bình', 'Nguyễn văn Bình', 'Nguyễn Văn bình']],
     ['Đội Thiếu niên Tiền phong Hồ Chí Minh', ['đội thiếu niên tiền phong hồ chí minh', 'Đội thiếu niên tiền phong Hồ chí minh', 'Đội Thiếu Niên Tiền Phong hồ chí minh']],
-    ['Vịnh Hạ Long', ['vịnh hạ long', 'Vịnh hạ long', 'vịnh Hạ long']],
+    ['vịnh Hạ Long', ['vịnh hạ long', 'Vịnh hạ long', 'vịnh Hạ long']],
     ['Phú Quốc', ['phú quốc', 'Phú quốc', 'phú Quốc']],
     ['Trần Thị Mai Anh', ['trần thị mai anh', 'Trần thị Mai anh', 'Trần Thị mai Anh']]
   ];
@@ -138,7 +138,7 @@
   const ORDER = [
     ['Mùa hè', 'em', 'được', 'về quê', 'thăm bà'], ['Bố', 'dạy', 'em', 'tập bơi'], ['Thư viện', 'có', 'rất nhiều', 'sách hay'], ['Bà', 'kể chuyện', 'cổ tích', 'cho em'],
     ['Em', 'tự hào', 'được vào', 'Đội'], ['Ngọn hải đăng', 'soi đường', 'cho', 'tàu thuyền'], ['Mẹ', 'đan', 'chiếc áo ấm', 'cho em'], ['Chúng em', 'chào cờ', 'mỗi', 'sáng thứ Hai'],
-    ['Cô giáo', 'khen', 'bài văn', 'của Lan'], ['Biển', 'xanh', 'và', 'lấp lánh'], ['Ông', 'tưới', 'rau', 'mỗi chiều'], ['Em', 'giúp', 'bố mẹ', 'việc nhà'],
+    ['Cô giáo', 'khen', 'bài văn', 'của Lan'], ['Đàn cò', 'bay', 'về', 'tổ'], ['Ông', 'tưới', 'rau', 'mỗi chiều'], ['Em', 'giúp', 'bố mẹ', 'việc nhà'],
     ['Những bậc đá', 'dẫn', 'lên', 'đỉnh núi'], ['Cả nhà', 'quây quần', 'bên', 'mâm cơm'], ['Bạn Hùng', 'là', 'lớp trưởng', 'lớp em']
   ];
 
@@ -148,7 +148,8 @@
     ['bơi', 'Hoạt động dưới nước, phải tập mới biết.', 1], ['trường', 'Nơi em đến học mỗi ngày.', 2], ['bạn', 'Người cùng học, cùng chơi với em.', 1], ['khăn', 'Đội viên đeo … quàng đỏ.', 2],
     ['ngoại', 'Bà … là mẹ của mẹ em.', 3], ['nghề', 'Bác sĩ, giáo viên, kĩ sư là những … nghiệp.', 3], ['sóng', 'Nước biển dâng lên rồi hạ xuống thành từng đợt.', 2], ['thuyền', 'Phương tiện đi trên sông, có mái chèo.', 3],
     ['diều', 'Đồ chơi bay cao nhờ gió, có dây dài.', 2], ['chăm', 'Siêng năng: … chỉ.', 2], ['hiền', 'Trái nghĩa với dữ.', 2], ['nhanh', 'Trái nghĩa với chậm.', 2],
-    ['trăng', 'Vầng … sáng trên bầu trời đêm rằm.', 2], ['quê', 'Nơi ông bà em sống, có đồng lúa, luỹ tre.', 2], ['nấu', 'Mẹ … cơm cho cả nhà.', 1], ['giường', 'Đồ vật trong nhà để nằm ngủ.', 3]
+    ['trăng', 'Vầng … sáng trên bầu trời đêm rằm.', 2], ['quê', 'Nơi ông bà em sống, có đồng lúa, luỹ tre.', 2], ['nấu', 'Mẹ … cơm cho cả nhà.', 1], ['giường', 'Đồ vật trong nhà để nằm ngủ.', 3],
+    ['hè', 'Mùa nóng nhất trong năm, em được nghỉ học.', 1], ['ve', 'Con vật kêu râm ran trên cành cây mùa hè.', 1], ['mưa', 'Nước từ trên trời rơi xuống.', 1], ['cờ', 'Sáng thứ Hai, cả trường đứng nghiêm chào lá … Tổ quốc.', 1], ['lớp', 'Phòng học của em và các bạn.', 1], ['cá', 'Con vật sống dưới nước, bơi bằng vây.', 1]
   ];
   const letters = (w) => [...w.normalize('NFC').replace(/\s+/g, '')];
 
@@ -173,7 +174,7 @@
     { chu: CHU[2], title: 'Ông và cháu', text: 'Chiều nào ông cũng dắt em ra công viên. Ông chậm rãi bước, còn em tung tăng chạy trước. Ông dạy em gọi tên các loài cây: cây sấu, cây bàng, cây hoa sữa. Lúc ông mỏi chân, em dìu ông ngồi nghỉ trên ghế đá. Ông bảo: “Có cháu, ông như trẻ lại.”',
       qs: [['Chiều nào ông cũng dắt em đi đâu?', 'Ra công viên', ['Đi chợ', 'Về quê', 'Đến trường']], ['Ông dạy em điều gì?', 'Gọi tên các loài cây', ['Đọc thơ', 'Đánh cờ', 'Đá bóng']], ['Dấu hai chấm trong câu “Ông dạy em gọi tên các loài cây: cây sấu, …” dùng để làm gì?', 'Báo hiệu phần liệt kê', ['Kết thúc câu', 'Báo hiệu câu hỏi', 'Tách hai câu']], ['Khi ông mỏi chân, em làm gì?', 'Dìu ông ngồi nghỉ', ['Chạy về nhà', 'Gọi bố đến', 'Đi chơi tiếp']], ['Từ nào chỉ đặc điểm bước đi của ông?', 'chậm rãi', ['tung tăng', 'ghế đá', 'dìu']]] },
     { chu: CHU[3], title: 'Bác đưa thư', text: 'Bác Tâm là người đưa thư của phường em. Dù nắng hay mưa, bác vẫn đạp xe đến từng nhà. Bác nhớ tên từng người, nhớ cả ngõ nào có con chó dữ. Có lá thư của chú bộ đội gửi về, bác đi tìm suốt buổi chiều cho đúng người nhận. Ai cũng quý mến bác.',
-      qs: [['Bác Tâm làm nghề gì?', 'Đưa thư', ['Bán hàng', 'Lái xe buýt', 'Xây nhà']], ['Bác đi đưa thư bằng gì?', 'Xe đạp', ['Xe máy', 'Ô tô', 'Đi bộ']], ['Chi tiết nào cho thấy bác rất tận tâm?', 'Tìm suốt buổi chiều để trao thư đúng người', ['Bác nhớ ngõ có chó dữ', 'Bác đạp xe', 'Bác ở phường em']], ['Bác Tâm là người thế nào?', 'Chăm chỉ, tận tâm', ['Lười biếng', 'Hay quên', 'Nóng tính']], ['“Nắng” và từ nào có nghĩa trái ngược nhau trong bài?', 'mưa', ['xe', 'thư', 'chiều']]] },
+      qs: [['Bác Tâm làm nghề gì?', 'Đưa thư', ['Bán hàng', 'Lái xe buýt', 'Xây nhà']], ['Bác đi đưa thư bằng gì?', 'Xe đạp', ['Xe máy', 'Ô tô', 'Đi bộ']], ['Chi tiết nào cho thấy bác rất tận tâm?', 'Tìm suốt buổi chiều để trao thư đúng người', ['Bác hay nghỉ khi trời mưa', 'Bác đạp xe', 'Bác ở phường em']], ['Bác Tâm là người thế nào?', 'Chăm chỉ, tận tâm', ['Lười biếng', 'Hay quên', 'Nóng tính']], ['“Nắng” và từ nào có nghĩa trái ngược nhau trong bài?', 'mưa', ['xe', 'thư', 'chiều']]] },
     { chu: CHU[3], title: 'Áo ấm cho bạn vùng cao', text: 'Mùa đông, trên bản làng vùng cao rất lạnh. Liên đội trường em phát động phong trào “Áo ấm tặng bạn”. Em chọn chiếc áo khoác còn mới, gấp gọn gàng. Lan góp chiếc khăn len, Minh góp đôi tất. Cô Tổng phụ trách nói những chiếc áo sẽ sưởi ấm các bạn nhỏ đến trường.',
       qs: [['Vùng cao vào mùa đông thế nào?', 'Rất lạnh', ['Rất nóng', 'Có tuyết dày', 'Mưa to suốt ngày']], ['Liên đội phát động phong trào gì?', 'Áo ấm tặng bạn', ['Kế hoạch nhỏ thu giấy vụn', 'Trồng cây xanh', 'Đọc sách mỗi ngày']], ['Lan góp gì?', 'Chiếc khăn len', ['Đôi tất', 'Áo khoác', 'Quyển vở']], ['Việc làm của các bạn thể hiện điều gì?', 'Tình thương, chia sẻ với bạn khó khăn', ['Muốn khoe đồ mới', 'Muốn dọn tủ quần áo', 'Thích được khen']], ['Từ nào chỉ hoạt động?', 'góp', ['ấm', 'mới', 'gọn gàng']]] },
     { chu: CHU[3], title: 'Phố nhỏ của em', text: 'Phố nhà em nhỏ nhưng lúc nào cũng rộn ràng. Sáng sớm, cô bán xôi đã dọn hàng đầu ngõ. Chú thợ sửa xe ngồi dưới gốc cây sấu. Bác tổ trưởng dân phố hay nhắc mọi người giữ vệ sinh chung. Chiều chủ nhật, cả phố cùng nhau quét dọn, trồng thêm hoa. Em yêu phố nhỏ của mình.',
@@ -213,7 +214,7 @@
       (lv) => mc('Từ nào thường có trong câu khiến?', pick(['hãy', 'đừng', 'chớ']), ['quá', 'ai', 'vì sao'], { explain: 'Câu khiến thường có các từ: hãy, đừng, chớ, nhé, đi.' }),
       (lv) => mc('Từ nào thường có trong câu cảm?', pick(['ôi', 'chà', 'quá']), ['hãy', 'đừng', 'ai'], { explain: 'Câu cảm thường có các từ: ôi, chà, quá, thật, lắm.' }),
       (lv) => { const w = pick(['ai', 'gì', 'đâu', 'khi nào', 'vì sao', 'bao nhiêu']); return mc('Từ nào là từ để hỏi?', w, ['hãy', 'quá', 'và'], { explain: `“${w}” là từ để hỏi, thường có trong câu hỏi.` }); },
-      (lv) => { const k = pick(FUNC_NAMES); return mc(`Cuối ${k.toLowerCase()} thường đặt dấu gì?`, { '.': 'Dấu chấm', '?': 'Dấu chấm hỏi', '!': 'Dấu chấm than' }[MARK[k]], ['Dấu chấm', 'Dấu chấm hỏi', 'Dấu chấm than', 'Dấu phẩy'], { explain: `Cuối ${k.toLowerCase()} thường đặt dấu ${MARK[k]}` }); }
+      (lv) => { const k = pick(FUNC_NAMES); return mc(`Cuối ${k.toLowerCase()} thường đặt dấu gì?`, { '.': 'Dấu chấm', '?': 'Dấu chấm hỏi', '!': 'Dấu chấm than' }[MARK[k]], k === 'Câu khiến' ? ['Dấu chấm hỏi', 'Dấu chấm than', 'Dấu phẩy', 'Dấu hai chấm'] : ['Dấu chấm', 'Dấu chấm hỏi', 'Dấu chấm than', 'Dấu phẩy'], { explain: `Cuối ${k.toLowerCase()} thường đặt dấu ${MARK[k]}` }); }
     ]
   });
 
@@ -241,7 +242,7 @@
     gens: [
       (lv) => { const [a, b] = pick(ANTONYM); const rev = Math.random() < 0.5; const [x, y] = rev ? [b, a] : [a, b]; return mc(`Từ nào có nghĩa trái ngược với “${x}”?`, y, sample(ANTONYM.filter((p) => !p.includes(x)).map((p) => pick(p)), 3), { explain: `“${x}” trái nghĩa với “${y}”.` }); },
       (lv) => { const right = pick(ANTONYM); const wr = sample(ANTONYM.filter((p) => p !== right), 3).map((p, i, arr) => [p[0], arr[(i + 1) % arr.length][1]]); return mc('Cặp từ nào có nghĩa trái ngược nhau?', `${right[0]} – ${right[1]}`, wr.map((p) => `${p[0]} – ${p[1]}`), { explain: `“${right[0]}” và “${right[1]}” có nghĩa trái ngược nhau.` }); },
-      (lv) => { const [a, b] = pick([['to', 'nhỏ'], ['cao', 'thấp'], ['dài', 'ngắn'], ['nặng', 'nhẹ'], ['nhanh', 'chậm']]); const S = { to: 'Con voi rất to, còn con kiến thì rất …', cao: 'Cây cau thì cao, cây lúa thì …', dài: 'Thước kẻ dài, cục tẩy thì …', nặng: 'Quả dưa hấu nặng, quả nho thì …', nhanh: 'Thỏ chạy nhanh, rùa bò …' }; return mc(`Điền từ trái nghĩa thích hợp: ${S[a]}`, b, sample(ANTONYM.filter((p) => !p.includes(b) && !p.includes(a)).map((p) => p[1]), 3), { explain: `“${a}” trái nghĩa với “${b}”.` }); }
+      (lv) => { const [a, b] = pick([['to', 'nhỏ'], ['cao', 'thấp'], ['dài', 'ngắn'], ['nặng', 'nhẹ'], ['nhanh', 'chậm']]); const S = { to: 'Con voi rất to, còn con kiến thì rất …', cao: 'Cây cau thì cao, cây lúa thì …', dài: 'Thước kẻ dài, cục tẩy thì …', nặng: 'Quả dưa hấu nặng, quả nho thì …', nhanh: 'Thỏ chạy nhanh, rùa bò …' }; return mc(`Điền từ trái nghĩa thích hợp: ${S[a]}`, b, sample(ANTONYM.filter((p) => !p.includes(b) && !p.includes(a) && !['to', 'cao', 'dài', 'nặng', 'nhanh', 'rộng'].includes(p[0])).map((p) => p[1]), 3), { explain: `“${a}” trái nghĩa với “${b}”.` }); }
     ]
   });
 
@@ -251,7 +252,7 @@
       (lv) => { const cat = pick(Object.keys(TOPIC_WORDS)); const right = pick(TOPIC_WORDS[cat]); const wr = sample(Object.keys(TOPIC_WORDS).filter((c) => c !== cat), 3).map((c) => pick(TOPIC_WORDS[c])); return mc(`Từ ngữ nào thuộc chủ điểm “${cat}”?`, right, wr, { explain: `“${right}” thuộc chủ điểm ${cat}.` }); },
       (lv) => { const cat = pick(Object.keys(TOPIC_WORDS)); const grp = sample(TOPIC_WORDS[cat], 3); const odd = pick(TOPIC_WORDS[pick(Object.keys(TOPIC_WORDS).filter((c) => c !== cat))]); return mc('Từ ngữ nào KHÔNG cùng nhóm?', odd, grp, { explain: `${grp.join(', ')} thuộc chủ điểm ${cat}.` }); },
       (lv) => { const [q, a] = pick(JOB); return mc(q + ':', a, sample(JOB.map((x) => x[1]).filter((x) => x !== a), 3), { explain: `${q} ${a}.` }); },
-      (lv) => { const [q, a] = pick(KIN); return mc(q + ':', a, ['bác', 'chú', 'cậu', 'dì', 'cô', 'bà ngoại', 'ông nội'].filter((x) => x !== a).sort(() => Math.random() - 0.5).slice(0, 3), { explain: `${q} ${a}.` }); },
+      (lv) => { const [q, a] = pick(KIN); return mc(q + ':', a, ['bác', 'chú', 'cậu', 'dì', 'cô', 'bà ngoại', 'ông nội'].filter((x) => x !== a && !(q.startsWith('Chị gái của bố') && x === 'cô')).sort(() => Math.random() - 0.5).slice(0, 3), { explain: `${q} ${a}.` }); },
       (lv) => { const city = Math.random() < 0.5; const cat = city ? 'thành thị' : 'nông thôn'; return mc(`Từ ngữ nào gợi tả cảnh ${cat}?`, pick(TOPIC_WORDS[cat]), sample(TOPIC_WORDS[city ? 'nông thôn' : 'thành thị'], 3), { explain: `Các từ chỉ cảnh ${cat}: ${TOPIC_WORDS[cat].slice(0, 4).join(', ')}…` }); }
     ]
   });
@@ -262,7 +263,7 @@
     gens: [
       (lv) => spellQ(pick(SPELL_START)),
       (lv) => { const groups = [['c', 'k'], ['g', 'gh'], ['ng', 'ngh'], ['ch', 'tr'], ['s', 'x'], ['l', 'n'], ['v', 'd']]; const pair = pick(groups); const pool = SPELL_START.filter((x) => x[2].join() === pair.join()); const right = pick(pool); const ok = right[0].replace('_', right[1]); const wrong = pool.filter((x) => x !== right).slice(0, 3).map((x) => x[0].replace('_', x[2].find((o) => o !== x[1]))); return mc('Từ nào viết đúng chính tả?', ok, sample(wrong, 3), { explain: `“${ok}” viết đúng.` }); },
-      (lv) => mc('Âm “k” đứng trước những chữ cái nào?', 'i, e, ê', ['a, o, u', 'ă, â, ơ', 'ô, ư, u'], { explain: 'Viết k trước i, e, ê; viết c trước các chữ còn lại. Tương tự gh, ngh đứng trước i, e, ê.' })
+      (lv) => mc('Chữ “k” đứng trước những chữ cái nào?', 'i, e, ê', ['a, o, u', 'ă, â, ơ', 'ô, ư, u'], { explain: 'Viết k trước i, e, ê; viết c trước các chữ còn lại. Tương tự gh, ngh đứng trước i, e, ê.' })
     ]
   });
 

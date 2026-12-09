@@ -54,7 +54,7 @@
     { id: 'u9', n: 9, chu: 'Học kì 2 · Unit 9–12', name: 'In the grocery store', vi: 'Ở cửa hàng tạp hoá', letter: 'y',
       words: [['yogurt', 'sữa chua', 'yogurt'], ['yams', 'khoai lang', 'yams'], ['yo-yos', 'những cái yo-yo', 'yoyo']],
       extra: [['bread', 'bánh mì', 'bread'], ['milk', 'sữa', 'milk'], ['apples', 'những quả táo', 'apple'], ['candy', 'kẹo', 'candy']],
-      fill: [{ t: 'I want some ___.', vi: 'Tớ muốn một ít ___', only: ['yogurt', 'yams', 'bread', 'milk', 'apples', 'candy'] }],
+      fill: [{ t: 'I want some ___.', vi: 'Tớ muốn một ít ___', only: ['yogurt', 'yams', 'bread', 'milk', 'candy'] }],
       order: ['What do you want?', 'I want some yams.', 'I want some yogurt.', 'I want a yo-yo.'],
       qa: [{ q: 'What do you want?', a: 'I want some yams.', w: ['I want some yogurt.', 'I want some milk.'], pic: 'yams', vi: 'Tớ muốn ít khoai lang' }, { q: 'What do you want?', a: 'I want some yogurt.', w: ['I want some yams.', 'I want some bread.'], pic: 'yogurt', vi: 'Tớ muốn ít sữa chua' }, { q: 'What do you want?', a: 'I want a yo-yo.', w: ['I want some yams.', 'Yes, I do.'], pic: 'yoyo', vi: 'Tớ muốn một cái yo-yo' }] },
     { id: 'u10', n: 10, chu: 'Học kì 2 · Unit 9–12', name: 'At the zoo', vi: 'Ở sở thú', letter: 'z',

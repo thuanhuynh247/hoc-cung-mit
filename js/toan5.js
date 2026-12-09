@@ -37,7 +37,7 @@
       (lv) => { const a = rnd(200000, 999999), b = rnd(10000, a - 1000); return N('Đặt tính rồi tính:', a - b, { visual: column(a, '−', b), explain: `${fmt(a)} − ${fmt(b)} = ${fmt(a - b)}.` }); },
       (lv) => { const a = rnd(100, 999), b = rnd(11, 99); return N('Đặt tính rồi tính:', a * b, { visual: column(a, '×', b), explain: `${a} × ${b} = ${fmt(a * b)}.` }); },
       (lv) => { const b = rnd(11, 45), q = rnd(12, 300); return N(`${fmt(b * q)} : ${b} = ?`, q, { explain: `${fmt(b * q)} : ${b} = ${q}.` }); },
-      (lv) => { const n = rnd(1000, 99999) * 10 + rnd(0, 9); const k = pick([2, 5, 3, 9]); const ok = n % k === 0; return mc(`Số ${fmt(n)} có chia hết cho ${k} không?`, ok ? 'Có' : 'Không', ['Có', 'Không'], { keepOrder: ['Có', 'Không'], explain: { 2: 'Số chia hết cho 2 có chữ số tận cùng là 0, 2, 4, 6, 8.', 5: 'Số chia hết cho 5 có chữ số tận cùng là 0 hoặc 5.', 3: `Tổng các chữ số là ${String(n).split('').reduce((s, c) => s + +c, 0)}; số chia hết cho 3 khi tổng các chữ số chia hết cho 3.`, 9: `Tổng các chữ số là ${String(n).split('').reduce((s, c) => s + +c, 0)}; số chia hết cho 9 khi tổng các chữ số chia hết cho 9.` }[k] }); },
+      (lv) => { const n = rnd(1000, 99999) * 10 + rnd(0, 9); const ev = n % 2 === 0; return mc(`Số ${fmt(n)} là số chẵn hay số lẻ?`, ev ? 'Số chẵn' : 'Số lẻ', ['Số chẵn', 'Số lẻ'], { keepOrder: ['Số chẵn', 'Số lẻ'], explain: `Chữ số hàng đơn vị là ${n % 10}. Số có chữ số tận cùng là 0, 2, 4, 6, 8 là số chẵn; tận cùng là 1, 3, 5, 7, 9 là số lẻ.` }); },
       (lv) => { const n = rnd(1000000, 9999999); const r = Math.round(n / 100000) * 100000; return mc(`Làm tròn số ${fmt(n)} đến hàng trăm nghìn ta được:`, fmt(r), [r + 100000, r - 100000, Math.round(n / 10000) * 10000].filter((x) => x !== r && x > 0).map(fmt), { explain: `${fmt(n)} → ${fmt(r)}.` }); }
     ]
   });
@@ -80,10 +80,10 @@
     id: 'i5', chu: 'Ôn tập và bổ sung', name: 'Ôn tập hình học và đo lường', sgk: 'Bài 8 · trang 26',
     gens: [
       (lv) => { const a = rnd(5, 40), b = rnd(3, a); return N(`Hình chữ nhật dài ${a} m, rộng ${b} m. Diện tích là bao nhiêu mét vuông?`, a * b, { explain: `${a} × ${b} = ${a * b} (m²).` }); },
-      (lv) => { const a = rnd(5, 40), h = rnd(3, 30); return N(`Hình bình hành có độ dài đáy ${a} cm, chiều cao ${h} cm. Diện tích là bao nhiêu xăng-ti-mét vuông?`, a * h, { explain: `Diện tích hình bình hành = đáy × chiều cao = ${a} × ${h} = ${a * h} (cm²).` }); },
+      (lv) => { const a = rnd(5, 40); return N(`Hình vuông có cạnh ${a} cm. Diện tích là bao nhiêu xăng-ti-mét vuông?`, a * a, { explain: `Diện tích hình vuông = cạnh × cạnh = ${a} × ${a} = ${a * a} (cm²).` }); },
       (lv) => { const q = pick([['1 tấn = ? kg', 1000], ['1 km = ? m', 1000], ['1 m² = ? dm²', 100], ['1 giờ = ? phút', 60], ['1 thế kỉ = ? năm', 100], ['1 tạ = ? kg', 100]]); return N(q[0], q[1], { explain: `${q[0].replace('?', q[1])}.` }); },
       (lv) => { const a = rnd(2, 9), b = rnd(1, 9) * 100; return N(`${a} km ${b} m = ? m`, a * 1000 + b, { explain: `${a} km = ${fmt(a * 1000)} m; ${fmt(a * 1000)} + ${b} = ${fmt(a * 1000 + b)} (m).` }); },
-      (lv) => { const d1 = rnd(4, 20) * 2, d2 = rnd(3, 15) * 2; return N(`Hình thoi có hai đường chéo dài ${d1} cm và ${d2} cm. Diện tích là bao nhiêu xăng-ti-mét vuông?`, d1 * d2 / 2, { explain: `Diện tích hình thoi = tích hai đường chéo : 2 = ${d1} × ${d2} : 2 = ${d1 * d2 / 2} (cm²).` }); }
+      (lv) => { const a = rnd(5, 40), b = rnd(3, a - 1); return N(`Hình bình hành có hai cạnh liền nhau dài ${a} cm và ${b} cm. Chu vi hình bình hành là bao nhiêu xăng-ti-mét?`, (a + b) * 2, { explain: `Hình bình hành có các cạnh đối diện bằng nhau: (${a} + ${b}) × 2 = ${(a + b) * 2} (cm).` }); }
     ]
   });
 
@@ -157,7 +157,7 @@
       (lv) => { const a = dec1(1, 50, lv === 1 ? 1 : 2), b = rnd(2, 9); return D(`${vd(a)} × ${b} = ?`, a * b, { explain: `Nhân như số tự nhiên rồi đặt dấu phẩy, phần thập phân có bao nhiêu chữ số thì tách bấy nhiêu: ${vd(a * b)}.` }); },
       (lv) => { const a = dec1(1, 9, 1), b = dec1(1, 9, 1); return D(`${vd(a)} × ${vd(b)} = ?`, a * b, { explain: `Nhân như số tự nhiên, rồi tách ở tích 2 chữ số phần thập phân: ${vd(a * b)}.` }); },
       (lv) => { const k = pick([10, 100, 1000]); const a = dec1(1, 99, 3); return D(`${vd(a)} × ${fmt(k)} = ?`, a * k, { explain: `Nhân với ${fmt(k)}: chuyển dấu phẩy sang phải ${String(k).length - 1} chữ số. ${vd(a * k)}.` }); },
-      (lv) => { const k = pick([10, 100, 1000]); const a = dec1(1, 999, 1); return D(`${vd(a)} : ${fmt(k)} = ?`, a / k, { explain: `Chia cho ${fmt(k)}: chuyển dấu phẩy sang trái ${String(k).length - 1} chữ số. ${vd(a / k)}.` }); },
+      (lv) => { const k = pick([10, 100, 1000]); const a = k === 1000 ? dec1(1, 999, 0) : dec1(1, 999, 1); return D(`${vd(a)} : ${fmt(k)} = ?`, a / k, { explain: `Chia cho ${fmt(k)}: chuyển dấu phẩy sang trái ${String(k).length - 1} chữ số. ${vd(a / k)}.` }); },
       (lv) => { const k = pick([0.1, 0.01]); const a = dec1(1, 99, 1); return D(`${vd(a)} × ${vd(k)} = ?`, a * k, { explain: `Nhân với ${vd(k)} cũng như chia cho ${k === 0.1 ? 10 : 100}: ${vd(a * k)}.` }); },
       (lv) => { const b = rnd(2, 9), q = dec1(1, 30, 2); const a = Math.round(b * q * 100) / 100; return D(`${vd(a)} : ${b} = ?`, q, { explain: `Chia như số tự nhiên, khi chia đến phần thập phân thì đánh dấu phẩy ở thương: ${vd(q)}.` }); },
       (lv) => { const b = pick([0.5, 0.2, 0.25, 0.4, 1.5, 2.5]); const q = rnd(2, 40); const a = Math.round(b * q * 100) / 100; return N(`${vd(a)} : ${vd(b)} = ?`, q, { explain: `Chuyển dấu phẩy ở số chia và số bị chia sang phải cùng số chữ số rồi chia: ${q}.` }); },
@@ -197,8 +197,8 @@
       (lv) => { const a = dec1(10, 40, 1), b = dec1(5, a - 1, 1); return D(`Một mảnh vườn hình chữ nhật dài ${vd(a)} m, rộng ${vd(b)} m. Tính chu vi mảnh vườn (m).`, (a + b) * 2, { explain: `(${vd(a)} + ${vd(b)}) × 2 = ${vd((a + b) * 2)} (m).` }); },
       (lv) => { const n = rnd(3, 9), t = dec1(10, 50, 1); const s = Math.round(n * t * 10) / 10; return D(`${n} bao gạo nặng ${vd(s)} kg. Hỏi mỗi bao nặng bao nhiêu ki-lô-gam (các bao nặng bằng nhau)?`, t, { explain: `${vd(s)} : ${n} = ${vd(t)} (kg).` }); },
       (lv) => { const s = rnd(10, 60), d = rnd(1, s - 1); const big = s + d, small = s - d; return N(`Tổng hai số là ${big + small}, hiệu là ${big - small}. Tìm số bé.`, small, { explain: `Số bé = (${big + small} − ${big - small}) : 2 = ${small}.` }); },
-      (lv) => { const n = rnd(2, 9); return D(`${fr(n, 4)} viết dưới dạng số thập phân là:`, n / 4, { explain: `${n} : 4 = ${vd(n / 4)}.` }); },
-      (lv) => mc('Số thập phân 0,5 bằng bao nhiêu phần trăm?', '50%', ['5%', '0,5%', '500%'], { explain: '0,5 = 50/100 = 50%.' })
+      (lv) => { const n = pick([1, 2, 3, 5, 6, 7, 9]); return D(`${fr(n, 4)} viết dưới dạng số thập phân là:`, n / 4, { explain: `${n} : 4 = ${vd(n / 4)}.` }); },
+      (lv) => (() => { const n = pick([1, 2, 3, 4, 5, 6, 7, 8, 9]); return mc(`Số thập phân 0,${n} viết thành phân số thập phân là:`, `${n}/10`, [`${n}/100`, `1/${n === 1 ? 2 : n}`, `${n * 10}/10`], { explain: `0,${n} là ${n} phần mười, viết là ${n}/10.` }); })()
     ]
   });
 
