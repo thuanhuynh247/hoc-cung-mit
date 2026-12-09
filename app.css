@@ -475,3 +475,6 @@ input, select, textarea { font-size: max(16px, 1em); }
 .opt .en-w { font-family: Andika, Nunito, sans-serif; font-size: 1.25rem; font-weight: 700; margin-left: 8px; }
 @media (max-width: 420px) { .en-listen { gap: 8px; margin-bottom: 8px; } .en-listen .en-play { min-height: 44px; padding: 0 16px; } .en-text { font-size: 1.3rem; } }
 @media print { .en-listen { display: none; } }
+.num-badge { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--eng-bg); color: var(--eng); border: 2px solid var(--eng); font: 800 1.2rem Lexend, Nunito, sans-serif; }
+.num-badge.big { width: 112px; height: 112px; font-size: 3rem; border-radius: 24px; }
+@media (max-width: 420px) { .num-badge.big { width: 96px; height: 96px; font-size: 2.6rem; } }
