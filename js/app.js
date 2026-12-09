@@ -2,22 +2,24 @@
 (function () {
   const { shuffle, pick, esc, img } = window.U;
   /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Thêm lớp mới: thêm tệp chủ đề và một mục ở đây. */
-  const mkSubj = (toan, tv) => ({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } });
+  const mkSubj = (toan, tv, ta) => Object.assign({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } }, ta ? { ta: { name: 'Tiếng Anh', topics: ta.topics, color: 'eng', book: 'Tiếng Anh {n} (Global Success)' } } : {});
   const idsOf = (ts) => ts.map((t) => t.id);
   const GRADES = [
-    { id: 1, name: 'Lớp 1', subjects: mkSubj(window.TOAN1, window.TV1), tvMod: window.TV1, readN: 3, readTopics: [],
+    { id: 1, name: 'Lớp 1', subjects: mkSubj(window.TOAN1, window.TV1, window.TA1), tvMod: window.TV1, readN: 3, readTopics: [],
       exams: [
         { id: 'l1-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['a1', 'a2', 'a3', 'a4', 'a5'], n: 10, minutes: 30 },
         { id: 'l1-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN1.topics), n: 12, minutes: 35 },
         { id: 'l1-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['b1', 'b2', 'b3', 'b7', 'b8', 'b9'], n: 10, minutes: 30, reading: ['giua'] },
-        { id: 'l1-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV1.topics), n: 12, minutes: 35, reading: true }
+        { id: 'l1-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV1.topics), n: 12, minutes: 35, reading: true },
+        { id: 'l1-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA1.topics), n: 12, minutes: 25 }
       ] },
-    { id: 2, name: 'Lớp 2', subjects: mkSubj(window.TOAN, window.TV), tvMod: window.TV, readN: 4, readTopics: ['t11', 't12'],
+    { id: 2, name: 'Lớp 2', subjects: mkSubj(window.TOAN, window.TV, window.TA2), tvMod: window.TV, readN: 4, readTopics: ['t11', 't12'],
       exams: [
         { id: 'gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11'], n: 10, minutes: 35 },
         { id: 'ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN.topics), n: 15, minutes: 40 },
         { id: 'gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['t1', 't2', 't3', 't5', 't6', 't8', 't9', 't11', 't13'], n: 12, minutes: 35, reading: ['Em lớn lên từng ngày', 'Đi học vui sao'] },
-        { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV.topics), n: 16, minutes: 40, reading: true }
+        { id: 'ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV.topics), n: 16, minutes: 40, reading: true },
+        { id: 'ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA2.topics), n: 14, minutes: 30 }
       ] },
     { id: 3, name: 'Lớp 3', subjects: mkSubj(window.TOAN3, window.TV3), tvMod: window.TV3, readN: 4, readTopics: ['e12', 'e13'],
       exams: [
@@ -51,7 +53,7 @@
   READY.forEach((gr) => { const of = (src, subj) => ((window[src] || {})[gr.id] || []).map((t) => Object.assign({}, t, { subj, grade: gr.id })); gr.challenge = of('THUTHACH', 'toan').concat(of('THUTHACH_TV', 'tv')); });
   const CHALL = READY.flatMap((gr) => gr.challenge);
   const gradeOf = (p) => READY.find((x) => x.id === ((p && p.grade) || 2)) || READY.find((x) => x.id === 2);
-  const topicsOf = (gr) => ['toan', 'tv'].flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
+  const topicsOf = (gr) => Object.keys(gr.subjects).flatMap((k) => gr.subjects[k].topics.map((t) => ({ ...t, subj: k, grade: gr.id })));
   const EVERY = READY.flatMap(topicsOf);
   const topicById = (id) => EVERY.find((t) => t.id === id) || CHALL.find((t) => t.id === id);
   /* Khối lớp của bé đang học quyết định môn, chủ đề và đề ôn hiển thị */
@@ -171,6 +173,16 @@
       speechSynthesis.speak(u);
     } catch (e) { }
   };
+
+  /* Giọng tiếng Anh của trình duyệt cho môn Tiếng Anh (không tạo tệp âm thanh). Máy không có giọng thì hiện chữ để bé đọc. */
+  let enVoice = null;
+  const pickEn = () => { if (!canSpeak) return null; const vs = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang)); return vs.find((v) => /en[-_](US|GB)/i.test(v.lang) && /female|samantha|google|zira|aria|jenny|libby|sonia/i.test(v.name)) || vs.find((v) => /en[-_](US|GB)/i.test(v.lang)) || vs[0] || null; };
+  const speakEn = (text, slow) => {
+    if (!text || !canSpeak) return;
+    if (!enVoice) enVoice = pickEn();
+    try { GI.stop(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = enVoice ? enVoice.lang : 'en-US'; if (enVoice) u.voice = enVoice; u.rate = slow ? 0.55 : 0.8; speechSynthesis.speak(u); } catch (e) { }
+  };
+  const enBtn = (q, shown) => `<div class="en-listen">${canSpeak ? `<button class="btn en-play" data-act="speak-en" aria-label="Nghe tiếng Anh">🔊 Nghe</button><button class="ghost small" data-act="speak-en" data-slow="1" aria-label="Nghe chậm">🐢 Nghe chậm</button>` : ''}${shown || !canSpeak || !q.listen ? `<span class="en-text" lang="en">${esc(q.en)}</span>` : ''}</div>`;
 
   /* Pháo giấy cuối bài: vẽ trên canvas, khoảng 2 giây, chạm là tắt, không chạy khi máy bật "giảm chuyển động" */
   const confetti = () => {
@@ -338,6 +350,7 @@
   const YARD = {
     toan: { x: 14, door: [74, 156], label: 'LỚP TOÁN', roof: '#2e6fb8', wall: '#e3edf9', icon: 'ruler' },
     tv: { x: 140, door: [200, 156], label: 'LỚP TIẾNG VIỆT', roof: '#b0532c', wall: '#fbeadf', icon: 'book' },
+    ta: { x: 140, door: [200, 156], label: 'LỚP TIẾNG ANH', roof: '#1f8a70', wall: '#e2f5ee', icon: 'speaker' },
     exam: { x: 266, door: [326, 156], label: 'PHÒNG THI', roof: '#6b4fa3', wall: '#ede7f6', icon: 'trophy' },
     lib: { door: [62, 272], label: 'PHIẾU BÀI TẬP', icon: 'notebook' },
     rank: { door: [159, 284] },
@@ -347,7 +360,7 @@
   const yard = (p) => {
     const sub = (k) => { const t = SUBJECTS[k].topics; return `${t.filter((x) => topicStat(p, x.id).best >= 2).length}/${t.length} bài vững`; };
     const bestExam = Math.max(-1, ...(p.history || []).filter((h) => h.exam && EXAMS.some((e) => e.id === h.exam)).map((h) => h.mark));
-    const meta = { toan: sub('toan'), tv: sub('tv'), exam: bestExam >= 0 ? `cao nhất ${bestExam} điểm` : `${EXAMS.length} đề ôn`, lib: 'in ra giấy', gift: `${(p.stickers || []).length} nhãn` };
+    const meta = { toan: sub('toan'), tv: sub('tv'), ta: SUBJECTS.ta ? sub('ta') : '', exam: bestExam >= 0 ? `cao nhất ${bestExam} điểm` : `${EXAMS.length} đề ôn`, lib: 'in ra giấy', gift: `${(p.stickers || []).length} nhãn` };
     yardMeta = meta;
     const big = (k) => {
       const b = YARD[k], x = b.x, cx = x + 60;
@@ -370,6 +383,13 @@
         <text x="${cx}" y="284" text-anchor="middle" class="ys" fill="${col}">${b.label}</text>
         <text x="${cx}" y="296" text-anchor="middle" class="ym">${esc(meta[k])}</text></g>`;
     };
+    /* Lớp có Tiếng Anh: 4 nhà, thu nhỏ còn 82% để vừa sân */
+    const row4 = () => {
+      const keys = ['toan', 'tv'].concat(SUBJECTS.ta ? ['ta'] : [], ['exam']);
+      if (keys.length === 3) { keys.forEach((k) => { yardDoor[k] = YARD[k].door; }); return keys.map((k) => big(k)).join(''); }
+      const sc = 0.82, ty = 190 * (1 - sc);
+      return keys.map((k, i) => { const X = 2 + i * 99, b = YARD[k]; yardDoor[k] = [X + 60 * sc, ty + 156 * sc]; return `<g transform="translate(${X - b.x * sc} ${ty}) scale(${sc})">${big(k)}</g>`; }).join('');
+    };
     const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" aria-hidden="true"><rect x="-3" y="0" width="6" height="16" fill="#8a5a33"/><circle cx="0" cy="-6" r="14" fill="#4f9e4f"/><circle cx="-8" cy="0" r="9" fill="#5cb85c"/><circle cx="8" cy="-1" r="9" fill="#5cb85c"/></g>`;
     const av = AV_IMG[p.avatar];
     return `<section class="yard" id="yard-host" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
@@ -381,7 +401,7 @@
         <rect y="100" width="400" height="204" fill="#a9d98a"/>
         <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".85"/>
         ${tree(392, 112, .8)}${tree(8, 205, .8)}${tree(392, 205, .8)}
-        ${big('toan')}${big('tv')}${big('exam')}
+        ${row4()}
         <g class="yb" data-act="yard-go" data-to="rank" role="button" tabindex="0" aria-label="bảng vàng ${G.name.toLowerCase()}">
           <rect x="128" y="238" width="20" height="22" fill="#c0c7d0" stroke="#8a7a5c"/><rect x="148" y="226" width="22" height="34" fill="#ffd34d" stroke="#8a7a5c"/><rect x="170" y="244" width="20" height="16" fill="#e0a370" stroke="#8a7a5c"/>
           <text x="159" y="246" text-anchor="middle" class="ys" fill="#7a5200">1</text><image href="img/e/trophy.svg" x="146" y="198" width="26" height="26"/>
@@ -426,7 +446,7 @@
       <p class="note">Bảng vàng chỉ để vui và khích lệ. Học đều mỗi ngày quan trọng hơn đứng thứ mấy.</p></main>`;
   };
   /* Sân trường 3D (js/san-truong.js + three.js tải khi cần). Máy không hỗ trợ, tắt hiệu ứng hoặc ba mẹ chọn bản 2D thì giữ sân 2D ở trên. */
-  let yardMeta = {}, threeP = null, friendsCache = {};
+  let yardMeta = {}, yardDoor = {}, threeP = null, friendsCache = {};
   const can3d = () => !!window.SanTruong && window.SanTruong.supported() && fxOn();
   const use3d = () => can3d() && DB.settings.yard3d !== false;
   const loadThree = () => threeP || (threeP = new Promise((res, rej) => { if (window.THREE) return res(); const sc = document.createElement('script'); sc.src = 'js/vendor/three.min.js'; sc.onload = () => res(); sc.onerror = () => { threeP = null; rej(new Error('three')); }; document.head.appendChild(sc); }));
@@ -452,6 +472,7 @@
         buildings: {
           toan: { label: 'Lớp Toán', sub: m.toan, icon: 'img/e/ruler.svg', star: done('toan') },
           tv: { label: 'Lớp Tiếng Việt', sub: m.tv, icon: 'img/e/book.svg', star: done('tv') },
+          ...(SUBJECTS.ta ? { ta: { label: 'Lớp Tiếng Anh', sub: m.ta, icon: 'img/e/speaker.svg', star: done('ta') } } : {}),
           exam: { label: 'Phòng thi', sub: m.exam, icon: 'img/e/trophy.svg' },
           lib: { label: 'Phiếu bài tập', sub: m.lib, icon: 'img/e/notebook.svg' },
           gift: { label: 'Tủ nhãn dán', sub: m.gift, icon: 'img/e/gift.svg' },
@@ -467,7 +488,7 @@
   };
   let yardBusy = false;
   const yardAction = (to) => {
-    if (to === 'toan' || to === 'tv') return go('subject', { s: to });
+    if (SUBJECTS[to]) return go('subject', { s: to });
     if (to === 'rank') return openRank();
     if (to === 'lib') return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
     const el = document.getElementById(to === 'exam' ? 'exams' : 'stickers');
@@ -478,7 +499,7 @@
     const me_ = document.getElementById('yard-me');
     if (!me_ || !fxOn()) return yardAction(to);
     yardBusy = true; sfx('tap');
-    const [x, y] = YARD[to].door;
+    const [x, y] = yardDoor[to] || YARD[to].door;
     me_.classList.add('walk'); me_.style.transform = `translate(${x}px, ${y}px)`;
     setTimeout(() => { yardBusy = false; me_.classList.remove('walk'); yardAction(to); if (to === 'exam' || to === 'gift') me_.style.transform = `translate(${yardHome[0]}px, ${yardHome[1]}px)`; }, 650);
   };
@@ -509,7 +530,7 @@
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
-      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống). Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
+      <h1 class="page-title ${sub.color}">${sub.name} ${G.id} · Học kì 1</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–8 sách ${sub.book.replace('{n}', G.id)}. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
       ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}
@@ -587,7 +608,7 @@
       ${exam && Q.deadline ? `<div class="timer" id="timer"></div>` : ''}
       <section class="qcard">${renderVisual(q)}
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
-        ${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
+        ${q.en && (!q.enAfter || answered) ? enBtn(q, answered) : q.enAfter && answered ? enBtn({ en: q.enAfter }, true) : ''}${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
         ${answered ? `<div class="row end next-row"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
@@ -619,7 +640,7 @@
         else if (q.kind === 'num') body = g1 ? `<div class="blank">Trả lời: <span class="ans-box"></span>${q.unit ? ' ' + q.unit : ''}</div>` : `<div class="blank">Trả lời: ……………${q.unit ? ' ' + q.unit : ''}</div>`;
         else if (q.kind === 'spell') body = `<div class="order-print">${q.tiles.map((t) => `<span>${esc(t)}</span>`).join(' / ')}</div><div class="blank">→ ${'＿ '.repeat(q.tiles.length)}</div>`;
         else body = `<div class="order-print">${q.parts.map((p) => `<span>${esc(p.t)}</span>`).join(' / ')}</div><div class="blank">→ ……………………………………………………</div>`;
-        return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}${g1 ? '<span class="q-star" aria-hidden="true">☆</span>' : ''}</li>`;
+        return `<li class="pq">${q.passage ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.pq || q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}${g1 ? '<span class="q-star" aria-hidden="true">☆</span>' : ''}</li>`;
       };
       const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? ansN(q) : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← Chọn lại</button><button class="btn" data-act="print">In phiếu</button><button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button></div>
@@ -650,7 +671,7 @@
       const weak = EVERY.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 3);
       const hist = (p.history || []).slice(-8).reverse();
       return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít · ${Object.values(p.cups || {}).filter((c) => c.best).length} cúp thử thách</small><label class="kid-grade">Đang học <select data-act="kid-grade" data-id="${p.id}">${READY.map((x) => `<option value="${x.id}" ${gradeOf(p).id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label></div></header>
-        <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${t.subj === 'toan' ? 'Toán' : 'Tiếng Việt'} ${t.grade}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
+        <div class="kid-grid"><div><h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Sao</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${({ toan: 'Toán', tv: 'Tiếng Việt', ta: 'Tiếng Anh' })[t.subj]} ${t.grade}: ${esc(t.name)}</td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${stars(s.best)}</td></tr>` : ''; }).join('') || '<tr><td colspan="3">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
         <div class="kid-school"><h3>Lớp, trường và bảng xếp hạng</h3>${schoolFields(p, p.id)}
@@ -686,7 +707,9 @@
     if (S.view === 'home') mount3d(); else if (window.SanTruong) window.SanTruong.pause();
     if (S.view === 'quiz') {
       const Q = S.quiz;
-      if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
+      const qn = Q.items[Q.i];
+      if (qn.en && !qn.enAfter && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speakEn(qn.en), 300); }
+      else if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
       const nb = document.getElementById('next-btn'); if (nb) nb.focus({ preventScroll: true });
       if (!Q.answered && Q.topFor !== Q.i) { Q.topFor = Q.i; window.scrollTo(0, 0); }
       tickTimer();
@@ -851,6 +874,7 @@
       case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
       case 'quit': return go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
       case 'speak': return speak(Q.items[Q.i].q);
+      case 'speak-en': { const q = Q.items[Q.i]; return speakEn(Q.answered && q.enAfter ? q.enAfter : q.en, b.dataset.slow === '1'); }
       case 'test-voice': return speak(L.hello);
       case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
@@ -859,7 +883,7 @@
       case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(numOk(q, Q.input), Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
       case 'unpick': Q.order.splice(+b.dataset.k, 1); return render();
-      case 'submit-order': { const q = Q.items[Q.i]; if (q.kind === 'spell') { const w = Q.order.map((i) => q.tiles[i]).join(''); return answer(w === q.answer.replace(/\s+/g, ''), w); } const s = Q.order.map((i) => q.parts[i].t).join(' ') + '.'; return answer(s === q.answer, s); }
+      case 'submit-order': { const q = Q.items[Q.i]; if (q.kind === 'spell') { const w = Q.order.map((i) => q.tiles[i]).join(''); return answer(w === q.answer.replace(/\s+/g, ''), w); } const s = Q.order.map((i) => q.parts[i].t).join(' ') + (q.end || '.'); return answer(s === q.answer, s); }
       case 'spell-hint': { const q = Q.items[Q.i]; const first = G.tvMod.letters(q.answer)[0]; const idx = q.tiles.findIndex((t, i) => t === first); Q.order = [idx]; Q.hinted = true; return render(); }
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();

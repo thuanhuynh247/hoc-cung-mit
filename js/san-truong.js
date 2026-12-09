@@ -35,11 +35,15 @@
   const PLACES = {
     toan: { x: -11, z: -8, w: 7, d: 6, h: 4.4, wall: '#e3edf9', roof: '#2e6fb8', trim: '#1f4f86' },
     tv: { x: 0, z: -9, w: 8.4, d: 6, h: 6, wall: '#fbeadf', roof: '#c0582f', trim: '#8a3a1a', floors: 2 },
+    ta: { x: 4.8, z: -8, w: 7, d: 6, h: 4.4, wall: '#e2f5ee', roof: '#1f8a70', trim: '#14634f' },
     exam: { x: 11, z: -8, w: 7, d: 6, h: 4.4, wall: '#ede7f6', roof: '#6b4fa3', trim: '#4a3478' },
     lib: { x: -12.5, z: 5, w: 5, d: 4, h: 3, wall: '#fff3d6', roof: '#2e7a4b', trim: '#1d5533' },
     gift: { x: 12.5, z: 5, w: 5, d: 4, h: 3, wall: '#fff0e8', roof: '#c2410c', trim: '#7c2a08' }
   };
   const RANK = { x: -5, z: 3.5 };
+  /* Lớp có Tiếng Anh (lớp 1, 2): 4 nhà hàng sau dàn đều; lớp khác ẩn nhà Tiếng Anh */
+  const ROW3 = { toan: -11, tv: 0, exam: 11 }, ROW4 = { toan: -14.4, tv: -4.8, ta: 4.8, exam: 14.4 };
+  function layout(has4) { const X = has4 ? ROW4 : ROW3; ['toan', 'tv', 'ta', 'exam'].forEach((k) => { const h = W.houses[k]; if (!h) return; h.visible = k in X; const x = k in X ? X[k] : 1000; h.position.x = x; h.userData.door.x = x; }); }
   const BOUNDS = { x0: -15, x1: 15, z0: -3.6, z1: 10.5 };
 
   function building(key, P) {
@@ -351,7 +355,7 @@
   function mount(host, opts) {
     if (!T() || !supported()) return false;
     try { if (!W) build(host); } catch (e) { console.warn('san truong 3D', e); W = null; return false; }
-    W.opts = opts; W.host = host;
+    W.opts = opts; W.host = host; layout(!!opts.buildings.ta);
     host.classList.add('has3d'); host.appendChild(W.wrap);
     /* hình bé, Mít, các bạn trên bục */
     if (W.meSrc !== opts.avatarSrc) { if (W.meSprite) W.me.remove(W.meSprite); W.meSprite = sprite(opts.avatarSrc, 1.7); W.me.add(W.meSprite); W.meSrc = opts.avatarSrc; }

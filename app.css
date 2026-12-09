@@ -4,7 +4,7 @@
   --bg: #f1f6ea; --card: #ffffff; --ink: #1d2a1b; --muted: #58684f; --line: #d6e2cb;
   --accent: #2e7a4b; --accent-ink: #1c5533; --warm: #e8a521; --hi: #fff2c8;
   --good: #23854d; --good-bg: #e2f5e8; --bad: #c8473f; --bad-bg: #fde8e5;
-  --math: #2e6fb8; --math-bg: #e4eefa; --viet: #b0532c; --viet-bg: #fbeadf;
+  --math: #2e6fb8; --math-bg: #e4eefa; --viet: #b0532c; --viet-bg: #fbeadf; --eng: #1f8a70; --eng-bg: #e2f5ee;
   --leaf: #3d8b4f; --fruit: #c9d86a; --fruit-edge: #7f9532; --blush: #f19a8c;
   --display: "Lexend", "Segoe UI", system-ui, sans-serif; --body: "Nunito", "Segoe UI", system-ui, sans-serif;
   --r: 14px;
@@ -14,7 +14,7 @@
     --bg: #121811; --card: #1b2419; --ink: #edf3e6; --muted: #a5b49c; --line: #2f3d2c;
     --accent: #6cc28b; --accent-ink: #bfeccb; --warm: #f2bd48; --hi: #3a3219;
     --good: #5fd08a; --good-bg: #183323; --bad: #f2837a; --bad-bg: #3b1d1a;
-    --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318;
+    --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318; --eng: #6fd3b5; --eng-bg: #15332b;
     --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark;
   }
 }
@@ -22,7 +22,7 @@
   --bg: #121811; --card: #1b2419; --ink: #edf3e6; --muted: #a5b49c; --line: #2f3d2c;
   --accent: #6cc28b; --accent-ink: #bfeccb; --warm: #f2bd48; --hi: #3a3219;
   --good: #5fd08a; --good-bg: #183323; --bad: #f2837a; --bad-bg: #3b1d1a;
-  --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318;
+  --math: #7fb2ef; --math-bg: #192a3f; --viet: #f0a07a; --viet-bg: #3a2318; --eng: #6fd3b5; --eng-bg: #15332b;
   --leaf: #5fb06f; --fruit: #a9b955; --fruit-edge: #d3e07c; --blush: #e98a7c; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -465,3 +465,13 @@ input, select, textarea { font-size: max(16px, 1em); }
   .pic.big { width: 72px; height: 72px; }
   .feedback { padding: 8px 10px; } .feedback .mascot { width: 40px; height: 40px; }
 }
+
+/* Tiếng Anh lớp 1-2: nút nghe giọng tiếng Anh, chữ tiếng Anh */
+.subject.eng { background: var(--eng-bg); } .subject.eng:hover { border-color: var(--eng); } .eng .s-ico { color: var(--eng); }
+.exam.eng { border-left-color: var(--eng); } .page-title.eng { color: var(--eng); }
+.en-listen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 12px; }
+.en-listen .en-play { background: var(--eng); font-size: 1.15rem; min-height: 48px; padding: 0 22px; }
+.en-text { font-family: Andika, Nunito, sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--eng); letter-spacing: .02em; }
+.opt .en-w { font-family: Andika, Nunito, sans-serif; font-size: 1.25rem; font-weight: 700; margin-left: 8px; }
+@media (max-width: 420px) { .en-listen { gap: 8px; margin-bottom: 8px; } .en-listen .en-play { min-height: 44px; padding: 0 16px; } .en-text { font-size: 1.3rem; } }
+@media print { .en-listen { display: none; } }
