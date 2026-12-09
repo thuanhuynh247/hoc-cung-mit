@@ -32,12 +32,14 @@
         { id: 'l3-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA3.topics.slice(0, 10)), n: 16, minutes: 35 },
         { id: 'l3-hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA3.topics.slice(10)), n: 16, minutes: 35 }
       ] },
-    { id: 4, name: 'Lớp 4', subjects: mkSubj(window.TOAN4, window.TV4), tvMod: window.TV4, readN: 5, readTopics: ['h11', 'h12'],
+    { id: 4, name: 'Lớp 4', subjects: mkSubj(window.TOAN4, window.TV4, window.TA4), tvMod: window.TV4, readN: 5, readTopics: ['h11', 'h12'],
       exams: [
         { id: 'l4-gk-toan', subj: 'toan', name: 'Đề ôn giữa học kì 1 · Toán', topics: ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], n: 14, minutes: 40 },
         { id: 'l4-ck-toan', subj: 'toan', name: 'Đề ôn cuối học kì 1 · Toán', topics: idsOf(window.TOAN4.topics), n: 18, minutes: 40 },
         { id: 'l4-gk-tv', subj: 'tv', name: 'Đề ôn giữa học kì 1 · Tiếng Việt', topics: ['h1', 'h2', 'h5', 'h8', 'h9', 'h10', 'h11'], n: 15, minutes: 40, reading: [window.TV4.CHU[0], window.TV4.CHU[1]] },
-        { id: 'l4-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV4.topics), n: 20, minutes: 40, reading: true }
+        { id: 'l4-ck-tv', subj: 'tv', name: 'Đề ôn cuối học kì 1 · Tiếng Việt', topics: idsOf(window.TV4.topics), n: 20, minutes: 40, reading: true },
+        { id: 'l4-ck-ta', subj: 'ta', name: 'Đề ôn cuối học kì 1 · Tiếng Anh', topics: idsOf(window.TA4.topics.slice(0, 10)), n: 18, minutes: 35 },
+        { id: 'l4-hk2-ta', subj: 'ta', name: 'Đề ôn cuối học kì 2 · Tiếng Anh', topics: idsOf(window.TA4.topics.slice(10)), n: 18, minutes: 35 }
       ] },
     { id: 5, name: 'Lớp 5', subjects: mkSubj(window.TOAN5, window.TV5), tvMod: window.TV5, readN: 5, readTopics: ['k11', 'k12'],
       exams: [

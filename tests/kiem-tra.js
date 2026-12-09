@@ -3,11 +3,11 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
-for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topics, ...W.TOAN3.topics, ...W.TV3.topics, ...W.TOAN4.topics, ...W.TV4.topics, ...W.TOAN5.topics, ...W.TV5.topics, ...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics].map((t) => [t, W.TV1.topics.includes(t) ? W.TV1.letters : W.TV3.topics.includes(t) ? W.TV3.letters : W.TV4.topics.includes(t) ? W.TV4.letters : W.TV5.topics.includes(t) ? W.TV5.letters : W.TV.letters])) {
+for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topics, ...W.TOAN3.topics, ...W.TV3.topics, ...W.TOAN4.topics, ...W.TV4.topics, ...W.TOAN5.topics, ...W.TV5.topics, ...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics, ...W.TA4.topics].map((t) => [t, W.TV1.topics.includes(t) ? W.TV1.letters : W.TV3.topics.includes(t) ? W.TV3.letters : W.TV4.topics.includes(t) ? W.TV4.letters : W.TV5.topics.includes(t) ? W.TV5.letters : W.TV.letters])) {
   for (let lv = 1; lv <= 3; lv++) for (const g of t.gens) for (let k = 0; k < 400; k++) {
     const q = g(lv); n++;
     if (!q || !q.q) { bad(t, q || {}, 'không có câu hỏi'); continue; }
@@ -31,7 +31,7 @@ for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...
   }
 }
 /* Tiếng Anh: hình của lựa chọn phải có, lựa chọn hình không trùng, câu nghe phải có q.en, câu xếp từ ráp lại đúng đáp án */
-for (const t of [...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics]) for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 300; k++) {
+for (const t of [...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics, ...W.TA4.topics]) for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 300; k++) {
   const q = gfn(lv), all = (q.visual || '') + JSON.stringify((q.options || []).map((o) => (o && o.html) || ''));
   for (const m of all.matchAll(/img\/e\/([a-z]+)\.svg/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.svg'))) bad(t, q, 'thiếu hình ' + m[1]);
   if (q.kind === 'mc') { const ks = q.options.map(String); if (new Set(ks).size !== ks.length) bad(t, q, 'lựa chọn trùng ' + ks.join(',')); if (q.options.length < (lv === 1 ? 2 : 2)) bad(t, q, 'ít lựa chọn'); }
@@ -40,9 +40,9 @@ for (const t of [...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics]) for (let lv
   if (q.kind === 'spell' && q.tiles.join('') === q.answer) bad(t, q, 'chữ chưa trộn');
 }
 for (const [w, h] of [...W.TV.SPELL_GAME, ...W.TV3.SPELL_GAME, ...W.TV4.SPELL_GAME, ...W.TV5.SPELL_GAME]) if (fold(h).split(/[^a-z0-9]+/).includes(fold(w))) errs.push('lời đố lộ đáp án: ' + w);
-const ids = [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topics, ...W.TOAN3.topics, ...W.TV3.topics, ...W.TOAN4.topics, ...W.TV4.topics, ...W.TOAN5.topics, ...W.TV5.topics, ...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics].map((t) => t.id); if (new Set(ids).size !== ids.length) errs.push('trùng mã chủ đề');
+const ids = [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topics, ...W.TOAN3.topics, ...W.TV3.topics, ...W.TOAN4.topics, ...W.TV4.topics, ...W.TOAN5.topics, ...W.TV5.topics, ...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics, ...W.TA4.topics].map((t) => t.id); if (new Set(ids).size !== ids.length) errs.push('trùng mã chủ đề');
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
-console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đề Toán, ${W.TV1.topics.length} chủ đề Tiếng Việt. Lớp 2: ${W.TOAN.topics.length} Toán, ${W.TV.topics.length} Tiếng Việt. Lớp 3: ${W.TOAN3.topics.length} Toán, ${W.TV3.topics.length} Tiếng Việt. Lớp 4: ${W.TOAN4.topics.length} Toán, ${W.TV4.topics.length} Tiếng Việt. Lớp 5: ${W.TOAN5.topics.length} Toán, ${W.TV5.topics.length} Tiếng Việt. Tiếng Anh: lớp 1 ${W.TA1.topics.length}, lớp 2 ${W.TA2.topics.length}, lớp 3 ${W.TA3.topics.length} Unit. Không có lỗi.`);
+console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đề Toán, ${W.TV1.topics.length} chủ đề Tiếng Việt. Lớp 2: ${W.TOAN.topics.length} Toán, ${W.TV.topics.length} Tiếng Việt. Lớp 3: ${W.TOAN3.topics.length} Toán, ${W.TV3.topics.length} Tiếng Việt. Lớp 4: ${W.TOAN4.topics.length} Toán, ${W.TV4.topics.length} Tiếng Việt. Lớp 5: ${W.TOAN5.topics.length} Toán, ${W.TV5.topics.length} Tiếng Việt. Tiếng Anh: lớp 1 ${W.TA1.topics.length}, lớp 2 ${W.TA2.topics.length}, lớp 3 ${W.TA3.topics.length}, lớp 4 ${W.TA4.topics.length} Unit. Không có lỗi.`);
 /* PWA: mọi tệp trong danh sách lưu sẵn của sw.js phải tồn tại, và danh sách phải mới nhất (chạy node tools/cap-nhat-sw.js). */
 {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
