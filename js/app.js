@@ -230,10 +230,19 @@
     const q = makeQuestion(Q.topicIds, lv, new Set(Q.items.map((x) => x.q + JSON.stringify(x.options || x.answer) + (x.visual || '').length)));
     if (q) Q.items[Q.i + 1] = q;
   };
+  /* Hình minh hoạ tự động cho câu Toán/Tiếng Việt chưa có hình: hình các sự vật trong đề, bỏ những từ có trong đáp án và phương án để không lộ đáp án */
+  const TA_IDS = new Set(READY.flatMap((g) => (g.subjects.ta ? g.subjects.ta.topics.map((t) => t.id) : [])));
+  const autoPics = (q, t) => {
+    if (q.visual || TA_IDS.has(t.id) || q.kind === 'order' || q.kind === 'spell') return q;
+    const opt = (q.options || []).map((o) => (typeof o === 'string' ? o : o.t || '')).join(' ') + ' ' + (typeof q.answer === 'string' ? q.answer : '');
+    const ns = window.U.picWords(q.q, opt);
+    if (ns.length) q.visual = `<div class="pic-sum">${ns.slice(0, 3).map((n) => img(n, '', 'pic big')).join('')}</div>`;
+    return q;
+  };
   const makeQuestion = (topicIds, lv, seen) => {
     for (let k = 0; k < 12; k++) {
       const t = topicById(pick(topicIds));
-      const q = pick(t.gens)(lv);
+      const q = autoPics(pick(t.gens)(lv), t);
       const sig = q.q + JSON.stringify(q.options || q.answer) + (q.visual || '').length;
       if (!seen.has(sig) || k === 11) { seen.add(sig); q.topic = t.id; q.level = lv; return q; }
     }
