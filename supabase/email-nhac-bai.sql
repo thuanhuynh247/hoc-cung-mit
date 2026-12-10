@@ -14,11 +14,13 @@ create table if not exists public.hcm_cau_hinh (k text primary key, v text not n
 alter table public.hcm_cau_hinh enable row level security;
 revoke all on public.hcm_cau_hinh from anon, authenticated;
 insert into public.hcm_cau_hinh (k, v) values
-  ('nguoi_gui', 'Học cùng Mít <nhac@hoc.huynhanhthuan.com>'),
+  ('nguoi_gui', 'Học cùng Mít <hello@huynhanhthuan.com>'),
   ('trang', 'https://hoc.huynhanhthuan.com'),
   ('gioi_han_ngay', '140'),     -- Mailtrap miễn phí: 150/ngày, chừa 10 cho chắc
   ('gioi_han_thang', '3800')    -- Mailtrap miễn phí: 4.000/tháng
 on conflict (k) do nothing;
+-- Tên miền huynhanhthuan.com đã xác minh trên Mailtrap (hello@huynhanhthuan.com): đổi người gửi mặc định cũ sang tên miền này
+update public.hcm_cau_hinh set v = 'Học cùng Mít <hello@huynhanhthuan.com>' where k = 'nguoi_gui' and v = 'Học cùng Mít <nhac@hoc.huynhanhthuan.com>';
 
 -- Mỗi tài khoản ba mẹ một dòng: có bật nhắc không, mã tắt nhắc, lần gửi gần nhất
 create table if not exists public.hcm_nhac (
@@ -117,7 +119,7 @@ create or replace function public.hcm_gui(p_to text, p_tieu_de text, p_html text
 language plpgsql security definer set search_path = public as $$
 declare
   k text := public.hcm_cfg('mailtrap_key');
-  ng text := coalesce(public.hcm_cfg('nguoi_gui'), 'Học cùng Mít <nhac@hoc.huynhanhthuan.com>');
+  ng text := coalesce(public.hcm_cfg('nguoi_gui'), 'Học cùng Mít <hello@huynhanhthuan.com>');
   g_email text := trim(coalesce(substring(ng from '<([^>]+)>'), ng));
   g_ten text := nullif(trim(both ' "' from split_part(ng, '<', 1)), '');
   id bigint;

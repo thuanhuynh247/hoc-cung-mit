@@ -137,7 +137,7 @@
     const read = () => (draft = { tieu: $('tieu').value.trim(), than: $('than').value, nut: $('nut').value.trim(), link: $('link').value.trim(), nhom: $('nhom').value });
     const args = () => ({ p_tieu_de: draft.tieu, p_than: draft.than, p_nut_chu: draft.nut, p_nut_link: draft.link });
     $('mks').onclick = async () => { const v = $('mk').value.trim(); if (v.length < 20 || /\s/.test(v)) return alert('Khóa chưa đúng. Sao chép lại API Token trong Mailtrap (Sending Domains → tên miền → Integration).'); if (await save('mailtrap_key', v)) email(); };
-    $('ngs').onclick = async () => { const v = $('ng').value.trim(); if (!/<[^>]+@[^>]+>/.test(v)) return alert('Viết theo mẫu: Học cùng Mít <nhac@hoc.huynhanhthuan.com>'); if (await save('nguoi_gui', v)) email(); };
+    $('ngs').onclick = async () => { const v = $('ng').value.trim(); if (!/<[^>]+@[^>]+>/.test(v)) return alert('Viết theo mẫu: Học cùng Mít <hello@huynhanhthuan.com>'); if (await save('nguoi_gui', v)) email(); };
     $('ghs').onclick = async () => { if (await save('gioi_han_ngay', +$('gn').value || 140) && await save('gioi_han_thang', +$('gt').value || 3800)) email(); };
     $('thu').onclick = async () => { const r = await sb.rpc('hcm_gui_thu'); alert(r.error ? 'Lỗi: ' + r.error.message : 'Đã gửi. Mở Gmail (xem cả mục Quảng cáo/Spam), rồi bấm Làm mới để xem kết quả.'); };
     $('mau').onchange = (e) => { const m = MAU[e.target.value]; if (!m) return; if (($('tieu').value || $('than').value.trim()) && !confirm('Thay nội dung đang soạn bằng mẫu?')) return; [$('tieu').value, $('than').value, $('nut').value, $('link').value] = m; };
