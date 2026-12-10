@@ -16,7 +16,14 @@ for (const [t, c] of seen) if (t.length <= 400) put(t, c >= 20 ? 2 : c >= 5 ? 3 
 /* Lớp 1: bé chưa đọc thạo nên thu giọng gần như mọi câu Tiếng Việt và câu Toán (số trong phạm vi 10, số câu có hạn) */
 const count = (topics) => { const m = new Map(); for (const t of topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < 600; k++) { const n = G.norm(gen(lv).q); m.set(n, (m.get(n) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
 count(W.TV1.topics).forEach(([t]) => put(t, 2));                 /* Tiếng Việt 1: khoảng 700 câu, thu hết */
-count(W.TOAN1.topics).slice(0, 600).forEach(([t]) => put(t, 3)); /* Toán 1: 600 câu hay gặp nhất (khoảng 2/3 lượt hỏi), còn lại dùng giọng máy */
+count(W.TOAN1.topics).slice(0, 600).forEach(([t]) => put(t, 3)); /* Toán 1: 600 câu hay gặp nhất (khoảng 2/3 lượt hỏi), các câu còn lại đọc bằng cách ghép mảnh */
+/* Toán 1 ghép giọng: mọi mảnh chữ của câu hỏi và đáp án (GIONG.split) + các số 0-100; đáp án không có số thì thu nguyên câu */
+const pieces = (s) => G.split(s).forEach((x) => put(x, 2));
+for (let n = 0; n <= 100; n++) put(String(n), 2);
+for (const t of W.TOAN1.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < 3000; k++) {
+  const q = gen(lv); pieces(q.q);
+  if (q.kind === 'mc') q.options.forEach((o) => { if (o === null || o === undefined || o.html) return; const s = String(o); if (/\d/.test(s)) pieces(s); else put(s, 2); });
+}
 /* Lớp 3: bé đã đọc được nên chỉ thu câu Tiếng Việt cố định và 300 câu Toán 3 hay gặp */
 count(W.TV3.topics).filter(([t]) => t.length <= 400).forEach(([t]) => put(t, 3));
 count(W.TOAN3.topics).slice(0, 300).forEach(([t]) => put(t, 3));

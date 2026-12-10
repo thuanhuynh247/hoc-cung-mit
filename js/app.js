@@ -170,19 +170,41 @@
   const L = GI.LOI;
   /* Lời Mít nói (khen, động viên): chỉ phát tệp thu sẵn, không dùng giọng máy để tránh giọng lạ */
   const say = (line, delay = 0) => { if (DB.settings.sound === false || DB.settings.voiceFb === false) return; setTimeout(() => GI.play(line), delay); };
-  const speak = (text, quiet) => {
-    if (GI.play(text)) { if (canSpeak) speechSynthesis.cancel(); return; }
+  /* Đọc câu text: ưu tiên giọng thu sẵn (cả câu hoặc ghép mảnh), thiếu thì dùng giọng máy; đọc xong gọi done (nếu có) */
+  const speak = (text, quiet, done) => {
+    machSeq++;
+    if (canSpeak) speechSynthesis.cancel();
+    if (GI.play(text, done)) return;
     if (!canSpeak) { if (!quiet) toast(NO_VOICE); return; }
     if (!viVoice) loadVoices();
     if (!viVoice) { if (!quiet && voicesLoaded) toast(NO_VOICE); if (voicesLoaded) return; }
     try {
-      speechSynthesis.cancel();
+      GI.stop();
       const u = new SpeechSynthesisUtterance(text.replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/°/g, ' độ').replace(/m²/g, 'mét vuông').replace(/☐/g, 'ô trống').replace(/−/g, ' trừ ').replace(/\+/g, ' cộng ').replace(/×/g, ' nhân ').replace(/…/g, ' chấm chấm ').replace(/\bcm\b/g, 'xăng-ti-mét').replace(/\bdm\b/g, 'đề-xi-mét').replace(/\bkg\b/g, 'ki-lô-gam').replace(/(\d) l\b/g, '$1 lít'));
       u.lang = 'vi-VN'; u.rate = 0.85;
       if (viVoice) u.voice = viVoice;
+      if (done) { const my = ++machSeq; u.onend = () => { if (my === machSeq) done(); }; }
       speechSynthesis.speak(u);
     } catch (e) { }
   };
+  let readSeq = 0, machSeq = 0;
+  /* Đọc câu hỏi rồi lần lượt từng đáp án chữ/số (bé lớp 1 chưa đọc thạo); đáp án đang đọc được tô sáng */
+  const optText = (o) => (o === null || o === undefined || (o && o.html)) ? '' : String(o);
+  const markOpt = (i) => document.querySelectorAll('.opt').forEach((b) => b.classList.toggle('reading', +b.dataset.i === i));
+  const readAll = (quiet) => {
+    const Q = S.quiz, q = Q && Q.items[Q.i]; if (!q) return;
+    const opts = q.kind === 'mc' && !Q.answered ? q.options.map(optText) : [];
+    const my = ++readSeq, at = Q.i, alive = () => my === readSeq && S.quiz === Q && Q.i === at;
+    const next = (k) => {
+      while (k < opts.length && !opts[k]) k++;
+      if (!alive() || k >= opts.length) { if (alive()) markOpt(-1); return; }
+      markOpt(k);
+      speak(opts[k], true, () => { if (alive()) setTimeout(() => next(k + 1), 300); });
+    };
+    markOpt(-1);
+    speak(q.q, quiet, opts.some(Boolean) ? () => { if (alive()) setTimeout(() => next(0), 400); } : null);
+  };
+  const stopRead = () => { readSeq++; machSeq++; GI.stop(); if (canSpeak) try { speechSynthesis.cancel(); } catch (e) { } markOpt(-1); };
 
   /* Giọng tiếng Anh của trình duyệt cho môn Tiếng Anh (không tạo tệp âm thanh). Máy không có giọng thì hiện chữ để bé đọc. */
   let enVoice = null;
@@ -618,7 +640,7 @@
       <div class="dots">${dots}</div>
       ${exam && Q.deadline ? `<div class="timer" id="timer"></div>` : ''}
       <section class="qcard">${renderVisual(q)}
-        <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.has(q.q) ? `<button class="speak ${GI.has(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi">🔊</button>` : ''}</div>
+        <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.can(q.q) ? `<button class="speak ${GI.can(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi và đáp án">🔊</button>` : ''}</div>
         ${q.en && (!q.enAfter || answered) ? enBtn(q, answered) : q.enAfter && answered ? enBtn({ en: q.enAfter }, true) : ''}${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
         ${answered ? `<div class="row end next-row"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
@@ -720,7 +742,7 @@
       const Q = S.quiz;
       const qn = Q.items[Q.i];
       if (qn.en && !qn.enAfter && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speakEn(qn.en), 300); }
-      else if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => speak(Q.items[Q.i].q, true), 250); }
+      else if (DB.settings.autoRead && !Q.answered && Q.readFor !== Q.i) { Q.readFor = Q.i; setTimeout(() => readAll(true), 250); }
       const nb = document.getElementById('next-btn'); if (nb) nb.focus({ preventScroll: true });
       if (!Q.answered && Q.topFor !== Q.i) { Q.topFor = Q.i; window.scrollTo(0, 0); }
       tickTimer();
@@ -884,12 +906,12 @@
       case 'mix': return startQuiz(SUBJECTS[b.dataset.s].topics.map((t) => t.id), `Trộn chủ đề · ${SUBJECTS[b.dataset.s].name}`, 'practice', { subj: b.dataset.s });
       case 'exam': { const ex = EXAMS.find((x) => x.id === b.dataset.e); return startQuiz(ex.topics, ex.name, 'exam', { examId: ex.id, n: ex.n, minutes: ex.minutes, subj: ex.subj, reading: ex.reading }); }
       case 'quit': return go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
-      case 'speak': return speak(Q.items[Q.i].q);
+      case 'speak': return readAll();
       case 'speak-en': { const q = Q.items[Q.i]; return speakEn(Q.answered && q.enAfter ? q.enAfter : q.en, b.dataset.slow === '1'); }
       case 'test-voice': return speak(L.hello);
       case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
-      case 'choose': { if (Q.answered) return; const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
+      case 'choose': { if (Q.answered) return; stopRead(); const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
       case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : addKey(Q.items[Q.i], Q.input, k); return render(); }
       case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(numOk(q, Q.input), Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();

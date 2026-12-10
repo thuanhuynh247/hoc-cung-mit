@@ -26,14 +26,35 @@
   if (typeof fetch === 'function' && g.document) {
     fetch(G.base + 'index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((a) => { a.forEach((h) => G.set.add(h)); G.ready = true; }).catch(() => { });
   }
-  let cur = null;
+  /* Ghép giọng: câu có số ngẫu nhiên (ví dụ "Tính: 7 + 5 = ?") được tách thành các mảnh cố định ("Tính:", "cộng", "bằng mấy?")
+     và các số; mỗi mảnh, mỗi số đã thu sẵn một tệp, khi đọc thì phát nối tiếp. Công cụ tạo giọng dùng đúng hàm này để thu đủ mảnh. */
+  G.split = (t) => G.norm(t).split(/(\d+)/).map((s) => s.replace(/^[\s.,;]+/, '').trim()).filter((s) => s && /[\p{L}\d+−=☐<>×]/u.test(s));
+  let cur = null, seq = 0;
   G.has = (t) => G.set.has(G.hash(t));
-  G.stop = () => { if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
-  /* Phát tệp của câu t; trả về false nếu chưa có tệp để nơi gọi dùng giọng máy */
-  G.play = (t) => {
-    if (!G.has(t)) return false;
+  /* Danh sách tệp để đọc câu t: cả câu nếu có tệp, không thì các mảnh ghép; null nếu thiếu mảnh nào */
+  G.clips = (t) => {
+    if (G.has(t)) return [G.hash(t)];
+    const ps = G.split(t);
+    if (ps.length < 2 || !ps.every(G.has)) return null;
+    return ps.map(G.hash);
+  };
+  G.can = (t) => !!G.clips(t);
+  G.stop = () => { seq++; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
+  /* Phát nối tiếp các tệp của câu t, xong thì gọi done; trả về false nếu chưa có tệp để nơi gọi dùng giọng máy */
+  G.play = (t, done) => {
+    const hs = G.clips(t);
+    if (!hs) return false;
     G.stop();
-    try { cur = new Audio(G.base + G.hash(t) + '.mp3'); const p = cur.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { return false; }
+    const my = seq, list = hs.map((h) => { const a = new Audio(G.base + h + '.mp3'); a.preload = 'auto'; return a; });
+    const step = (i) => {
+      if (my !== seq) return;
+      if (i >= list.length) { cur = null; if (done) done(); return; }
+      cur = list[i];
+      cur.onended = () => step(i + 1);
+      cur.onerror = () => step(i + 1);
+      try { const p = cur.play(); if (p && p.catch) p.catch(() => step(i + 1)); } catch (e) { step(i + 1); }
+    };
+    step(0);
     return true;
   };
   g.GIONG = G;

@@ -35,6 +35,7 @@ def doc_tp(m):
     return doc_so(int(a)) + " phẩy " + sau
 
 def doc(t):
+    if re.fullmatch(r"\d+", t.strip()): return doc_so(int(t))   # mảnh ghép là một số: đọc thành chữ
     t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t); t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t)   # 36 515 -> 36515
     t = re.sub(r"(\d+),(\d+)", doc_tp, t)                     # số thập phân (dấu phẩy liền số)
     t = re.sub(r"\b(\d+)/(\d+)\b", r"\1 phần \2", t)          # phân số: 3/5 -> 3 phần 5
