@@ -492,4 +492,5 @@ img.mit-pic { object-fit: contain; height: auto; aspect-ratio: auto; filter: dro
 .result img.mit-pic { display: block; margin: 0 auto 6px; width: 110px; max-height: 140px; }
 .subj-cover, .ch-cover { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 18px; border: 1.5px solid var(--line); margin: 6px 0 10px; }
 .ch-cover { max-height: 150px; }
-@media print { body::before { display: none; } .subj-cover, .ch-cover { display: none; } }
+@media print { body::before { display: none; } .subj-cover, .ch-cover { display: none; } }img.mit-face { object-fit: contain; border-radius: 50%; }
+.sheet-mit img { display: block; }

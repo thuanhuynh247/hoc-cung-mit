@@ -48,7 +48,10 @@
 
   function building(key, P) {
     const THREE = T(), gr = new THREE.Group(); gr.position.set(P.x, 0, P.z); gr.userData.key = key;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(P.w, P.h, P.d), mat(P.wall)); body.position.y = P.h / 2; body.castShadow = body.receiveShadow = true; gr.add(body);
+    /* Mặt tiền màu nước (img/ai/mat-tien-*.webp) dán lên mặt trước; máy yếu giữ màu trơn */
+    const wallM = mat(P.wall), front = lowEnd() ? wallM : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
+    if (front !== wallM) new THREE.TextureLoader().load(`img/ai/mat-tien-${key}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; front.map = t; front.needsUpdate = true; }, undefined, () => { front.color.set(P.wall); });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(P.w, P.h, P.d), [wallM, wallM, wallM, wallM, front, wallM]); body.position.y = P.h / 2; body.castShadow = body.receiveShadow = true; gr.add(body);
     const base = new THREE.Mesh(new THREE.BoxGeometry(P.w + 0.3, 0.35, P.d + 0.3), mat('#cdbb98')); base.position.y = 0.17; gr.add(base);
     /* mái kiểu kim tự tháp kéo dài theo chiều ngang */
     const rh = Math.min(2.6, P.w * 0.36), roof = new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT1_2 * 1.0, 1, 4, 1), mat(P.roof, { roughness: 0.6 }));
@@ -263,7 +266,8 @@
   }
   function applySky() {
     const d = new Date(), h = g.SanTruong.hour != null ? g.SanTruong.hour : d.getHours() + d.getMinutes() / 60, s = skyFor(h), THREE = W.THREE;
-    W.scene.background = new THREE.Color(s.sky); W.scene.fog = new THREE.Fog(s.fog, 45, 110);
+    if (!W.skyTex) { W.skyTex = {}; ['ngay', 'dem'].forEach((k) => new THREE.TextureLoader().load(`img/ai/sky-${k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; W.skyTex[k] = t; applySky(); })); }
+    W.scene.background = (s.night ? W.skyTex.dem : !s.sunset && W.skyTex.ngay) || new THREE.Color(s.sky); W.scene.fog = new THREE.Fog(s.fog, 45, 110);
     W.hemi.intensity = s.hemi; W.sun.intensity = s.sun; W.sun.color.set(s.sunset ? '#ffc58a' : s.night ? '#a9b8ff' : '#fff3dd');
     W.stars.visible = W.moon.visible = s.night === 1; W.sunBall.visible = s.night !== 1;
     W.sunBall.material.color.set(s.sunset ? '#ff9a52' : '#ffd34d'); W.sunBall.position.y = s.sunset ? 12 : 26;

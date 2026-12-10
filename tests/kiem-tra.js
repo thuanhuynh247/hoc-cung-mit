@@ -11,7 +11,7 @@ for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...
   for (let lv = 1; lv <= 3; lv++) for (const g of t.gens) for (let k = 0; k < 400; k++) {
     const q = g(lv); n++;
     if (!q || !q.q) { bad(t, q || {}, 'không có câu hỏi'); continue; }
-    for (const m of (q.visual || '').matchAll(/img\/e\/([a-z]+)\.svg/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.svg'))) bad(t, q, 'thiếu hình ' + m[1]);
+    for (const m of (q.visual || '').matchAll(/img\/e\/([a-z]+)\.(svg|webp)/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.' + m[2]))) bad(t, q, 'thiếu hình ' + m[1]);
     if (/undefined|NaN|null/.test(q.q + (q.explain || '') + JSON.stringify(q.options || ''))) bad(t, q, 'có undefined/NaN');
     if (q.kind === 'mc') {
       if (!(q.answer >= 0 && q.answer < q.options.length)) bad(t, q, 'chỉ số đáp án sai');
@@ -33,7 +33,7 @@ for (const [t, LET] of [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...
 /* Tiếng Anh: hình của lựa chọn phải có, lựa chọn hình không trùng, câu nghe phải có q.en, câu xếp từ ráp lại đúng đáp án */
 for (const t of [...W.TA1.topics, ...W.TA2.topics, ...W.TA3.topics, ...W.TA4.topics, ...W.TA5.topics]) for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 300; k++) {
   const q = gfn(lv), all = (q.visual || '') + JSON.stringify((q.options || []).map((o) => (o && o.html) || ''));
-  for (const m of all.matchAll(/img\/e\/([a-z]+)\.svg/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.svg'))) bad(t, q, 'thiếu hình ' + m[1]);
+  for (const m of all.matchAll(/img\/e\/([a-z]+)\.(svg|webp)/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', m[1] + '.' + m[2]))) bad(t, q, 'thiếu hình ' + m[1]);
   if (q.kind === 'mc') { const ks = q.options.map(String); if (new Set(ks).size !== ks.length) bad(t, q, 'lựa chọn trùng ' + ks.join(',')); if (q.options.length < (lv === 1 ? 2 : 2)) bad(t, q, 'ít lựa chọn'); }
   if (q.listen && !q.en) bad(t, q, 'câu nghe thiếu q.en');
   if (q.kind === 'order' && q.parts.slice().sort((a, b) => a.i - b.i).map((p) => p.t).join(' ') + q.end !== q.answer) bad(t, q, 'xếp câu không khớp');

@@ -62,7 +62,10 @@
   };
 
   /* Hình minh hoạ (bộ Fluent Emoji của Microsoft, giấy phép MIT, lưu sẵn trong img/e) */
-  U.img = (name, alt = '', cls = 'pic') => `<img class="${cls}" src="img/e/${name}.svg" alt="${U.esc(alt)}" width="40" height="40" loading="lazy" draggable="false">`;
+  /* Hình từ vựng: tranh màu nước img/e/*.webp (vẽ bằng Gemini, 2026-12); 28 hình cần chính xác (màu, mũi tên, cờ) vẫn là SVG */
+  U.FLAT = new Set('abc blackcircle bluecircle browncircle chat down flagamerica flagaustralia flagbritain flagjapan flagmalaysia flagsingapore flagthailand flagvietnam greencircle left numbers orangecircle pink redcircle right round sparkles square stop up whitecircle yellowcircle'.split(' '));
+  U.eSrc = (name) => `img/e/${name}.${U.FLAT.has(name) ? 'svg' : 'webp'}`;
+  U.img = (name, alt = '', cls = 'pic') => `<img class="${cls}" src="${U.eSrc(name)}" alt="${U.esc(alt)}" width="40" height="40" loading="lazy" draggable="false">`;
   /* Vẽ n đồ vật, xếp theo hàng 5 (như khung đếm) để bé dễ đếm */
 
   /* Tìm hình minh hoạ cho từ trong câu tiếng Việt (ưu tiên cụm dài). Trả về danh sách tên hình trong img/e, không trùng. */

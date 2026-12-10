@@ -14,3 +14,4 @@
 
 ## Ảnh minh hoạ AI (img/ai, img/app)
 Nền sân trường, nhân vật Mít, bìa môn, ảnh chia sẻ và biểu tượng app do anh Huỳnh Anh Thuận tạo bằng Google Gemini (Antigravity) tháng 12/2026, nén WebP. Thuộc dự án Học cùng Mít.
+Từ 2026-12-10: 336 hình từ vựng (img/e/*.webp), 16 ảnh đại diện (img/ai/av), 40 nhãn dán (img/ai/nhan), Mít nhỏ, sân trường 2D và mặt tiền, bầu trời sân 3D cũng do anh Thuận tạo bằng Gemini (Antigravity). 28 hình SVG còn lại trong img/e (vòng màu, mũi tên, cờ, abc/123...) vẫn là Fluent Emoji (MIT) hoặc tự vẽ.

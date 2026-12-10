@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = path.join(__dirname, '..');
 const ls = (d, re) => fs.readdirSync(path.join(R, d)).filter((f) => re.test(f)).sort().map((f) => d + '/' + f);
-const files = ['index.html', 'app.css', 'manifest.webmanifest', ...ls('js', /\.js$/), ...ls('js/vendor', /\.js$/), ...ls('img/app', /\.(png|svg)$/), ...ls('img/e', /\.svg$/), ...ls('img/ai', /\.webp$/)];
+const files = ['index.html', 'app.css', 'manifest.webmanifest', ...ls('js', /\.js$/), ...ls('js/vendor', /\.js$/), ...ls('img/app', /\.(png|svg)$/), ...ls('img/e', /\.(svg|webp)$/), ...ls('img/ai', /\.webp$/), ...ls('img/ai/av', /\.webp$/), ...ls('img/ai/nhan', /\.webp$/)];
 const h = crypto.createHash('sha1'); for (const f of files) h.update(f).update(fs.readFileSync(path.join(R, f)));
 const p = path.join(R, 'sw.js'); let s = fs.readFileSync(p, 'utf8');
 s = s.replace(/const VERSION = '[^']*';/, `const VERSION = '${h.digest('hex').slice(0, 10)}';`)

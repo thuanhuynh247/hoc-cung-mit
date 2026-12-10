@@ -1,6 +1,6 @@
 /* Học cùng Mít – giao diện và tiến độ. Toàn bộ dữ liệu lưu trên máy (localStorage), không gửi đi đâu. */
 (function () {
-  const { shuffle, pick, esc, img } = window.U;
+  const { shuffle, pick, esc, img, eSrc } = window.U;
   /* Mỗi khối lớp có bộ chủ đề và đề ôn riêng. Thêm lớp mới: thêm tệp chủ đề và một mục ở đây. */
   const mkSubj = (toan, tv, ta) => Object.assign({ toan: { name: 'Toán', topics: toan.topics, color: 'math' }, tv: { name: 'Tiếng Việt', topics: tv.topics, color: 'viet' } }, ta ? { ta: { name: 'Tiếng Anh', topics: ta.topics, color: 'eng', book: 'Tiếng Anh {n} (Global Success)' } } : {});
   const idsOf = (ts) => ts.map((t) => t.id);
@@ -70,7 +70,9 @@
   const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨'];
   /* Hình con vật vẽ sẵn (Fluent Emoji, MIT) để mọi máy hiển thị giống nhau; hồ sơ vẫn lưu ký tự emoji như cũ */
   const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala' };
-  const avImg = (a) => (AV_IMG[a] ? img(AV_IMG[a], '', 'av-img') : esc(a || ''));
+  const avPath = (n) => `img/ai/av/${n}.webp`;
+  const avImg = (a) => (AV_IMG[a] ? `<img class="av-img" src="${avPath(AV_IMG[a])}" alt="" width="64" height="64" loading="lazy" draggable="false">` : esc(a || ''));
+  const stImg = (k, alt = '') => `<img class="sticker-img" src="img/ai/nhan/${k}.webp" alt="${esc(alt)}" width="64" height="64" loading="lazy" draggable="false">`;
   /* Nhãn dán: bé nhận một nhãn sau mỗi lượt làm tốt (thưởng theo cả bài, không thưởng từng cú bấm) */
   const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl'];
 
@@ -273,6 +275,7 @@
   };
   const MIT_PIC = { happy: 'mit-chao', cheer: 'mit-vui', calm: 'mit-dong-vien', think: 'mit-dong-vien', cup: 'mit-cup', read: 'mit-doc-sach' };
   const mascot = (mood = 'happy', size = 64, svg = false) => { if (mood === 'sad') mood = 'calm';
+    if (!svg && size < 48) return `<img class="mascot mit-face" src="img/ai/mit-mat.webp" width="${size}" height="${size}" alt="" aria-hidden="true">`;
     if (!svg && size >= 48) return `<img class="mascot mit-pic m-${mood}" src="img/ai/${MIT_PIC[mood] || MIT_PIC.happy}.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`;
     if (mood === 'cup' || mood === 'read') mood = 'happy'; return `<svg class="mascot m-${mood}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
     <path d="M32 4 C36 2 42 3 44 6 C39 6 35 8 33 11 Z" fill="var(--leaf)"/>
@@ -360,13 +363,13 @@
   /* Sân trường: trang chủ dạng bản đồ nhỏ. Bé bấm vào một ngôi nhà, con vật của bé đi tới cửa rồi vào.
      Vẽ bằng SVG ngay trong trang (nhẹ, chạy tốt trên điện thoại yếu), không cần mạng khi đã tải trang. */
   const YARD = {
-    toan: { x: 14, door: [74, 156], label: 'LỚP TOÁN', roof: '#2e6fb8', wall: '#e3edf9', icon: 'ruler' },
-    tv: { x: 140, door: [200, 156], label: 'LỚP TIẾNG VIỆT', roof: '#b0532c', wall: '#fbeadf', icon: 'book' },
-    ta: { x: 140, door: [200, 156], label: 'LỚP TIẾNG ANH', roof: '#1f8a70', wall: '#e2f5ee', icon: 'speaker' },
-    exam: { x: 266, door: [326, 156], label: 'PHÒNG THI', roof: '#6b4fa3', wall: '#ede7f6', icon: 'trophy' },
-    lib: { door: [62, 272], label: 'PHIẾU BÀI TẬP', icon: 'notebook' },
+    toan: { x: 14, door: [74, 156], label: 'LỚP TOÁN', pic: 'nha-toan', roof: '#2e6fb8', wall: '#e3edf9', icon: 'ruler' },
+    tv: { x: 140, door: [200, 156], label: 'LỚP TIẾNG VIỆT', pic: 'nha-tieng-viet', roof: '#b0532c', wall: '#fbeadf', icon: 'book' },
+    ta: { x: 140, door: [200, 156], label: 'LỚP TIẾNG ANH', pic: 'nha-tieng-anh', roof: '#1f8a70', wall: '#e2f5ee', icon: 'speaker' },
+    exam: { x: 266, door: [326, 156], label: 'PHÒNG THI', pic: 'phong-thi', roof: '#6b4fa3', wall: '#ede7f6', icon: 'trophy' },
+    lib: { door: [62, 272], label: 'PHIẾU BÀI TẬP', pic: 'nha-phieu', icon: 'notebook' },
     rank: { door: [159, 284] },
-    gift: { door: [338, 272], label: 'TỦ NHÃN DÁN', icon: 'gift' }
+    gift: { door: [338, 272], label: 'TỦ NHÃN DÁN', pic: 'tu-nhan-dan', icon: 'gift' }
   };
   const yardHome = [200, 268];
   const yard = (p) => {
@@ -377,11 +380,7 @@
     const big = (k) => {
       const b = YARD[k], x = b.x, cx = x + 60;
       return `<g class="yb" data-act="yard-go" data-to="${k}" role="button" tabindex="0" aria-label="${b.label.toLowerCase()}, ${meta[k]}">
-        <rect x="${x + 4}" y="78" width="112" height="78" rx="4" fill="${b.wall}" stroke="#8a7a5c" stroke-width="1.5"/>
-        <path d="M${x - 2} 82 L${cx} 44 L${x + 122} 82 Z" fill="${b.roof}" stroke="#00000030" stroke-width="1.5"/>
-        <rect x="${x + 14}" y="94" width="22" height="18" rx="2" fill="#bfe1f6" stroke="#8a7a5c"/><rect x="${x + 84}" y="94" width="22" height="18" rx="2" fill="#bfe1f6" stroke="#8a7a5c"/>
-        <rect x="${cx - 13}" y="118" width="26" height="38" rx="3" fill="#a8743f"/><circle cx="${cx + 7}" cy="138" r="1.8" fill="#f3d27a"/>
-        <image href="img/e/${b.icon}.svg" x="${cx - 13}" y="56" width="26" height="26"/>
+        <image href="img/ai/${b.pic}.webp" x="${x - 4}" y="36" width="128" height="122" preserveAspectRatio="xMidYMax meet"/>
         <rect x="${x + 2}" y="160" width="116" height="30" rx="8" fill="#fffdf7" stroke="${b.roof}" stroke-width="2"/>
         <text x="${cx}" y="173" text-anchor="middle" class="ys" fill="${b.roof}">${b.label}</text>
         <text x="${cx}" y="185" text-anchor="middle" class="ym">${esc(meta[k])}</text></g>`;
@@ -389,9 +388,7 @@
     const small = (k, x, col) => {
       const b = YARD[k], cx = x + 46;
       return `<g class="yb" data-act="yard-go" data-to="${k}" role="button" tabindex="0" aria-label="${b.label.toLowerCase()}, ${meta[k]}">
-        <rect x="${x}" y="226" width="92" height="44" rx="6" fill="#fff8e6" stroke="#8a7a5c" stroke-width="1.5"/>
-        <path d="M${x - 6} 228 Q${cx} 200 ${x + 98} 228 Z" fill="${col}"/>
-        <image href="img/e/${b.icon}.svg" x="${cx - 13}" y="232" width="26" height="26"/>
+        <image href="img/ai/${b.pic}.webp" x="${x - 6}" y="196" width="104" height="76" preserveAspectRatio="xMidYMax meet"/>
         <text x="${cx}" y="284" text-anchor="middle" class="ys" fill="${col}">${b.label}</text>
         <text x="${cx}" y="296" text-anchor="middle" class="ym">${esc(meta[k])}</text></g>`;
     };
@@ -402,26 +399,19 @@
       const sc = 0.82, ty = 190 * (1 - sc);
       return keys.map((k, i) => { const X = 2 + i * 99, b = YARD[k]; yardDoor[k] = [X + 60 * sc, ty + 156 * sc]; return `<g transform="translate(${X - b.x * sc} ${ty}) scale(${sc})">${big(k)}</g>`; }).join('');
     };
-    const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" aria-hidden="true"><rect x="-3" y="0" width="6" height="16" fill="#8a5a33"/><circle cx="0" cy="-6" r="14" fill="#4f9e4f"/><circle cx="-8" cy="0" r="9" fill="#5cb85c"/><circle cx="8" cy="-1" r="9" fill="#5cb85c"/></g>`;
     const av = AV_IMG[p.avatar];
     return `<section class="yard" id="yard-host" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
       <svg viewBox="0 0 400 304" class="yard-svg">
-        <defs><linearGradient id="ysky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3fb"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient></defs>
-        <rect width="400" height="110" fill="url(#ysky)"/>
-        <circle cx="372" cy="24" r="13" fill="#ffd34d" class="ysun"/>
-        <g class="ycloud" fill="#fff" opacity=".9"><ellipse cx="60" cy="24" rx="20" ry="8"/><ellipse cx="74" cy="20" rx="13" ry="9"/></g>
-        <rect y="100" width="400" height="204" fill="#a9d98a"/>
-        <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".85"/>
-        ${tree(392, 112, .8)}${tree(8, 205, .8)}${tree(392, 205, .8)}
+        <image href="img/ai/san2d-nen.webp" x="0" y="0" width="400" height="304" preserveAspectRatio="xMidYMid slice"/>
+        <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".55"/>
         ${row4()}
         <g class="yb" data-act="yard-go" data-to="rank" role="button" tabindex="0" aria-label="bảng vàng ${G.name.toLowerCase()}">
-          <rect x="128" y="238" width="20" height="22" fill="#c0c7d0" stroke="#8a7a5c"/><rect x="148" y="226" width="22" height="34" fill="#ffd34d" stroke="#8a7a5c"/><rect x="170" y="244" width="20" height="16" fill="#e0a370" stroke="#8a7a5c"/>
-          <text x="159" y="246" text-anchor="middle" class="ys" fill="#7a5200">1</text><image href="img/e/trophy.svg" x="146" y="198" width="26" height="26"/>
+          <image href="img/ai/bang-vang.webp" x="122" y="194" width="74" height="68" preserveAspectRatio="xMidYMax meet"/>
           <text x="159" y="274" text-anchor="middle" class="ys" fill="#a16207">BẢNG VÀNG</text></g>
         ${small('lib', 16, '#2e7a4b')}${small('gift', 292, '#c2410c')}
-        <g class="ymit" transform="translate(228 228)" aria-hidden="true">${mascot('happy', 34)}</g>
+        <g class="ymit" transform="translate(228 228)" aria-hidden="true"><image href="img/ai/mit-san.webp" x="-5" y="-10" width="44" height="44"/></g>
         <g aria-hidden="true"><path d="M246 228 l-4 -12 h-40 a5 5 0 0 1 -5 -5 v-11 a5 5 0 0 1 5 -5 h56 a5 5 0 0 1 5 5 v11 a5 5 0 0 1 -5 5 h-6 Z" fill="#fff" stroke="#c9b98a"/><text x="230" y="208.5" text-anchor="middle" class="ym" fill="#333">Vào lớp nào?</text></g>
-        <g id="yard-me" class="yme" style="transform: translate(${yardHome[0]}px, ${yardHome[1]}px)" aria-hidden="true"><ellipse cx="0" cy="0" rx="16" ry="4" fill="#00000026"/>${av ? `<image href="img/e/${av}.svg" x="-20" y="-40" width="40" height="40"/>` : `<text y="-8" text-anchor="middle" font-size="32">${esc(p.avatar || '')}</text>`}</g>
+        <g id="yard-me" class="yme" style="transform: translate(${yardHome[0]}px, ${yardHome[1]}px)" aria-hidden="true"><ellipse cx="0" cy="0" rx="16" ry="4" fill="#00000026"/>${av ? `<image href="${avPath(av)}" x="-20" y="-40" width="40" height="40"/>` : `<text y="-8" text-anchor="middle" font-size="32">${esc(p.avatar || '')}</text>`}</g>
       </svg>
       <p class="note center yard-tip">Bấm vào một ngôi nhà để vào học.${can3d() ? ' <button class="link" data-act="yard-3d">Xem sân trường 3D</button>' : ''}</p></section>`;
   };
@@ -463,8 +453,8 @@
   const use3d = () => can3d() && DB.settings.yard3d !== false;
   const loadThree = () => threeP || (threeP = new Promise((res, rej) => { if (window.THREE) return res(); const sc = document.createElement('script'); sc.src = 'js/vendor/three.min.js'; sc.onload = () => res(); sc.onerror = () => { threeP = null; rej(new Error('three')); }; document.head.appendChild(sc); }));
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
-  const mitSrc = () => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mascot('happy', 128, true).replace(/var\((--[a-z-]+)\)/g, (_, v) => cssVar(v)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-  const avSrc = (a) => (AV_IMG[a] ? `img/e/${AV_IMG[a]}.svg` : 'img/e/smile.svg');
+  const mitSrc = () => 'img/ai/mit-san.webp';
+  const avSrc = (a) => (AV_IMG[a] ? avPath(AV_IMG[a]) : eSrc('smile'));
   const loadFriends = (khoi) => {
     if (friendsCache[khoi] || !Cloud.enabled || !Cloud.rankTop) return;
     friendsCache[khoi] = [];
@@ -480,14 +470,14 @@
       const lines = [`Chào ${p.name}! Bấm vào một ngôi nhà để vào học nhé.`, todayN >= 3 ? 'Hôm nay em học chăm quá!' : `Hôm nay mình học đủ 3 lượt nha (${todayN}/3).`, weak ? `Ôn lại bài “${weak.t.name}” nhé!` : 'Thử đề ôn ở Phòng thi xem sao!', 'Bảng vàng ở cạnh cột cờ đó!'];
       const friends = (friendsCache[G.id] || []).map((f) => ({ ten: f.ten, avatarSrc: avSrc(f.con_vat) }));
       const ok = window.SanTruong.mount(host, {
-        name: p.name, avatarSrc: avSrc(p.avatar), mitSrc: mitSrc(), trophySrc: 'img/e/trophy.svg', mitLines: lines, friends,
+        name: p.name, avatarSrc: avSrc(p.avatar), mitSrc: mitSrc(), trophySrc: eSrc('trophy'), mitLines: lines, friends,
         buildings: {
-          toan: { label: 'Lớp Toán', sub: m.toan, icon: 'img/e/ruler.svg', star: done('toan') },
-          tv: { label: 'Lớp Tiếng Việt', sub: m.tv, icon: 'img/e/book.svg', star: done('tv') },
-          ...(SUBJECTS.ta ? { ta: { label: 'Lớp Tiếng Anh', sub: m.ta, icon: 'img/e/speaker.svg', star: done('ta') } } : {}),
-          exam: { label: 'Phòng thi', sub: m.exam, icon: 'img/e/trophy.svg' },
-          lib: { label: 'Phiếu bài tập', sub: m.lib, icon: 'img/e/notebook.svg' },
-          gift: { label: 'Tủ nhãn dán', sub: m.gift, icon: 'img/e/gift.svg' },
+          toan: { label: 'Lớp Toán', sub: m.toan, icon: eSrc('ruler'), star: done('toan') },
+          tv: { label: 'Lớp Tiếng Việt', sub: m.tv, icon: eSrc('book'), star: done('tv') },
+          ...(SUBJECTS.ta ? { ta: { label: 'Lớp Tiếng Anh', sub: m.ta, icon: eSrc('speaker'), star: done('ta') } } : {}),
+          exam: { label: 'Phòng thi', sub: m.exam, icon: eSrc('trophy') },
+          lib: { label: 'Phiếu bài tập', sub: m.lib, icon: eSrc('notebook') },
+          gift: { label: 'Tủ nhãn dán', sub: m.gift, icon: eSrc('gift') },
           rank: { label: 'Bảng vàng', sub: G.name }
         },
         onEnter: (k) => yardAction(k),
@@ -532,7 +522,7 @@
       <section class="block" id="exams"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
         <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
       <section class="block stickers" id="stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
-        <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${img(k, '', 'sticker-img')}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
+        <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${stImg(k)}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
       <section class="block"><h2>Phiếu bài tập</h2><p class="sub">Ba mẹ tạo phiếu theo bài, in ra cho bé làm trên giấy. Có đáp án ở trang cuối.</p><button class="btn soft" data-act="worksheet">Tạo phiếu bài tập</button></section>
     </main>`;
   };
@@ -634,7 +624,7 @@
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
       ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
-      ${R.sticker ? `<div class="new-sticker">${img(R.sticker, 'Nhãn dán mới', 'sticker-img')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
+      ${R.sticker ? `<div class="new-sticker">${stImg(R.sticker, 'Nhãn dán mới')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
     </main>`;
@@ -657,7 +647,7 @@
       const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? ansN(q) : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← Chọn lại</button><button class="btn" data-act="print">In phiếu</button><button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button></div>
         <p class="noprint note" id="print-note"></p>
-        <article class="sheet${g1 ? ' g1' : ''}"><header class="sheet-head">${g1 ? `<div class="sheet-mit">${mascot('happy', 64)}</div>` : ''}<div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
+        <article class="sheet${g1 ? ' g1' : ''}"><header class="sheet-head">${g1 ? `<div class="sheet-mit"><img src="img/ai/mit-in.webp" width="64" height="64" alt=""></div>` : ''}<div><b>PHIẾU BÀI TẬP ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
         ${g1 ? '<p class="sheet-tip">Làm xong câu nào, em tô màu ngôi sao ☆ của câu đó nhé. Cố lên, Mít tin em làm được!</p>' : ''}
         <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol>
         ${g1 ? '<p class="sheet-end">Em đã tô được ……… ngôi sao. Ba mẹ khen: ……………………………</p>' : ''}
