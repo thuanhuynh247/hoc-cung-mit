@@ -34,7 +34,7 @@
     if (error || !data) { o.innerHTML = '<h1>Chưa lưu được</h1><p>Ba mẹ thử lại sau, hoặc bật/tắt trong <b>Góc phụ huynh</b>.</p>' + home; return; }
     o.innerHTML = on
       ? '<h1>Đã bật email nhắc bài</h1><p>Mỗi tối Chủ nhật, ba mẹ sẽ nhận một email ngắn tóm tắt tuần học của bé. Tối đa 1 email mỗi tuần.</p><p><button class="ghost" id="sw">Thôi, tắt đi</button></p>' + home
-      : '<h1>Đã tắt email nhắc bài</h1><p>Ba mẹ sẽ không nhận email nhắc nữa. Tiến độ học của bé vẫn được giữ nguyên.</p><p><button class="ghost" id="sw">Bật lại</button></p>' + home;
+      : '<h1>Đã tắt email</h1><p>Ba mẹ sẽ không nhận email nhắc bài hay thông báo nào từ Học cùng Mít nữa. Tiến độ học của bé vẫn được giữ nguyên.</p><p><button class="ghost" id="sw">Bật lại</button></p>' + home;
     document.getElementById('sw').onclick = () => set(!on);
   }
   if (!want) set(false);

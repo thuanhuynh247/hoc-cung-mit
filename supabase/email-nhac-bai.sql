@@ -1,6 +1,7 @@
 -- Học cùng Mít: email chào mừng khi ba mẹ đăng nhập lần đầu + email nhắc bài nhẹ nhàng mỗi tuần.
--- Gửi qua Resend (gói miễn phí: 3.000 email/tháng, 100 email/ngày). Không cần sửa gì trong tệp này:
--- khóa Resend và tên người gửi được dán ở trang quan-tri.html.
+-- Gửi qua Mailtrap Email API (gói miễn phí: 4.000 email/tháng, 150 email/ngày). Không cần sửa gì trong tệp này:
+-- khóa API Mailtrap, tên người gửi và giới hạn gửi được đặt ở trang quan-tri.html.
+-- Có thêm: bộ soạn email ở trang quản trị (gửi theo nhóm qua hàng đợi), nhật ký gửi, chặn vượt quota.
 -- Chạy SAU tệp quan-tri.sql (trang quản trị tự ghép hai tệp thành một lệnh, chỉ cần sao chép và Run).
 -- Nguyên tắc: nhắc chỉ gửi khi ba mẹ tự bật; tối đa 1 email/tuần; mỗi email có link tắt một chạm;
 -- gia đình đã nghỉ học hơn 5 tuần thì tự ngừng nhắc.
@@ -14,7 +15,9 @@ alter table public.hcm_cau_hinh enable row level security;
 revoke all on public.hcm_cau_hinh from anon, authenticated;
 insert into public.hcm_cau_hinh (k, v) values
   ('nguoi_gui', 'Học cùng Mít <nhac@hoc.huynhanhthuan.com>'),
-  ('trang', 'https://hoc.huynhanhthuan.com')
+  ('trang', 'https://hoc.huynhanhthuan.com'),
+  ('gioi_han_ngay', '140'),     -- Mailtrap miễn phí: 150/ngày, chừa 10 cho chắc
+  ('gioi_han_thang', '3800')    -- Mailtrap miễn phí: 4.000/tháng
 on conflict (k) do nothing;
 
 -- Mỗi tài khoản ba mẹ một dòng: có bật nhắc không, mã tắt nhắc, lần gửi gần nhất
@@ -27,6 +30,7 @@ create table if not exists public.hcm_nhac (
   so_lan     int not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table public.hcm_nhac add column if not exists tu_choi boolean not null default false;  -- bấm link tắt: không nhận email nào nữa
 alter table public.hcm_nhac enable row level security;   -- không policy: chỉ đọc/ghi qua các hàm bên dưới
 revoke all on public.hcm_nhac from anon, authenticated;
 
@@ -61,19 +65,75 @@ begin
     || '</table></td></tr></table></body></html>';
 end $$;
 
--- Gửi một email qua Resend (không đồng bộ, dùng pg_net). Chưa có khóa thì bỏ qua.
-create or replace function public.hcm_gui(p_to text, p_tieu_de text, p_html text, p_huy text) returns bigint
-language plpgsql security definer set search_path = public as $$
-declare k text := public.hcm_cfg('resend_key');
+-- Nhật ký mọi email đã gửi: dùng để đếm quota ngày/tháng và xem kết quả ở trang quản trị
+create table if not exists public.hcm_email_nhat_ky (
+  id      bigserial primary key,
+  luc     timestamptz not null default now(),
+  loai    text not null,          -- chao-mung | nhac-tuan | thong-bao | thu
+  den     text not null,
+  tieu_de text,
+  req_id  bigint                  -- mã yêu cầu pg_net, để đối chiếu phản hồi của Mailtrap
+);
+create index if not exists hcm_email_nhat_ky_luc on public.hcm_email_nhat_ky (luc);
+alter table public.hcm_email_nhat_ky enable row level security;
+revoke all on public.hcm_email_nhat_ky from anon, authenticated;
+
+-- Quota: đếm theo ngày/tháng giờ UTC (Mailtrap tính theo UTC), so với giới hạn đặt ở trang quản trị
+create or replace function public.hcm_quota() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  gn int := coalesce(nullif(public.hcm_cfg('gioi_han_ngay'), '')::int, 140);
+  gt int := coalesce(nullif(public.hcm_cfg('gioi_han_thang'), '')::int, 3800);
+  dn int; dt int;
 begin
-  if k is null or p_to is null then return null; end if;
-  return net.http_post(
-    url := 'https://api.resend.com/emails',
-    body := jsonb_build_object('from', coalesce(public.hcm_cfg('nguoi_gui'), 'Học cùng Mít <onboarding@resend.dev>'),
-                               'to', jsonb_build_array(p_to), 'subject', p_tieu_de, 'html', p_html)
+  select count(*) filter (where luc >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'),
+         count(*) filter (where luc >= date_trunc('month', now() at time zone 'UTC') at time zone 'UTC')
+    into dn, dt from public.hcm_email_nhat_ky where luc >= now() - interval '32 days';
+  return jsonb_build_object('ngay', dn, 'gioi_han_ngay', gn, 'thang', dt, 'gioi_han_thang', gt, 'con', greatest(0, least(gn - dn, gt - dt)));
+end $$;
+create or replace function public.hcm_con_quota() returns int
+language sql stable security definer set search_path = public as $$
+  select (public.hcm_quota() ->> 'con')::int;
+$$;
+
+-- Bản chữ thường đi kèm bản HTML (giúp email ít bị xếp vào Spam)
+create or replace function public.hcm_chu_tron(p_html text) returns text
+language plpgsql immutable as $$
+declare x text := coalesce(p_html, '');
+begin
+  x := regexp_replace(x, '<head>.*</head>', '', 'is');
+  x := regexp_replace(x, '<a [^>]*href="([^"]+)"[^>]*>([^<]*)</a>', '\2 (\1)', 'gi');
+  x := regexp_replace(x, '<(br|/p|/td|/li|/h1|div|/div)[^>]*>', E'\n', 'gi');
+  x := regexp_replace(x, '<[^>]+>', '', 'g');
+  x := replace(replace(replace(replace(x, '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&');
+  x := regexp_replace(x, E'\n[ \t\n]*\n', E'\n\n', 'g');
+  return btrim(x, E' \n\t');
+end $$;
+
+-- Gửi một email qua Mailtrap Email API (không đồng bộ, dùng pg_net). Chưa có khóa hoặc hết quota thì bỏ qua, trả về null.
+-- Thông báo hàng loạt đi luồng Bulk; chào mừng, nhắc tuần, gửi thử đi luồng Transactional.
+drop function if exists public.hcm_gui(text, text, text, text);
+create or replace function public.hcm_gui(p_to text, p_tieu_de text, p_html text, p_huy text, p_loai text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  k text := public.hcm_cfg('mailtrap_key');
+  ng text := coalesce(public.hcm_cfg('nguoi_gui'), 'Học cùng Mít <nhac@hoc.huynhanhthuan.com>');
+  g_email text := trim(coalesce(substring(ng from '<([^>]+)>'), ng));
+  g_ten text := nullif(trim(both ' "' from split_part(ng, '<', 1)), '');
+  id bigint;
+begin
+  if k is null or p_to is null or public.hcm_con_quota() <= 0 then return null; end if;
+  id := net.http_post(
+    url := case when p_loai = 'thong-bao' then 'https://bulk.api.mailtrap.io/api/send' else 'https://send.api.mailtrap.io/api/send' end,
+    body := jsonb_build_object(
+              'from', jsonb_strip_nulls(jsonb_build_object('email', g_email, 'name', g_ten)),
+              'to', jsonb_build_array(jsonb_build_object('email', p_to)),
+              'subject', p_tieu_de, 'html', p_html, 'text', public.hcm_chu_tron(p_html), 'category', p_loai)
             || case when p_huy is null then '{}'::jsonb else jsonb_build_object('headers', jsonb_build_object('List-Unsubscribe', '<' || p_huy || '>')) end,
     headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
     timeout_milliseconds := 10000);
+  insert into public.hcm_email_nhat_ky (loai, den, tieu_de, req_id) values (p_loai, p_to, p_tieu_de, id);
+  return id;
 end $$;
 
 -- Email chào mừng: gửi một lần khi tài khoản lưu tiến độ lần đầu
@@ -103,9 +163,10 @@ begin
   if u.email is null then return; end if;
   insert into public.hcm_nhac (user_id) values (p_uid) on conflict (user_id) do nothing;
   select * into n from public.hcm_nhac where user_id = p_uid;
-  if n.chao_luc is not null or public.hcm_cfg('resend_key') is null then return; end if;
-  perform public.hcm_gui(u.email, 'Chào mừng ba mẹ đến với Học cùng Mít', public.hcm_thu_chao(u.ten, n.token), null);
-  update public.hcm_nhac set chao_luc = now() where user_id = p_uid;
+  if n.chao_luc is not null or n.tu_choi or public.hcm_cfg('mailtrap_key') is null then return; end if;
+  if public.hcm_gui(u.email, 'Chào mừng ba mẹ đến với Học cùng Mít', public.hcm_thu_chao(u.ten, n.token), null, 'chao-mung') is not null then
+    update public.hcm_nhac set chao_luc = now() where user_id = p_uid;
+  end if;
 end $$;
 
 create or replace function public.hcm_tg_chao() returns trigger
@@ -170,20 +231,20 @@ begin
     || '<a href="' || t || '/nhac-bai.html?t=' || p_token || '&bat=0" style="color:#2e7a4b">Tắt email nhắc</a>.'));
 end $$;
 
--- Chạy theo lịch: mỗi lần gửi tối đa 1 email (để không vượt giới hạn của Resend)
+-- Chạy theo lịch: mỗi lần gửi tối đa 1 email; hết quota ngày thì dừng, hôm sau gửi tiếp
 create or replace function public.hcm_gui_nhac_tuan() returns int
 language plpgsql security definer set search_path = public as $$
 declare r record; m jsonb; t text := coalesce(public.hcm_cfg('trang'), 'https://hoc.huynhanhthuan.com'); da_gui int := 0;
 begin
-  if public.hcm_cfg('resend_key') is null then return 0; end if;
+  if public.hcm_cfg('mailtrap_key') is null or public.hcm_con_quota() <= 0 then return 0; end if;
   for r in select n.user_id, n.token, n.so_lan, u.email, d.du_lieu
              from public.hcm_nhac n join auth.users u on u.id = n.user_id left join public.hcm_tien_do d on d.user_id = n.user_id
-            where n.bat and u.email is not null and (n.gui_luc is null or n.gui_luc < now() - interval '5 days')
+            where n.bat and not n.tu_choi and u.email is not null and (n.gui_luc is null or n.gui_luc < now() - interval '5 days')
             order by n.gui_luc nulls first limit 20 loop
     update public.hcm_nhac set gui_luc = now() where user_id = r.user_id;
     m := public.hcm_thu_tuan(r.du_lieu, r.token, r.so_lan);
     continue when m is null;
-    perform public.hcm_gui(r.email, m ->> 'tieu_de', m ->> 'html', t || '/nhac-bai.html?t=' || r.token || '&bat=0');
+    perform public.hcm_gui(r.email, m ->> 'tieu_de', m ->> 'html', t || '/nhac-bai.html?t=' || r.token || '&bat=0', 'nhac-tuan');
     update public.hcm_nhac set so_lan = so_lan + 1 where user_id = r.user_id;
     da_gui := da_gui + 1;
     exit when da_gui >= 1;
@@ -201,15 +262,157 @@ language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'Cần đăng nhập'; end if;
   insert into public.hcm_nhac (user_id, bat) values (auth.uid(), p_bat)
-    on conflict (user_id) do update set bat = excluded.bat, updated_at = now();
+    on conflict (user_id) do update set bat = excluded.bat, tu_choi = case when excluded.bat then false else hcm_nhac.tu_choi end, updated_at = now();
   return p_bat;
 end $$;
 -- Bật/tắt bằng link trong email (không cần đăng nhập, dùng mã bí mật của từng tài khoản)
 create or replace function public.hcm_nhac_token(p_token uuid, p_bat boolean) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
-  update public.hcm_nhac set bat = p_bat, updated_at = now() where token = p_token;
+  update public.hcm_nhac set bat = p_bat, tu_choi = not p_bat, updated_at = now() where token = p_token;
   return found;
+end $$;
+
+-- ===== Bộ soạn email (trang quản trị): soạn một lần, gửi theo nhóm qua hàng đợi, gửi dần cho khỏi vượt quota =====
+create table if not exists public.hcm_dot (
+  id        bigserial primary key,
+  tieu_de   text not null,
+  than      text not null,
+  nut_chu   text,
+  nut_link  text,
+  nhom      text not null,
+  so_nguoi  int not null default 0,
+  nguoi_tao text,
+  tao_luc   timestamptz not null default now()
+);
+create table if not exists public.hcm_hang_doi (
+  id      bigserial primary key,
+  dot_id  bigint not null references public.hcm_dot (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  gui_luc timestamptz,
+  ket_qua text,                      -- gui | bo_qua (đã tắt email) | huy (admin dừng đợt)
+  unique (dot_id, user_id)
+);
+create index if not exists hcm_hang_doi_cho on public.hcm_hang_doi (id) where gui_luc is null;
+alter table public.hcm_dot enable row level security;
+alter table public.hcm_hang_doi enable row level security;
+revoke all on public.hcm_dot, public.hcm_hang_doi from anon, authenticated;
+
+-- Nhóm người nhận: tat_ca | nhac (đã bật nhắc tuần) | lop1..lop5 (có bé lớp đó) | nghi (14 ngày chưa học). Luôn bỏ người đã tắt email.
+create or replace function public.hcm_nhom(p_nhom text) returns table (user_id uuid, email text, ten text)
+language sql stable security definer set search_path = public as $$
+  select u.id, u.email::text, coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', '')
+    from public.hcm_tien_do d join auth.users u on u.id = d.user_id left join public.hcm_nhac n on n.user_id = d.user_id
+   where u.email is not null and not coalesce(n.tu_choi, false)
+     and (p_nhom = 'tat_ca'
+       or (p_nhom = 'nhac' and coalesce(n.bat, false))
+       or (p_nhom = 'nghi' and d.updated_at < now() - interval '14 days')
+       or (p_nhom ~ '^lop[1-5]$' and exists (select 1 from jsonb_array_elements(case when jsonb_typeof(d.du_lieu -> 'profiles') = 'array' then d.du_lieu -> 'profiles' else '[]'::jsonb end) p
+                                             where p ->> 'grade' = right(p_nhom, 1))));
+$$;
+
+-- Thân email từ chữ thường: dòng trống = đoạn mới, xuống dòng giữ nguyên, link tự bấm được, {ten} = tên ba mẹ, **chữ** = in đậm
+create or replace function public.hcm_than(p_than text, p_ten text) returns text
+language plpgsql immutable as $$
+declare doan text; kq text := '';
+begin
+  foreach doan in array regexp_split_to_array(trim(coalesce(p_than, '')), E'\\n[ \\t]*\\n') loop
+    doan := public.hcm_esc(trim(doan));
+    continue when doan = '';
+    doan := replace(doan, '{ten}', coalesce(nullif(public.hcm_esc(p_ten), ''), 'ba mẹ'));
+    doan := regexp_replace(doan, '\*\*([^*]+)\*\*', '<b>\1</b>', 'g');
+    doan := regexp_replace(doan, '(https://[^\s<]+)', '<a href="\1" style="color:#2e7a4b;font-weight:700">\1</a>', 'g');
+    kq := kq || '<p style="margin:0 0 12px">' || replace(doan, E'\n', '<br>') || '</p>';
+  end loop;
+  return kq;
+end $$;
+
+create or replace function public.hcm_thu_soan(p_tieu_de text, p_than text, p_nut_chu text, p_nut_link text, p_ten text, p_token uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare t text := coalesce(public.hcm_cfg('trang'), 'https://hoc.huynhanhthuan.com');
+  lk text := case when p_nut_link ~ '^https://[^\s"<>]+$' then p_nut_link end;
+begin
+  return public.hcm_khung(p_tieu_de, public.hcm_than(p_than, p_ten),
+    coalesce(nullif(trim(p_nut_chu), ''), 'Vào học cùng Mít'), case when lk is not null or nullif(trim(p_nut_chu), '') is not null then coalesce(lk, t || '/') end,
+    'Ba mẹ nhận email này vì đã đăng nhập Học cùng Mít bằng Gmail. Chúng tôi không gửi quảng cáo. '
+    || '<a href="' || t || '/nhac-bai.html?t=' || coalesce(p_token::text, '00000000-0000-0000-0000-000000000000') || '&bat=0" style="color:#2e7a4b">Không nhận email từ Học cùng Mít nữa</a>.');
+end $$;
+
+-- Xem trước + đếm người nhận + quota còn lại
+create or replace function public.hcm_soan_xem(p_tieu_de text, p_than text, p_nut_chu text, p_nut_link text, p_nhom text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
+  return jsonb_build_object(
+    'html', public.hcm_thu_soan(coalesce(nullif(trim(p_tieu_de), ''), '(Chưa có tiêu đề)'), p_than, p_nut_chu, p_nut_link,
+                                coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), null),
+    'so_nguoi', (select count(*) from public.hcm_nhom(p_nhom)),
+    'quota', public.hcm_quota());
+end $$;
+
+-- Gửi thử tới Gmail admin ngay lập tức
+create or replace function public.hcm_soan_thu(p_tieu_de text, p_than text, p_nut_chu text, p_nut_link text) returns text
+language plpgsql security definer set search_path = public as $$
+declare e text := auth.jwt() ->> 'email';
+begin
+  if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
+  if public.hcm_cfg('mailtrap_key') is null then raise exception 'Chưa có khóa Mailtrap'; end if;
+  if public.hcm_con_quota() <= 0 then raise exception 'Đã hết quota hôm nay'; end if;
+  perform public.hcm_gui(e, '[Thử] ' || coalesce(nullif(trim(p_tieu_de), ''), 'Học cùng Mít'),
+    public.hcm_thu_soan(p_tieu_de, p_than, p_nut_chu, p_nut_link, coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), null), null, 'thu');
+  return e;
+end $$;
+
+-- Đưa một đợt vào hàng đợi (lịch 'hcm-hang-doi' gửi dần)
+create or replace function public.hcm_soan_gui(p_tieu_de text, p_than text, p_nut_chu text, p_nut_link text, p_nhom text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d bigint; n int;
+begin
+  if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
+  if public.hcm_cfg('mailtrap_key') is null then raise exception 'Chưa có khóa Mailtrap'; end if;
+  if coalesce(trim(p_tieu_de), '') = '' or coalesce(trim(p_than), '') = '' then raise exception 'Cần có tiêu đề và nội dung'; end if;
+  if p_nhom !~ '^(tat_ca|nhac|nghi|lop[1-5])$' then raise exception 'Nhóm người nhận không hợp lệ'; end if;
+  insert into public.hcm_dot (tieu_de, than, nut_chu, nut_link, nhom, nguoi_tao)
+    values (trim(p_tieu_de), p_than, nullif(trim(p_nut_chu), ''), nullif(trim(p_nut_link), ''), p_nhom, auth.jwt() ->> 'email') returning id into d;
+  insert into public.hcm_nhac (user_id) select user_id from public.hcm_nhom(p_nhom) on conflict (user_id) do nothing;  -- để có mã tắt email
+  insert into public.hcm_hang_doi (dot_id, user_id) select d, user_id from public.hcm_nhom(p_nhom) on conflict do nothing;
+  get diagnostics n = row_count;
+  update public.hcm_dot set so_nguoi = n where id = d;
+  return jsonb_build_object('dot', d, 'so_nguoi', n);
+end $$;
+
+create or replace function public.hcm_dot_dung(p_dot bigint) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
+  update public.hcm_hang_doi set gui_luc = now(), ket_qua = 'huy' where dot_id = p_dot and gui_luc is null;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Chạy theo lịch: mỗi lần tối đa 5 email; luôn chừa 20 email/ngày cho email chào mừng và nhắc tuần
+create or replace function public.hcm_gui_hang_doi() returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; da_gui int := 0;
+begin
+  if public.hcm_cfg('mailtrap_key') is null then return 0; end if;
+  for r in select q.id, q.user_id, d.tieu_de, d.than, d.nut_chu, d.nut_link, u.email,
+                  coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', '') ten, n.token, coalesce(n.tu_choi, false) tu_choi
+             from public.hcm_hang_doi q join public.hcm_dot d on d.id = q.dot_id join auth.users u on u.id = q.user_id
+             left join public.hcm_nhac n on n.user_id = q.user_id
+            where q.gui_luc is null order by q.id limit 5 loop
+    exit when public.hcm_con_quota() <= 20;
+    if r.tu_choi or r.email is null then
+      update public.hcm_hang_doi set gui_luc = now(), ket_qua = 'bo_qua' where id = r.id; continue;
+    end if;
+    perform public.hcm_gui(r.email, replace(r.tieu_de, '{ten}', coalesce(nullif(r.ten, ''), 'ba mẹ')),
+      public.hcm_thu_soan(r.tieu_de, r.than, r.nut_chu, r.nut_link, r.ten, r.token),
+      coalesce(public.hcm_cfg('trang'), 'https://hoc.huynhanhthuan.com') || '/nhac-bai.html?t=' || r.token || '&bat=0', 'thong-bao');
+    update public.hcm_hang_doi set gui_luc = now(), ket_qua = 'gui' where id = r.id;
+    da_gui := da_gui + 1;
+  end loop;
+  return da_gui;
 end $$;
 
 -- Dành cho trang quản trị
@@ -218,24 +421,36 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
   return jsonb_build_object(
-    'co_khoa', public.hcm_cfg('resend_key') is not null,
+    'mailtrap', true,
+    'co_khoa', public.hcm_cfg('mailtrap_key') is not null,
     'nguoi_gui', public.hcm_cfg('nguoi_gui'),
-    'bat', (select count(*) from public.hcm_nhac where bat),
-    'tai_khoan', (select count(*) from public.hcm_nhac),
+    'quota', public.hcm_quota(),
+    'bat', (select count(*) from public.hcm_nhac where bat and not tu_choi),
+    'tu_choi', (select count(*) from public.hcm_nhac where tu_choi),
+    'gia_dinh', (select count(*) from public.hcm_tien_do),
     'da_chao', (select count(*) from public.hcm_nhac where chao_luc is not null),
-    'gui_7', (select count(*) from public.hcm_nhac where so_lan > 0 and gui_luc > now() - interval '7 days'),
-    'lich', exists (select 1 from cron.job where jobname = 'hcm-nhac-tuan'),
-    'phan_hoi', (select coalesce(jsonb_agg(x order by x.created desc), '[]'::jsonb) from
-                  (select status_code, left(coalesce(content, error_msg, ''), 160) noi_dung, created from net._http_response order by created desc limit 5) x));
+    'gui_7', (select count(*) from public.hcm_email_nhat_ky where loai = 'nhac-tuan' and luc > now() - interval '7 days'),
+    'chao_30', (select count(*) from public.hcm_email_nhat_ky where loai = 'chao-mung' and luc > now() - interval '30 days'),
+    'lich', exists (select 1 from cron.job where jobname = 'hcm-nhac-tuan') and exists (select 1 from cron.job where jobname = 'hcm-hang-doi'),
+    'dot', (select coalesce(jsonb_agg(x order by x.id desc), '[]'::jsonb) from
+             (select d.id, d.tieu_de, d.nhom, d.so_nguoi, d.tao_luc,
+                     (select count(*) from public.hcm_hang_doi q where q.dot_id = d.id and q.ket_qua = 'gui') da_gui,
+                     (select count(*) from public.hcm_hang_doi q where q.dot_id = d.id and q.gui_luc is null) con
+                from public.hcm_dot d order by d.id desc limit 5) x),
+    'nhat_ky', (select coalesce(jsonb_agg(x order by x.luc desc), '[]'::jsonb) from
+                 (select l.luc, l.loai, l.tieu_de, r.status_code, left(coalesce(r.content, r.error_msg, ''), 160) noi_dung
+                    from public.hcm_email_nhat_ky l left join net._http_response r on r.id = l.req_id
+                   order by l.luc desc limit 8) x));
 end $$;
 create or replace function public.hcm_dat_cau_hinh(p_k text, p_v text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
-  if p_k not in ('resend_key', 'nguoi_gui') then raise exception 'Khóa cấu hình không hợp lệ'; end if;
+  if p_k not in ('mailtrap_key', 'nguoi_gui', 'gioi_han_ngay', 'gioi_han_thang') then raise exception 'Khóa cấu hình không hợp lệ'; end if;
+  if p_k like 'gioi_han%' and trim(p_v) !~ '^\d{1,6}$' then raise exception 'Giới hạn phải là số'; end if;
   insert into public.hcm_cau_hinh (k, v) values (p_k, trim(p_v)) on conflict (k) do update set v = excluded.v;
 end $$;
--- Gửi thử cả hai mẫu email tới Gmail của admin
+-- Gửi thử hai mẫu tự động (chào mừng, nhắc tuần) tới Gmail của admin
 create or replace function public.hcm_gui_thu() returns text
 language plpgsql security definer set search_path = public as $$
 declare e text := auth.jwt() ->> 'email'; tk uuid; du jsonb; m jsonb;
@@ -243,7 +458,8 @@ declare e text := auth.jwt() ->> 'email'; tk uuid; du jsonb; m jsonb;
   vn date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
 begin
   if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
-  if public.hcm_cfg('resend_key') is null then raise exception 'Chưa có khóa Resend'; end if;
+  if public.hcm_cfg('mailtrap_key') is null then raise exception 'Chưa có khóa Mailtrap'; end if;
+  if public.hcm_con_quota() < 2 then raise exception 'Đã hết quota hôm nay'; end if;
   insert into public.hcm_nhac (user_id) values (auth.uid()) on conflict (user_id) do nothing;
   select token into tk from public.hcm_nhac where user_id = auth.uid();
   select du_lieu into du from public.hcm_tien_do where user_id = auth.uid();
@@ -251,21 +467,28 @@ begin
     du := jsonb_build_object('profiles', jsonb_build_array(jsonb_build_object('name', 'Mít', 'grade', 2,
             'days', jsonb_build_object(to_char(vn, 'YYYY-MM-DD'), 3, to_char(vn - 2, 'YYYY-MM-DD'), 2, to_char(vn - 4, 'YYYY-MM-DD'), 4))));
   end if;
-  perform public.hcm_gui(e, '[Thử] Chào mừng ba mẹ đến với Học cùng Mít', public.hcm_thu_chao(coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), tk), null);
+  perform public.hcm_gui(e, '[Thử] Chào mừng ba mẹ đến với Học cùng Mít', public.hcm_thu_chao(coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), tk), null, 'thu');
   m := public.hcm_thu_tuan(du, tk, 0);
-  if m is not null then perform public.hcm_gui(e, '[Thử] ' || (m ->> 'tieu_de'), m ->> 'html', t || '/nhac-bai.html?t=' || tk || '&bat=0'); end if;
+  if m is not null then perform public.hcm_gui(e, '[Thử] ' || (m ->> 'tieu_de'), m ->> 'html', t || '/nhac-bai.html?t=' || tk || '&bat=0', 'thu'); end if;
   return e;
 end $$;
 
 -- Quyền: hàm nội bộ không ai gọi trực tiếp được; hàm cho ba mẹ, cho link email, cho admin mở đúng mức
-revoke all on function public.hcm_cfg(text), public.hcm_khung(text, text, text, text, text), public.hcm_gui(text, text, text, text),
-  public.hcm_thu_chao(text, uuid), public.hcm_chao(uuid), public.hcm_tg_chao(), public.hcm_thu_tuan(jsonb, uuid, int),
+revoke all on function public.hcm_cfg(text), public.hcm_khung(text, text, text, text, text), public.hcm_gui(text, text, text, text, text),
+  public.hcm_quota(), public.hcm_con_quota(), public.hcm_nhom(text), public.hcm_thu_soan(text, text, text, text, text, uuid),
+  public.hcm_gui_hang_doi(), public.hcm_thu_chao(text, uuid), public.hcm_chao(uuid), public.hcm_tg_chao(), public.hcm_thu_tuan(jsonb, uuid, int),
   public.hcm_gui_nhac_tuan() from public, anon, authenticated;
 revoke all on function public.hcm_nhac_cua_toi(), public.hcm_dat_nhac(boolean), public.hcm_email_trang_thai(),
-  public.hcm_dat_cau_hinh(text, text), public.hcm_gui_thu(), public.hcm_nhac_token(uuid, boolean) from public, anon;
+  public.hcm_dat_cau_hinh(text, text), public.hcm_gui_thu(), public.hcm_nhac_token(uuid, boolean),
+  public.hcm_soan_xem(text, text, text, text, text), public.hcm_soan_thu(text, text, text, text),
+  public.hcm_soan_gui(text, text, text, text, text), public.hcm_dot_dung(bigint) from public, anon;
 grant execute on function public.hcm_nhac_cua_toi(), public.hcm_dat_nhac(boolean), public.hcm_email_trang_thai(),
-  public.hcm_dat_cau_hinh(text, text), public.hcm_gui_thu() to authenticated;
+  public.hcm_dat_cau_hinh(text, text), public.hcm_gui_thu(), public.hcm_soan_xem(text, text, text, text, text),
+  public.hcm_soan_thu(text, text, text, text), public.hcm_soan_gui(text, text, text, text, text), public.hcm_dot_dung(bigint) to authenticated;
 grant execute on function public.hcm_nhac_token(uuid, boolean) to anon, authenticated;
 
--- Lịch gửi: 19:00–21:00 tối Chủ nhật (giờ Việt Nam), tối Thứ Hai gửi bù phần còn lại. Mỗi 2 phút 1 email.
-select cron.schedule('hcm-nhac-tuan', '*/2 12-14 * * 0,1', 'select public.hcm_gui_nhac_tuan()');
+-- Lịch gửi (giờ máy chủ là UTC, Việt Nam = UTC+7):
+-- 1) Nhắc tuần: tối Chủ nhật 19:00–21:00, gửi bù tối Thứ Hai và Thứ Ba. Mỗi 2 phút 1 email (tối đa ~90 email/tối).
+-- 2) Hàng đợi bộ soạn: 8:00–21:55 mỗi ngày, mỗi 5 phút tối đa 5 email (~60/giờ, dưới giới hạn 150/giờ của Mailtrap).
+select cron.schedule('hcm-nhac-tuan', '*/2 12-14 * * 0,1,2', 'select public.hcm_gui_nhac_tuan()');
+select cron.schedule('hcm-hang-doi', '*/5 1-14 * * *', 'select public.hcm_gui_hang_doi()');

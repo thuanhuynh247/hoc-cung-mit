@@ -48,7 +48,7 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - Cài một lần: mở trang, đăng nhập Gmail; trang tự ghép `supabase/quan-tri.sql` + `supabase/email-nhac-bai.sql`, điền sẵn Gmail đang đăng nhập. Bấm Sao chép lệnh cài đặt → Mở Supabase → dán → Run. Thêm admin khác: `insert into public.hcm_admin (email) values ('...');`
 
 ## Email chào mừng và nhắc bài hằng tuần
-- `supabase/email-nhac-bai.sql`: gửi qua Resend bằng pg_net, lịch pg_cron `hcm-nhac-tuan` (tối Chủ nhật 19:00–21:00 giờ VN, tối Thứ Hai gửi bù, 1 email/2 phút để không vượt 100 email/ngày của gói miễn phí).
+- `supabase/email-nhac-bai.sql`: gửi qua Mailtrap Email API bằng pg_net (chào mừng, nhắc tuần, gửi thử: luồng Transactional; thông báo tự soạn: luồng Bulk). Lịch pg_cron `hcm-nhac-tuan` (tối CN 19:00–21:00 giờ VN, gửi bù T2, T3, 1 email/2 phút) và `hcm-hang-doi` (8:00–22:00, 5 email/5 phút). Mọi email ghi vào `hcm_email_nhat_ky`; hàm `hcm_gui` từ chối khi chạm giới hạn ngày/tháng (mặc định 140/3800, dưới mức miễn phí 150/4.000); hàng đợi luôn chừa 20 email/ngày cho email tự động. Link tắt trong email đặt `tu_choi` = không nhận email nào nữa.
 - Email chào mừng: gửi một lần khi tài khoản lưu tiến độ lần đầu (trigger trên `hcm_tien_do`), có link mời bật nhắc.
 - Nhắc tuần: chỉ gửi khi ba mẹ tự bật (Góc phụ huynh hoặc link trong email); có link tắt một chạm `nhac-bai.html?t=<mã>&bat=0`; nghỉ học hơn 5 tuần hoặc chưa học sau 4 lần nhắc thì tự thôi gửi.
-- Khóa Resend và tên người gửi dán ở trang quản trị (bảng `hcm_cau_hinh`, người dùng thường không đọc được). Có nút gửi thử 2 mẫu tới Gmail admin.
+- Khóa API Mailtrap, người gửi, giới hạn ngày/tháng đặt ở trang quản trị (bảng `hcm_cau_hinh`, người dùng thường không đọc được). Trang quản trị có bộ soạn email: chọn nhóm (tất cả, đã bật nhắc, 14 ngày chưa học, theo lớp), mẫu có sẵn, xem trước, gửi thử, gửi theo hàng đợi, dừng đợt, nhật ký 8 email gần nhất.
