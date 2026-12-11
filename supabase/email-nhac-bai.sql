@@ -49,20 +49,34 @@ $$;
 -- Khung email có thương hiệu (bảng HTML, style nội tuyến để Gmail hiển thị đúng)
 create or replace function public.hcm_khung(tieu_de text, than text, nut_chu text, nut_link text, chan text) returns text
 language plpgsql stable security definer set search_path = public as $$
-declare t text := coalesce(public.hcm_cfg('trang'), 'https://hoc.huynhanhthuan.com');
+declare
+  t text := coalesce(public.hcm_cfg('trang'), 'https://hoc.huynhanhthuan.com');
+  f text := 'font-family:''Be Vietnam Pro'',Arial,Helvetica,sans-serif;';
+  la_html boolean := position('<!--html-->' in coalesce(than, '')) = 1;   -- thân email do bộ soạn theo khối tạo
+  pre text := substring(coalesce(than, '') from '<!--pre-->(.*?)<!--/pre-->');
 begin
-  return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' || public.hcm_esc(tieu_de) || '</title></head>'
-    || '<body style="margin:0;padding:0;background:#f6f8f3;font-family:Nunito,Arial,Helvetica,sans-serif;color:#1d2a1b">'
-    || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f8f3"><tr><td align="center" style="padding:24px 12px">'
-    || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">'
-    || '<tr><td style="background:#2e7a4b;padding:18px 24px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-    || '<td style="padding-right:12px"><img src="' || t || '/img/app/icon-192.png" width="44" height="44" alt="" style="display:block;border-radius:12px"></td>'
-    || '<td style="color:#ffffff;font-size:20px;font-weight:800">Học cùng Mít<div style="font-size:13px;font-weight:400;opacity:.9">Toán · Tiếng Việt · Tiếng Anh lớp 1–5</div></td></tr></table></td></tr>'
-    || '<tr><td style="padding:24px 24px 8px;font-size:16px;line-height:1.6">'
-    || '<h1 style="font-size:21px;line-height:1.35;margin:0 0 14px;color:#1d2a1b">' || public.hcm_esc(tieu_de) || '</h1>' || than || '</td></tr>'
+  than := regexp_replace(coalesce(than, ''), '<!--pre-->.*?<!--/pre-->', '');
+  if coalesce(trim(pre), '') = '' then pre := left(regexp_replace(public.hcm_chu_tron(than), '\s+', ' ', 'g'), 120); end if;
+  return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    || '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
+    || '<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">'
+    || '<title>' || public.hcm_esc(tieu_de) || '</title>'
+    || '<style>body{margin:0;padding:0}a{color:#2e7a4b}@media (max-width:600px){.hcm-p{padding-left:18px!important;padding-right:18px!important}}</style></head>'
+    || '<body style="margin:0;padding:0;background:#eef3ea;' || f || 'color:#1d2a1b">'
+    || '<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#eef3ea;opacity:0">' || public.hcm_esc(pre)
+    || repeat('&#847;&zwnj;&nbsp;', 40) || '</div>'
+    || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3ea;' || f || '"><tr><td align="center" style="padding:28px 12px">'
+    || '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;' || f || 'box-shadow:0 2px 10px rgba(29,42,27,.06)">'
+    || '<tr><td class="hcm-p" style="background:#2e7a4b;padding:18px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    || '<td style="padding-right:12px"><a href="' || t || '"><img src="' || t || '/img/app/icon-192.png" width="44" height="44" alt="Học cùng Mít" style="display:block;border-radius:12px;border:0"></a></td>'
+    || '<td style="' || f || 'color:#ffffff;font-size:19px;font-weight:700;line-height:1.3">Học cùng Mít<br><span style="font-size:13px;font-weight:400;color:#d9efdf">Toán · Tiếng Việt · Tiếng Anh lớp 1–5</span></td></tr></table></td></tr>'
+    || '<tr><td class="hcm-p" style="padding:28px 28px 8px;' || f || 'font-size:16px;line-height:1.65;color:#1d2a1b">'
+    || case when la_html then '' else '<h1 style="' || f || 'font-size:23px;line-height:1.3;font-weight:700;margin:0 0 16px;color:#1d2a1b">' || public.hcm_esc(tieu_de) || '</h1>' end
+    || replace(than, '<!--html-->', '') || '</td></tr>'
     || case when nut_link is null then '' else
-       '<tr><td style="padding:8px 24px 24px"><a href="' || nut_link || '" style="display:inline-block;background:#2e7a4b;color:#ffffff;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:12px">' || public.hcm_esc(nut_chu) || '</a></td></tr>' end
-    || '<tr><td style="padding:16px 24px 22px;border-top:1px solid #eef1ea;font-size:12.5px;line-height:1.55;color:#5b6b58">' || coalesce(chan, '')
+       '<tr><td class="hcm-p" style="padding:8px 28px 26px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#2e7a4b;border-radius:12px">'
+       || '<a href="' || nut_link || '" style="display:inline-block;padding:13px 24px;' || f || 'font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">' || public.hcm_esc(nut_chu) || '</a></td></tr></table></td></tr>' end
+    || '<tr><td class="hcm-p" style="padding:18px 28px 24px;background:#f8faf6;border-top:1px solid #e4ebe0;' || f || 'font-size:12.5px;line-height:1.6;color:#5b6b58">' || coalesce(chan, '')
     || '<br>Học cùng Mít: ôn tập Toán, Tiếng Việt, Tiếng Anh cho học sinh tiểu học. <a href="' || t || '" style="color:#2e7a4b">' || replace(t, 'https://', '') || '</a></td></tr>'
     || '</table></td></tr></table></body></html>';
 end $$;
@@ -104,13 +118,24 @@ language plpgsql immutable as $$
 declare x text := coalesce(p_html, '');
 begin
   x := regexp_replace(x, '<head>.*</head>', '', 'is');
+  x := regexp_replace(x, '<!--pre-->.*?<!--/pre-->', '', 'g');
+  x := regexp_replace(x, '<div style="display:none[^>]*>.*?</div>', '', 'g');
+  x := regexp_replace(x, '<(h1|h2|h3|table)[^>]*>', E'\n', 'gi');
   x := regexp_replace(x, '<a [^>]*href="([^"]+)"[^>]*>([^<]*)</a>', '\2 (\1)', 'gi');
-  x := regexp_replace(x, '<(br|/p|/td|/li|/h1|div|/div)[^>]*>', E'\n', 'gi');
+  x := regexp_replace(x, '<(br|/p|/td|/li|/h1|/h2|/h3|div|/div)[^>]*>', E'\n', 'gi');
+  x := regexp_replace(x, '<li[^>]*>', E'\n- ', 'gi');
   x := regexp_replace(x, '<[^>]+>', '', 'g');
-  x := replace(replace(replace(replace(x, '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&');
+  x := replace(replace(replace(replace(replace(replace(replace(x, '&nbsp;', ' '), '&zwnj;', ''), '&#39;', ''''), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&');
   x := regexp_replace(x, E'\n[ \t\n]*\n', E'\n\n', 'g');
   return btrim(x, E' \n\t');
 end $$;
+
+-- Đổi mọi ký tự tiếng Việt trong HTML thành mã số (&#7885;...) để không trình đọc email nào hiển thị sai dấu
+create or replace function public.hcm_ascii(p text) returns text
+language sql immutable as $$
+  select coalesce(string_agg(case when ascii(c) > 127 then '&#' || ascii(c) || ';' else c end, '' order by i), '')
+    from regexp_split_to_table(coalesce(p, ''), '') with ordinality as x(c, i);
+$$;
 
 -- Gửi một email qua Mailtrap Email API (không đồng bộ, dùng pg_net). Chưa có khóa hoặc hết quota thì bỏ qua, trả về null.
 -- Thông báo hàng loạt đi luồng Bulk; chào mừng, nhắc tuần, gửi thử đi luồng Transactional.
@@ -130,9 +155,9 @@ begin
     body := jsonb_build_object(
               'from', jsonb_strip_nulls(jsonb_build_object('email', g_email, 'name', g_ten)),
               'to', jsonb_build_array(jsonb_build_object('email', p_to)),
-              'subject', p_tieu_de, 'html', p_html, 'text', public.hcm_chu_tron(p_html), 'category', p_loai)
+              'subject', p_tieu_de, 'html', public.hcm_ascii(p_html), 'text', public.hcm_chu_tron(p_html), 'category', p_loai)
             || case when p_huy is null then '{}'::jsonb else jsonb_build_object('headers', jsonb_build_object('List-Unsubscribe', '<' || p_huy || '>')) end,
-    headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
+    headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json; charset=utf-8'),
     timeout_milliseconds := 10000);
   insert into public.hcm_email_nhat_ky (loai, den, tieu_de, req_id) values (p_loai, p_to, p_tieu_de, id);
   return id;
@@ -318,6 +343,9 @@ create or replace function public.hcm_than(p_than text, p_ten text) returns text
 language plpgsql immutable as $$
 declare doan text; kq text := '';
 begin
+  if position('<!--html-->' in coalesce(p_than, '')) = 1 then   -- bộ soạn theo khối gửi sẵn HTML (chỉ admin gửi được)
+    return replace(p_than, '{ten}', coalesce(nullif(public.hcm_esc(p_ten), ''), 'ba mẹ'));
+  end if;
   foreach doan in array regexp_split_to_array(trim(coalesce(p_than, '')), E'\\n[ \\t]*\\n') loop
     doan := public.hcm_esc(trim(doan));
     continue when doan = '';
@@ -360,7 +388,7 @@ begin
   if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
   if public.hcm_cfg('mailtrap_key') is null then raise exception 'Chưa có khóa Mailtrap'; end if;
   if public.hcm_con_quota() <= 0 then raise exception 'Đã hết quota hôm nay'; end if;
-  perform public.hcm_gui(e, '[Thử] ' || coalesce(nullif(trim(p_tieu_de), ''), 'Học cùng Mít'),
+  perform public.hcm_gui(e, '[Thử] ' || replace(coalesce(nullif(trim(p_tieu_de), ''), 'Học cùng Mít'), '{ten}', coalesce(nullif(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), 'ba mẹ')),
     public.hcm_thu_soan(p_tieu_de, p_than, p_nut_chu, p_nut_link, coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', ''), null), null, 'thu');
   return e;
 end $$;
@@ -423,7 +451,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.hcm_la_admin() then raise exception 'Không có quyền quản trị'; end if;
   return jsonb_build_object(
-    'mailtrap', true,
+    'mailtrap', true, 'phien_ban', 2,
     'co_khoa', public.hcm_cfg('mailtrap_key') is not null,
     'nguoi_gui', public.hcm_cfg('nguoi_gui'),
     'quota', public.hcm_quota(),
