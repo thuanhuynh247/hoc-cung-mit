@@ -35,9 +35,14 @@ def doc_tp(m):
     return doc_so(int(a)) + " phẩy " + sau
 
 def doc(t):
-    if re.fullmatch(r"\d+", t.strip()): return doc_so(int(t))   # mảnh ghép là một số: đọc thành chữ
+    x = t.strip()   # mảnh ghép là một số: đọc thành chữ (7, 1 000, 1/3, 3,25); dấu ":" đứng riêng là phép chia
+    if re.fullmatch(r"\d{1,3}( \d{3})+|\d+", x): return doc_so(int(x.replace(" ", "")))
+    if re.fullmatch(r"\d+/\d+", x): a, b = x.split("/"); return doc_so(int(a)) + " phần " + doc_so(int(b))
+    if re.fullmatch(r"\d+,\d+", x): return doc_tp(re.match(r"(\d+),(\d+)", x))
+    if x == ":": return "chia"
+    t = re.sub(r"^\)?\s*:\s*(?=\(|$)", "chia ", t)
     # đơn vị đo đứng ngay sau số (mảnh ghép bắt đầu bằng đơn vị, hoặc "5 cm", "? l")
-    for u, w in (("km", "ki-lô-mét"), ("dm", "đề-xi-mét"), ("cm", "xăng-ti-mét"), ("mm", "mi-li-mét"), ("kg", "ki-lô-gam"), ("m", "mét"), ("l", "lít"), ("g", "gam")):
+    for u, w in (("°C", "độ C"), ("km", "ki-lô-mét"), ("ml", "mi-li-lít"), ("dm", "đề-xi-mét"), ("cm", "xăng-ti-mét"), ("mm", "mi-li-mét"), ("kg", "ki-lô-gam"), ("m", "mét"), ("l", "lít"), ("g", "gam")):
         t = re.sub(r"(^|(?<=\d)\s?|(?<=\?)\s)" + u + r"(?!\w)", lambda m: m.group(1) + w, t)
     t = t.replace(" · ", ", ").replace("·", ",")
     t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t); t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t)   # 36 515 -> 36515
@@ -50,7 +55,8 @@ def doc(t):
     t = re.sub(r"([\d)])\s*:\s*(?=[\d(?])", r"\1 chia ", t).replace("chia ?", "chia mấy").replace("×", " nhân ").replace("°C", " độ C")
     t = re.sub(r"=\s*\?", " bằng mấy?", t).replace("=", " bằng ").replace(">", " lớn hơn ").replace("<", " bé hơn ")
     t = t.replace("☐", " chỗ trống ").replace("…", ", ").replace("−", " trừ ").replace("+", " cộng ")
-    t = re.sub(r"\(([^)]*)\)", r", \1,", t)          # ngoặc đơn: đọc như chèn ý
+    t = re.sub(r"\(([^)]*)\)", r", \1,", t)
+    t = t.replace("(", " ").replace(")", " ")          # ngoặc lẻ trong mảnh ghép          # ngoặc đơn: đọc như chèn ý
     t = t.replace("“", "").replace("”", "").replace("\"", "")
     t = re.sub(r"\s*/\s*", " hoặc ", t)
     t = re.sub(r"\s+", " ", t).strip()

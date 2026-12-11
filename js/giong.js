@@ -28,7 +28,13 @@
   }
   /* Ghép giọng: câu có số ngẫu nhiên (ví dụ "Tính: 7 + 5 = ?") được tách thành các mảnh cố định ("Tính:", "cộng", "bằng mấy?")
      và các số; mỗi mảnh, mỗi số đã thu sẵn một tệp, khi đọc thì phát nối tiếp. Công cụ tạo giọng dùng đúng hàm này để thu đủ mảnh. */
-  G.split = (t) => G.norm(t).split(/(\d+)/).map((s) => s.replace(/^[\s.,;]+/, '').trim()).filter((s) => s && /[\p{L}\d+−=☐<>×]/u.test(s));
+  /* Một số là một mảnh: 7, 1 000, 1/3, 3,25. Dấu ":" giữa hai số đọc là "chia"; dấu câu đứng cuối thì bỏ */
+  G.NUM = /(\d{1,3}(?: \d{3})+|\d+\/\d+|\d+,\d+|\d+)/;
+  G.split = (t) => {
+    const ps = G.norm(t).split(G.NUM).map((s) => s.replace(/^[\s.,;]+/, '').trim());
+    while (ps.length && /^[\s:.,;?!]*$/.test(ps[ps.length - 1])) ps.pop();
+    return ps.filter((s) => s && /[\p{L}\d+−=☐<>×:°]/u.test(s));
+  };
   /* Câu hỏi về cách viết (chính tả, viết hoa, chữ/vần nào): không đọc đáp án, vì nghe đọc là lộ đáp án hoặc đọc sai từ viết sai */
   G.noOpts = (q) => /điền (chữ|vần|âm|dấu)|viết là|đọc là|viết (đúng|sai|hoa)|chính tả|chữ nào|vần nào|âm nào|tên đúng|từ đúng|dấu thanh/i.test(q);
   let cur = null, seq = 0;

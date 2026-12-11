@@ -47,6 +47,7 @@ const full = (toan, tv, pri, n) => {
   }
 };
 full(W.TOAN, W.TV, 2, +(process.env.N || 1500));
+full(W.TOAN3, W.TV3, 2, +(process.env.N || 1500));
 const arr = [...out.values()].sort((a, b) => a.p - b.p || a.t.length - b.t.length);
 process.stdout.write(JSON.stringify(arr));
 console.error(`${arr.length} câu, ${arr.reduce((s, x) => s + x.t.length, 0)} ký tự; theo mức ưu tiên:`, [0, 1, 2, 3, 4].map((p) => arr.filter((x) => x.p === p).length).join(' / '));
