@@ -32,6 +32,21 @@ count(W.TV4.topics).filter(([t]) => t.length <= 400).forEach(([t]) => put(t, 3))
 count(W.TOAN4.topics).slice(0, 300).forEach(([t]) => put(t, 3));
 count(W.TV5.topics).filter(([t]) => t.length <= 400).forEach(([t]) => put(t, 3));
 count(W.TOAN5.topics).slice(0, 300).forEach(([t]) => put(t, 3));
+/* Lớp 2 (đọc hỗ trợ đề + đáp án): Toán ghép mảnh + số, Tiếng Việt thu nguyên câu hỏi và đáp án */
+const full = (toan, tv, pri, n) => {
+  for (const t of toan.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < n; k++) {
+    const q = gen(lv); pieces(q.q);
+    if (q.kind === 'mc') q.options.forEach((o) => { if (o === null || o === undefined || o.html) return; const s = String(o); if (/\d/.test(s)) pieces(s); else put(s, pri); });
+  }
+  /* Dạng câu sinh quá nhiều câu khác nhau (ví dụ danh sách tên ngẫu nhiên) thì thu từng vế (GIONG.chunks) thay vì nguyên câu */
+  for (const t of tv.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) {
+    const qs = []; for (let k = 0; k < n; k++) qs.push(gen(lv));
+    const many = new Set(qs.map((q) => q.q)).size > 300;
+    const rec = (s) => { if (many) G.chunks(s).forEach((c) => (/\d/.test(c) ? pieces(c) : put(c, pri))); else if (G.norm(s).length <= 400) put(s, pri); };
+    for (const q of qs) { rec(q.q); if (q.kind === 'mc' && !G.noOpts(q.q)) q.options.forEach((o) => { if (o === null || o === undefined || o.html) return; rec(String(o)); }); }
+  }
+};
+full(W.TOAN, W.TV, 2, +(process.env.N || 1500));
 const arr = [...out.values()].sort((a, b) => a.p - b.p || a.t.length - b.t.length);
 process.stdout.write(JSON.stringify(arr));
 console.error(`${arr.length} câu, ${arr.reduce((s, x) => s + x.t.length, 0)} ký tự; theo mức ưu tiên:`, [0, 1, 2, 3, 4].map((p) => arr.filter((x) => x.p === p).length).join(' / '));

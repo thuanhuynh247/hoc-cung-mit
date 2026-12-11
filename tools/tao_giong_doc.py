@@ -36,6 +36,10 @@ def doc_tp(m):
 
 def doc(t):
     if re.fullmatch(r"\d+", t.strip()): return doc_so(int(t))   # mảnh ghép là một số: đọc thành chữ
+    # đơn vị đo đứng ngay sau số (mảnh ghép bắt đầu bằng đơn vị, hoặc "5 cm", "? l")
+    for u, w in (("km", "ki-lô-mét"), ("dm", "đề-xi-mét"), ("cm", "xăng-ti-mét"), ("mm", "mi-li-mét"), ("kg", "ki-lô-gam"), ("m", "mét"), ("l", "lít"), ("g", "gam")):
+        t = re.sub(r"(^|(?<=\d)\s?|(?<=\?)\s)" + u + r"(?!\w)", lambda m: m.group(1) + w, t)
+    t = t.replace(" · ", ", ").replace("·", ",")
     t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t); t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t)   # 36 515 -> 36515
     t = re.sub(r"(\d+),(\d+)", doc_tp, t)                     # số thập phân (dấu phẩy liền số)
     t = re.sub(r"\b(\d+)/(\d+)\b", r"\1 phần \2", t)          # phân số: 3/5 -> 3 phần 5

@@ -193,7 +193,7 @@
   const markOpt = (i) => document.querySelectorAll('.opt').forEach((b) => b.classList.toggle('reading', +b.dataset.i === i));
   const readAll = (quiet) => {
     const Q = S.quiz, q = Q && Q.items[Q.i]; if (!q) return;
-    const opts = q.kind === 'mc' && !Q.answered ? q.options.map(optText) : [];
+    const opts = q.kind === 'mc' && !Q.answered && !(GI.noOpts && GI.noOpts(q.q)) ? q.options.map(optText) : [];
     const my = ++readSeq, at = Q.i, alive = () => my === readSeq && S.quiz === Q && Q.i === at;
     const next = (k) => {
       while (k < opts.length && !opts[k]) k++;

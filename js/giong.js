@@ -29,14 +29,21 @@
   /* Ghép giọng: câu có số ngẫu nhiên (ví dụ "Tính: 7 + 5 = ?") được tách thành các mảnh cố định ("Tính:", "cộng", "bằng mấy?")
      và các số; mỗi mảnh, mỗi số đã thu sẵn một tệp, khi đọc thì phát nối tiếp. Công cụ tạo giọng dùng đúng hàm này để thu đủ mảnh. */
   G.split = (t) => G.norm(t).split(/(\d+)/).map((s) => s.replace(/^[\s.,;]+/, '').trim()).filter((s) => s && /[\p{L}\d+−=☐<>×]/u.test(s));
+  /* Câu hỏi về cách viết (chính tả, viết hoa, chữ/vần nào): không đọc đáp án, vì nghe đọc là lộ đáp án hoặc đọc sai từ viết sai */
+  G.noOpts = (q) => /điền (chữ|vần|âm|dấu)|viết là|đọc là|viết (đúng|sai|hoa)|chính tả|chữ nào|vần nào|âm nào|tên đúng|từ đúng|dấu thanh/i.test(q);
   let cur = null, seq = 0;
   G.has = (t) => G.set.has(G.hash(t));
   /* Danh sách tệp để đọc câu t: cả câu nếu có tệp, không thì các mảnh ghép; null nếu thiếu mảnh nào */
+  /* Câu dài ghép từ nhiều vế (ví dụ danh sách tên ngẫu nhiên): tách theo dấu câu thành từng vế */
+  G.chunks = (t) => G.norm(t).split(/(?<=[:;,.?!])\s+/).map((c) => c.replace(/[,;]$/, '').trim()).filter(Boolean);
+  const bySplit = (t) => { const ps = G.split(t); return ps.length >= 2 && ps.every(G.has) ? ps.map(G.hash) : null; };
   G.clips = (t) => {
     if (G.has(t)) return [G.hash(t)];
-    const ps = G.split(t);
-    if (ps.length < 2 || !ps.every(G.has)) return null;
-    return ps.map(G.hash);
+    const a = bySplit(t); if (a) return a;
+    const cs = G.chunks(t); if (cs.length < 2) return null;
+    const out = [];
+    for (const c of cs) { const x = G.has(c) ? [G.hash(c)] : bySplit(c); if (!x) return null; out.push(...x); }
+    return out;
   };
   G.can = (t) => !!G.clips(t);
   G.stop = () => { seq++; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
