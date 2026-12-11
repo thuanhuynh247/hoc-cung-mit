@@ -421,7 +421,165 @@
           { visual: gridSvg(r, c, `Hình chữ nhật chia thành ${r * c} phần`), p: { r, c }, explain: r === 1 ? `Hình 1 ô: ${c}, ghép 2 ô: ${c - 1}${c > 2 ? `, ghép 3 ô: ${c - 2}` : ''}${c > 3 ? ', ghép 4 ô: 1' : ''}. Cộng lại có ${ans} hình tứ giác.` : `Hình 1 ô: 4, ghép 2 ô: 4, ghép cả 4 ô: 1. Có ${ans} hình tứ giác.`,
             hints: ['Không chỉ đếm hình nhỏ. Các hình nhỏ nằm cạnh nhau ghép lại cũng là hình tứ giác.', `Đếm hình 1 ô trước: có ${r * c} hình. Rồi đếm hình ghép từ 2 ô.`, r === 1 ? `${range(1, c).reverse().join(' + ')} = ?` : '4 + 4 + 1 = ?'] });
       }],
-      verify: (q) => { let n = 0; const { r, c } = q.p; for (let a = 0; a < r; a++) for (let b = a + 1; b <= r; b++) for (let x = 0; x < c; x++) for (let y = x + 1; y <= c; y++) n++; return n === q.answer; } }
+      verify: (q) => { let n = 0; const { r, c } = q.p; for (let a = 0; a < r; a++) for (let b = a + 1; b <= r; b++) for (let x = 0; x < c; x++) for (let y = x + 1; y <= c; y++) n++; return n === q.answer; } },
+    /* ---- Bổ sung 2026-12-11 (đợt 2) theo đề cuối học kì 1 thật và báo cáo "Nâng cao Toán 2 theo đề thật". Câu tự soạn. ---- */
+    { id: 'x2r', name: 'Số đặc biệt nói bằng lời', req: ['m2'],
+      gens: [(lv) => {
+        const two = (n) => n >= 10 && n <= 99, diff = (n) => n % 10 !== Math.floor(n / 10);
+        const D = [
+          ['số bé nhất có hai chữ số', 'min', two, 11, 'Số bé nhất có hai chữ số là số đầu tiên có hai chữ số khi đếm: 10.'],
+          ['số lớn nhất có hai chữ số', 'max', two, 90, 'Số lớn nhất có hai chữ số không cần là số tròn chục.'],
+          ['số tròn chục lớn nhất có hai chữ số', 'max', (n) => two(n) && n % 10 === 0, 99, 'Số tròn chục có hàng đơn vị là 0. 99 có phải số tròn chục không?'],
+          ['số lớn nhất có hai chữ số khác nhau', 'max', (n) => two(n) && diff(n), 99, '99 có hai chữ số giống nhau (9 và 9).'],
+          ['số bé nhất có hai chữ số khác nhau', 'min', (n) => two(n) && diff(n), 12, '10 gồm chữ số 1 và chữ số 0. Hai chữ số này có khác nhau không?'],
+          ['số bé nhất có hai chữ số giống nhau', 'min', (n) => two(n) && !diff(n), 10, '10 có hai chữ số khác nhau (1 và 0).'],
+          ['số lớn nhất có một chữ số', 'max', (n) => n <= 9, 10, 'Số có một chữ số chỉ từ 0 đến 9.']];
+        const val = (i) => { const [, m, f] = D[i]; const xs = range(0, 99).filter(f); return m === 'max' ? Math.max(...xs) : Math.min(...xs); };
+        let i, j, op, ans, wrongV;
+        do {
+          i = lv === 1 ? rnd(0, 2) : rnd(0, D.length - 1); j = rnd(0, D.length - 1);
+          op = lv < 3 ? pick(['sau', 'truoc']) : pick(['tong', 'hieu']);
+          const A = val(i), B = val(j), cA = D[i][3];
+          ans = op === 'sau' ? A + 1 : op === 'truoc' ? A - 1 : op === 'tong' ? A + B : A - B;
+          wrongV = op === 'sau' ? cA + 1 : op === 'truoc' ? cA - 1 : op === 'tong' ? cA + B : cA - B;
+        } while (i === j || ans < 0 || ans > 100 || wrongV < 0 || wrongV === ans);
+        const A = val(i), B = val(j);
+        const q = op === 'sau' ? `Số liền sau của ${D[i][0]} là số nào?` : op === 'truoc' ? `Số liền trước của ${D[i][0]} là số nào?` : op === 'tong' ? `Tính tổng của ${D[i][0]} và ${D[j][0]}.` : `Lấy ${D[i][0]} trừ đi ${D[j][0]}. Kết quả là bao nhiêu?`;
+        const traps = [[wrongV, D[i][4]]]; if (op === 'sau') traps.push([A - 1, 'Liền sau là đếm thêm 1, liền trước mới là bớt 1.']); if (op === 'truoc') traps.push([A + 1, 'Liền trước là bớt 1, liền sau mới là thêm 1.']);
+        return numw(q, ans, traps, { p: { i, j, op, d: D.map((x) => [x[1], x[2]]) }, explain: `${D[i][0][0].toUpperCase() + D[i][0].slice(1)} là ${A}.${op === 'tong' || op === 'hieu' ? ` ${D[j][0][0].toUpperCase() + D[j][0].slice(1)} là ${B}. ${A} ${op === 'tong' ? '+' : '−'} ${B} = ${ans}.` : ` Số liền ${op === 'sau' ? 'sau' : 'trước'} của ${A} là ${ans}.`}`,
+          hints: ['Tìm từng số được tả bằng lời trước, rồi mới tính.', `${D[i][0][0].toUpperCase() + D[i][0].slice(1)}: đếm các số ${D[i][1] === 'max' ? 'từ lớn xuống (99, 98, …)' : 'từ bé lên (10, 11, …)'}, dừng ở số đầu tiên đúng lời tả.`, `${D[i][0][0].toUpperCase() + D[i][0].slice(1)} là ${A}. ${op === 'sau' ? `${A} + 1 = ?` : op === 'truoc' ? `${A} − 1 = ?` : `Số thứ hai là ${B}. ${A} ${op === 'tong' ? '+' : '−'} ${B} = ?`}`] });
+      }],
+      verify: (q) => { const { i, j, op, d } = q.p; const v = (k) => { const xs = range(0, 99).filter(d[k][1]); return d[k][0] === 'max' ? Math.max(...xs) : Math.min(...xs); }; const A = v(i), B = v(j); return q.answer === { sau: A + 1, truoc: A - 1, tong: A + B, hieu: A - B }[op]; } },
+
+    { id: 'x2s', name: 'Tìm số chưa biết (dạng khó)', req: ['m13'],
+      gens: [(lv) => {
+        const t = lv === 1 ? pick(['bt', 'sh', 'loi']) : pick(['bt', 'st', 'sh', 'loi', 'st']);
+        let x, a, E, ok;
+        do {
+          x = rnd(12, 80); a = rnd(8, 60);
+          E = t === 'bt' ? x - a : t === 'st' ? a - x : x + a;
+          if (t === 'st' && lv === 3 && Math.random() < 0.3) { a = 100; E = 100 - x; }
+          ok = E >= 5 && E <= 100 && (t !== 'st' || a > x) && (lv < 3 || (t === 'sh' ? x % 10 + a % 10 >= 10 : t === 'bt' ? x % 10 < a % 10 : true));
+        } while (!ok);
+        let rhs = String(E), rp = null;
+        if (lv > 1 && t !== 'loi') { if (Math.random() < 0.5 && E > 12) { const p1 = rnd(5, E - 5); rhs = `${p1} + ${E - p1}`; rp = [p1, '+', E - p1]; } else if (E < 90) { const k = rnd(3, 100 - E); rhs = `${E + k} − ${k}`; rp = [E + k, '−', k]; } }
+        let q, traps;
+        if (t === 'loi') { const w = pick(['tru', 'cong']); if (w === 'tru') { E = x - a; if (E < 5) { x = a + rnd(5, 30); E = x - a; } } else E = x + a;
+          q = w === 'tru' ? `Số nào trừ đi ${a} thì được ${E}?` : `Số nào cộng với ${a} thì bằng ${E}?`; traps = w === 'tru' ? [[E > a ? E - a : -1, `Số cần tìm trừ đi ${a} mới còn ${E}, nên nó phải lớn hơn ${E}. Em thử cộng.`]] : [[E + a, `Số cần tìm cộng ${a} mới bằng ${E}, nên nó phải nhỏ hơn ${E}. Em thử trừ.`]];
+          return numw(q, x, traps, { p: { t: w === 'tru' ? 'bt' : 'sh', a, E, rp: null }, explain: w === 'tru' ? `Số cần tìm là số bị trừ: ${E} + ${a} = ${x}. Thử lại: ${x} − ${a} = ${E}.` : `Số cần tìm là số hạng: ${E} − ${a} = ${x}. Thử lại: ${x} + ${a} = ${E}.`,
+            hints: [ask(w === 'tru' ? `một số trừ đi ${a} được ${E}` : `một số cộng ${a} được ${E}`, 'số đó'), `Viết thành phép tính: ${w === 'tru' ? `☐ − ${a} = ${E}` : `☐ + ${a} = ${E}`}. Ô trống là ${w === 'tru' ? 'số bị trừ' : 'số hạng'}.`, w === 'tru' ? `Số bị trừ = hiệu + số trừ = ${E} + ${a} = ?` : `Số hạng = tổng − số hạng kia = ${E} − ${a} = ?`] }); }
+        const ex = t === 'bt' ? `☐ − ${a} = ${rhs}` : t === 'st' ? `${a} − ☐ = ${rhs}` : `☐ + ${a} = ${rhs}`;
+        traps = t === 'bt' ? [[E - a, 'Ô trống là số bị trừ. Số bị trừ = hiệu + số trừ.']] : t === 'st' ? [[a + E, `Ô trống đứng sau dấu trừ là số trừ. Số trừ = số bị trừ − hiệu. Thử lại: ${a} trừ số em tìm có ra ${E} không?`]] : [[E + a, 'Ô trống là số hạng. Số hạng = tổng − số hạng kia.']];
+        if (rp) traps.push([t === 'bt' ? rp[0] + a : t === 'st' ? a - rp[0] : rp[0] - a, 'Vế phải là cả phép tính. Tính vế phải ra một số trước rồi mới tìm ô trống.']);
+        const rule = t === 'bt' ? `☐ = ${E} + ${a}` : t === 'st' ? `☐ = ${a} − ${E}` : `☐ = ${E} − ${a}`;
+        return numw(`Tìm số thích hợp: ${ex}`, x, traps, { p: { t, a, E, rp }, explain: `${rp ? `Vế phải: ${rhs} = ${E}. ` : ''}${t === 'bt' ? 'Ô trống là số bị trừ' : t === 'st' ? 'Ô trống là số trừ' : 'Ô trống là số hạng'}: ${rule} = ${x}.`,
+          hints: [rp ? `Vế phải có phép tính. Tính ${rhs} ra một số trước.` : ask(ex, 'số ở ô trống'), `${rp ? `${rhs} = ${E}. ` : ''}Ô trống là ${t === 'bt' ? 'số bị trừ. Số bị trừ = hiệu + số trừ' : t === 'st' ? 'số trừ. Số trừ = số bị trừ − hiệu' : 'số hạng. Số hạng = tổng − số hạng kia'}.`, `${rule} = ? Thử lại bằng cách thay số vào ô trống.`] });
+      }],
+      verify: (q) => { const { t, a, E, rp } = q.p; if (rp && (rp[1] === '+' ? rp[0] + rp[2] : rp[0] - rp[2]) !== E) return false; const s = []; for (let x = 0; x <= 100; x++) if ((t === 'bt' && x - a === E) || (t === 'st' && a - x === E) || (t === 'sh' && x + a === E)) s.push(x); return s.length === 1 && s[0] === q.answer; } },
+
+    { id: 'x2t', name: 'Tìm số lúc đầu, tìm phần đã dùng', req: ['m13'],
+      gens: [(lv) => {
+        const C = [['Mẹ dùng', 'quả trứng làm bánh', 'Trong rổ còn', 'quả trứng', 'Lúc đầu rổ có bao nhiêu quả trứng?', 'Rổ có', 'Mẹ đã dùng bao nhiêu quả trứng?'],
+          ['Cửa hàng bán', 'cái bánh', 'Cửa hàng còn', 'cái bánh', 'Lúc đầu cửa hàng có bao nhiêu cái bánh?', 'Cửa hàng có', 'Cửa hàng đã bán bao nhiêu cái bánh?'],
+          ['Bác Tư tưới cây hết', 'l nước', 'Trong bể còn', 'l nước', 'Lúc đầu bể có bao nhiêu lít nước?', 'Bể có', 'Bác Tư đã dùng bao nhiêu lít nước?'],
+          ['Lan tặng bạn', 'nhãn vở', 'Lan còn', 'nhãn vở', 'Lúc đầu Lan có bao nhiêu nhãn vở?', 'Lan có', 'Lan đã tặng bạn bao nhiêu nhãn vở?'],
+          ['Chú Ba cắt đi', 'cm dây', 'Cuộn dây còn', 'cm', 'Lúc đầu cuộn dây dài bao nhiêu xăng-ti-mét?', 'Cuộn dây dài', 'Chú Ba đã cắt đi bao nhiêu xăng-ti-mét?']];
+        const c = pick(C), A = lv === 1 || Math.random() < 0.5; let a, b;
+        do { a = rnd(8, 55); b = rnd(8, 55); } while (a + b > 100 || a === b || (lv === 3 && a % 10 + b % 10 < 10) || (lv === 1 && a % 10 + b % 10 >= 10));
+        if (A) return numw(`${c[0]} ${a} ${c[1]}. ${c[2]} ${b} ${c[3]}. ${c[4]}`, a + b, [[Math.abs(a - b), 'Đề hỏi số lúc đầu, tức là phần đã bớt đi và phần còn lại gộp lại. Thấy chữ "bán", "cho", "cắt" chưa chắc là phép trừ.']],
+          { p: { A, a, b }, explain: `Lúc đầu = phần đã bớt + phần còn lại = ${a} + ${b} = ${a + b}. Câu lời giải: "${c[4].replace(' bao nhiêu', ' số').replace('?', ' là:')}"`,
+            hints: ['Đề cho phần nào, hỏi phần nào: phần đã bớt, phần còn lại, hay lúc đầu?', bar([{ name: 'Lúc đầu', len: a, txt: `bớt ${a}`, ext: { len: b, txt: `còn ${b}` } }]) + '<br>Lúc đầu gồm cả hai phần.', `Lúc đầu = ${a} + ${b} = ?`] });
+        const t = a + b;
+        return numw(`${c[5]} ${t} ${c[3]}. Sau đó ${c[2].toLowerCase()} ${b} ${c[3]}. ${c[6]}`, a, [[t + b > 999 ? -1 : t + b, 'Phần đã dùng phải ít hơn số lúc đầu. Em thử trừ.']],
+          { p: { A, t, b }, explain: `Phần đã bớt đi = lúc đầu − phần còn lại = ${t} − ${b} = ${a}.`,
+            hints: ['Đề cho số lúc đầu và số còn lại. Hỏi phần đã bớt đi.', bar([{ name: `Có ${t}`, len: a, txt: '?', ext: { len: b, txt: `còn ${b}` } }]), `Đã dùng = ${t} − ${b} = ?`] });
+      }],
+      verify: (q) => { const p = q.p; if (p.A) return q.answer === p.a + p.b; for (let x = 0; x <= 100; x++) if (x + p.b === p.t) return q.answer === x; return false; } },
+
+    { id: 'x2u', name: 'Biểu thức hai phép tính', req: ['m13'],
+      gens: [(lv) => {
+        let k, a, b, c, m, ans, ok;
+        do {
+          k = pick(['-+', '+-', '--']); a = rnd(20, 99); b = rnd(5, 60); c = rnd(5, 60);
+          m = k[0] === '-' ? a - b : a + b; ans = k[1] === '-' ? m - c : m + c;
+          const r1 = k[0] === '-' ? a % 10 < b % 10 : a % 10 + b % 10 >= 10, r2 = k[1] === '-' ? m % 10 < c % 10 : m % 10 + c % 10 >= 10;
+          ok = m >= 0 && m <= 100 && ans >= 0 && ans <= 100 && (lv === 1 ? !(r1 && r2) : lv === 3 ? r1 && r2 : r1 || r2);
+        } while (!ok);
+        const s = (x) => (x === '-' ? '−' : '+'), ex = `${a} ${s(k[0])} ${b} ${s(k[1])} ${c}`;
+        const wrong = k === '-+' ? a - (b + c) : k === '--' ? a - (b - c) : -1;
+        return numw(`Tính: ${ex}`, ans, [[wrong, 'Có hai dấu cộng, trừ thì tính lần lượt từ trái sang phải. Phép nào đứng trước?'], [m, `${m} mới là kết quả phép tính thứ nhất. Còn một phép tính nữa.`]],
+          { p: { a, b, c, k }, explain: `Tính từ trái sang phải: ${a} ${s(k[0])} ${b} = ${m}, rồi ${m} ${s(k[1])} ${c} = ${ans}.`,
+            hints: ['Biểu thức có hai phép tính. Phép nào đứng bên trái thì tính trước.', `Bước 1: ${a} ${s(k[0])} ${b} = ?  Bước 2: lấy kết quả ${s(k[1])} ${c}.`, `${a} ${s(k[0])} ${b} = ${m}. ${m} ${s(k[1])} ${c} = ?`] });
+      }],
+      verify: (q) => { const { a, b, c, k } = q.p; let v = a; v = k[0] === '-' ? v - b : v + b; v = k[1] === '-' ? v - c : v + c; return q.answer === v; } },
+
+    { id: 'x2v', name: 'Đổi đề-xi-mét, xăng-ti-mét (học trước)', req: ['m13'],
+      gens: [(lv) => {
+        const x = rnd(1, 9), y = rnd(1, 9), note = 'Biết 1 dm = 10 cm. ';
+        const mode = lv === 1 ? pick(['dmcm', 'cmdm']) : lv === 2 ? pick(['dmcm', 'cong', 'cmdm']) : pick(['cao', 'hon']);
+        if (mode === 'dmcm') return numw(`${note}${x} dm ${y} cm = ☐ cm`, 10 * x + y, [[x + y, `1 dm là 10 cm. ${x} dm là mấy chục xăng-ti-mét?`], [10 * y + x, `${x} dm là ${x} chục xăng-ti-mét, nên chữ số ${x} đứng ở hàng chục.`]],
+          { p: { mode, x, y }, explain: `${x} dm = ${10 * x} cm. ${10 * x} cm + ${y} cm = ${10 * x + y} cm.`, hints: ['Đổi phần đề-xi-mét ra xăng-ti-mét trước.', `${x} dm = ${x} chục xăng-ti-mét = ${10 * x} cm.`, `${10 * x} + ${y} = ?`] });
+        if (mode === 'cmdm') return numw(`${note}${10 * x} cm = ☐ dm`, x, [[10 * x * 10 > 999 ? -1 : 100 * x, 'Đề-xi-mét là đơn vị lớn hơn, nên số đo bằng dm phải nhỏ hơn số đo bằng cm.'], [10 * x, 'Đó vẫn là số xăng-ti-mét. Mỗi 10 cm là 1 dm.']],
+          { p: { mode, x }, digits: 2, explain: `${10 * x} cm là ${x} chục xăng-ti-mét, tức là ${x} dm.`, hints: ['Cứ 10 cm thì được 1 dm.', `${10 * x} cm gồm mấy chục xăng-ti-mét?`, `${10 * x} cm = ${x} chục cm = ? dm`] });
+        if (mode === 'cong') { const w = rnd(5, 99 - 10 * x); return numw(`${note}${x} dm + ${w} cm = ☐ cm`, 10 * x + w, [[x + w, 'Hai số đo chưa cùng đơn vị. Đổi dm ra cm trước rồi mới cộng.']],
+          { p: { mode, x, w }, explain: `${x} dm = ${10 * x} cm. ${10 * x} + ${w} = ${10 * x + w} cm.`, hints: ['Hai số đo có cùng đơn vị chưa?', `${x} dm = ${10 * x} cm.`, `${10 * x} + ${w} = ?`] }); }
+        const [A, B] = two(), L = 10 * x + y;
+        if (mode === 'cao') { const k = rnd(2, 9), x = rnd(8, 9), L = 10 * x + y; return numw(`${A} cao ${x} dm ${y} cm. ${B} thấp hơn ${A} ${k} cm. Hỏi ${B} cao bao nhiêu xăng-ti-mét?`, L - k, [[x * 10 + y + k, `${B} thấp hơn nên phải trừ.`], [y - k >= 0 ? y - k : -1, `${A} cao ${x} dm ${y} cm, tức là ${L} cm, không phải ${y} cm.`]],
+          { p: { mode, x, y, k }, explain: `${A} cao ${x} dm ${y} cm = ${L} cm. ${B} cao ${L} − ${k} = ${L - k} cm.`, hints: [ask(`${A} cao ${x} dm ${y} cm, ${B} thấp hơn ${k} cm`, `${B} cao bao nhiêu cm`), `Đổi chiều cao của ${A} ra xăng-ti-mét: ${x} dm ${y} cm = ${L} cm.`, `${L} − ${k} = ?`] }); }
+        let w; do { w = rnd(11, 99); } while (w === L);
+        return numw(`Bút chì của ${A} dài ${x} dm ${y} cm, bút chì của ${B} dài ${w} cm. Bút dài hơn dài hơn bút kia bao nhiêu xăng-ti-mét?`, Math.abs(L - w), [[Math.abs(x + y - w), `Đổi ${x} dm ${y} cm ra xăng-ti-mét trước: ${x} dm = ${10 * x} cm.`]],
+          { p: { mode, x, y, w }, explain: `${x} dm ${y} cm = ${L} cm. Bút của ${L > w ? A : B} dài hơn: ${Math.max(L, w)} − ${Math.min(L, w)} = ${Math.abs(L - w)} cm.`, hints: ['Đưa hai số đo về cùng đơn vị xăng-ti-mét.', `${x} dm ${y} cm = ${L} cm. So sánh ${L} cm và ${w} cm.`, `Lấy số lớn trừ số bé: ${Math.max(L, w)} − ${Math.min(L, w)} = ?`] });
+      }],
+      verify: (q) => { const p = q.p, cm = (d, c) => d * 10 + c; return q.answer === { dmcm: () => cm(p.x, p.y), cmdm: () => p.x, cong: () => cm(p.x, 0) + p.w, cao: () => cm(p.x, p.y) - p.k, hon: () => Math.abs(cm(p.x, p.y) - p.w) }[p.mode](); } },
+
+    { id: 'x2w', name: 'Số có hai chữ số theo điều kiện', req: ['m1'],
+      gens: [(lv) => {
+        const N = range(10, 99), T = (n) => Math.floor(n / 10), U = (n) => n % 10;
+        const mode = lv === 1 ? 'mota' : lv === 2 ? pick(['mota', 'dem']) : pick(['dem', 'max', 'min']);
+        if (mode === 'mota') {
+          const AN = [[9, 'số lớn nhất có một chữ số'], [1, 'số bé nhất khác 0'], [0, 'số bé nhất có một chữ số']];
+          let pos, an, d, up, other; do { pos = pick(['t', 'u']); an = pick(AN); d = rnd(1, 8); up = Math.random() < 0.5; other = an[0] + (up ? d : -d); } while (other < 0 || other > 9 || (pos === 't' && an[0] === 0) || (pos === 'u' && other === 0));
+          const n = pos === 't' ? 10 * an[0] + other : 10 * other + an[0], [h1, h2] = pos === 't' ? ['hàng chục', 'hàng đơn vị'] : ['hàng đơn vị', 'hàng chục'];
+          return numw(`Tìm số có hai chữ số, biết chữ số ${h1} là ${an[1]}, chữ số ${h2} ${up ? 'hơn' : 'kém'} chữ số ${h1} ${d} đơn vị.`, n, [[U(n) ? 10 * U(n) + T(n) : -1, 'Hàng chục đứng bên trái, hàng đơn vị đứng bên phải.'], [pos === 't' ? 10 * an[0] + d : 10 * d + an[0], `${d} là khoảng hơn kém giữa hai chữ số, không phải một chữ số của số cần tìm.`]],
+            { p: { mode, pos, a: an[0], d: up ? d : -d }, explain: `Chữ số ${h1} là ${an[0]}. Chữ số ${h2} là ${an[0]} ${up ? '+' : '−'} ${d} = ${other}. Số cần tìm là ${n}.`, hints: [`Đề cho biết điều gì về ${h1}, điều gì về ${h2}?`, `${an[1][0].toUpperCase() + an[1].slice(1)} là ${an[0]}. Vẽ hai ô [chục][đơn vị] rồi điền ô ${h1} trước.`, `Chữ số ${h2} = ${an[0]} ${up ? '+' : '−'} ${d} = ${other}. Ghép hai chữ số lại được số nào?`] });
+        }
+        if (mode === 'dem') { const k = rnd(2, 10), ns = N.filter((n) => T(n) + U(n) === k);
+          return numw(`Có bao nhiêu số có hai chữ số mà hai chữ số cộng lại bằng ${k}?`, ns.length, [[ns.length - 1, k <= 9 ? `Em nhớ đếm cả số tròn chục ${10 * k} (hàng đơn vị là 0).` : 'Em đếm lại theo từng hàng chục, có thể sót một số.'], [ns.length + 1, 'Hàng chục phải từ 1 trở lên, không có số như 0' + k + '.']],
+            { p: { mode, k }, explain: `Các số đó là ${ns.join(', ')}. Có ${ns.length} số.`, hints: ['Lần lượt cho chữ số hàng chục là 1, 2, 3, … rồi tìm chữ số hàng đơn vị.', `Hàng chục 1 thì hàng đơn vị là ${k - 1 <= 9 ? k - 1 : 'không có'}; hàng chục 2 thì hàng đơn vị là ${k - 2}; …`, `Viết hết ra: ${ns.slice(0, 2).join(', ')}, … rồi đếm.`] }); }
+        const sum = Math.random() < 0.5, k = sum ? rnd(3, 15) : rnd(1, 7), f = (n) => (sum ? T(n) + U(n) === k : Math.abs(T(n) - U(n)) === k), ns = N.filter(f), ans = mode === 'max' ? Math.max(...ns) : Math.min(...ns);
+        const wrongs = ns.filter((n) => n !== ans).sort((p, q) => (mode === 'max' ? q - p : p - q));
+        return numw(`Tìm số ${mode === 'max' ? 'lớn nhất' : 'bé nhất'} có hai chữ số mà ${sum ? 'tổng' : 'hiệu'} hai chữ số bằng ${k}.`, ans, [[wrongs[0], `Số này đúng điều kiện nhưng chưa phải ${mode === 'max' ? 'lớn nhất' : 'bé nhất'}. Thử chữ số hàng chục ${mode === 'max' ? 'lớn' : 'bé'} hơn nữa.`]],
+          { p: { mode, sum, k }, explain: `Các số đúng điều kiện: ${ns.join(', ')}. Số ${mode === 'max' ? 'lớn nhất' : 'bé nhất'} là ${ans}.`, hints: [`Muốn số ${mode === 'max' ? 'lớn nhất' : 'bé nhất'} thì chữ số hàng chục phải ${mode === 'max' ? 'lớn nhất' : 'bé nhất'} có thể.`, `Thử hàng chục ${mode === 'max' ? '9, rồi 8, …' : '1, rồi 2, …'} Với mỗi hàng chục, tìm chữ số hàng đơn vị để ${sum ? 'tổng' : 'hiệu'} bằng ${k}.`, `Hàng chục là ${T(ans)} thì hàng đơn vị là ${U(ans)}. Số cần tìm = ?`] });
+      }],
+      verify: (q) => { const p = q.p, N = range(10, 99), T = (n) => Math.floor(n / 10), U = (n) => n % 10;
+        if (p.mode === 'mota') { const s = N.filter((n) => (p.pos === 't' ? T(n) === p.a && U(n) === p.a + p.d : U(n) === p.a && T(n) === p.a + p.d)); return s.length === 1 && s[0] === q.answer; }
+        if (p.mode === 'dem') return q.answer === N.filter((n) => T(n) + U(n) === p.k).length;
+        const ns = N.filter((n) => (p.sum ? T(n) + U(n) === p.k : Math.abs(T(n) - U(n)) === p.k)); return ns.length > 0 && q.answer === (p.mode === 'max' ? Math.max(...ns) : Math.min(...ns)); } },
+
+    { id: 'x2x', name: 'Khoảng thời gian', req: ['m16'],
+      gens: [(lv) => {
+        const g24 = (t) => `${Math.floor(t / 60)} giờ${t % 60 ? ' 30 phút' : ''}`;
+        const gB = (t) => { const h = Math.floor(t / 60), b = h <= 10 ? 'sáng' : h <= 12 ? 'trưa' : h <= 17 ? 'chiều' : 'tối'; return `${h > 12 ? h - 12 : h} giờ${t % 60 ? ' 30 phút' : ''} ${b}`; };
+        const dur = (m) => (m < 60 ? '30 phút' : `${Math.floor(m / 60)} giờ${m % 60 ? ' 30 phút' : ''}`);
+        const half = lv > 1, mixed = lv === 3, kind = lv === 1 ? 'a' : lv === 2 ? pick(['a', 'b']) : pick(['a', 'b', 'c']);
+        let s, d; do { s = 60 * rnd(7, 19) + (half ? pick([0, 30]) : 0); d = half ? 30 * rnd(1, 6) : 60 * rnd(1, 3); } while (s + d > 21 * 60 + 30);
+        const e = s + d, act = pick(['học bài', 'đá bóng', 'đọc truyện', 'tập đàn', 'vẽ tranh']), [A] = two();
+        const fs = mixed ? gB : g24, fe = g24;
+        if (kind === 'a') {
+          const traps = [[dur(d + 30), 'Em đếm dư nửa giờ rồi. Đếm lại từng nửa giờ trên trục thời gian.'], [d > 30 ? dur(d - 30) : '1 giờ 30 phút', 'Em đếm thiếu rồi. Đếm lại từ mốc bắt đầu.']];
+          if (mixed && Math.floor(s / 60) > 12) { const bad = Math.floor(e / 60) - (Math.floor(s / 60) - 12); traps.push([`${bad} giờ${(e - s) % 60 ? ' 30 phút' : ''}`, `${gB(s)} là ${g24(s)}. Đổi hai mốc về cùng một cách gọi rồi mới đếm.`]); }
+          else traps.push([d % 60 ? '30 phút' : dur(d + 60), d % 60 ? 'Không chỉ nhìn phần phút. Kim ngắn cũng đã chạy qua các số.' : 'Em đếm dư một giờ.']);
+          return mcw(`${A} bắt đầu ${act} lúc ${fs(s)} và xong lúc ${fe(e)}. ${A} ${act} trong bao lâu?`, dur(d), traps.filter((t) => t[0] !== dur(d)),
+            { p: { kind, s, e }, explain: `${mixed ? `${gB(s)} là ${g24(s)}. ` : ''}Từ ${g24(s)} đến ${g24(e)} là ${dur(d)}.`, hints: [mixed ? 'Hai mốc giờ viết theo hai cách khác nhau. Đổi về cùng một cách trước.' : 'Đề cho giờ bắt đầu và giờ kết thúc.', `Đếm từng nửa giờ: ${g24(s)} → ${g24(s + 30)} → …`, `Từ ${g24(s)} đến ${g24(e)}: đếm xem được mấy giờ, mấy nửa giờ.`] });
+        }
+        const ansT = kind === 'b' ? e : s, known = kind === 'b' ? s : e;
+        const traps = [[g24(ansT + 30), 'Em tính dư 30 phút rồi.'], [g24(ansT - 30), 'Em tính thiếu 30 phút rồi.'], [g24(kind === 'b' ? s - d : e + d), kind === 'b' ? 'Hỏi lúc xong thì phải đếm tiếp về sau, không đếm lùi.' : 'Hỏi lúc bắt đầu thì phải đếm lùi lại.']];
+        return mcw(kind === 'b' ? `${A} bắt đầu ${act} lúc ${fs(s)}, ${act} trong ${dur(d)}. Hỏi ${A} xong lúc mấy giờ?` : `${A} ${act} xong lúc ${fe(e)}, đã ${act} trong ${dur(d)}. Hỏi ${A} bắt đầu lúc mấy giờ?`, g24(ansT), traps.filter((t) => t[0] !== g24(ansT) && !/^-|^0 giờ/.test(t[0])),
+          { p: { kind, known, d }, explain: `${mixed && kind === 'b' ? `${gB(s)} là ${g24(s)}. ` : ''}${kind === 'b' ? `${g24(s)} thêm ${dur(d)} là ${g24(e)}.` : `${g24(e)} lùi lại ${dur(d)} là ${g24(s)}.`}`,
+            hints: [kind === 'b' ? 'Biết giờ bắt đầu và thời gian làm. Đếm tiếp về sau.' : 'Biết giờ xong và thời gian làm. Đếm lùi lại.', `Mỗi bước là nửa giờ (30 phút). ${dur(d)} là ${d / 30} bước.`, `Từ ${g24(known)} ${kind === 'b' ? 'đếm tiếp' : 'đếm lùi'} ${d / 30} bước nửa giờ.`] });
+      }],
+      verify: (q) => { const p = q.p, g24 = (t) => `${Math.floor(t / 60)} giờ${t % 60 ? ' 30 phút' : ''}`, dur = (m) => (m < 60 ? '30 phút' : `${Math.floor(m / 60)} giờ${m % 60 ? ' 30 phút' : ''}`);
+        if (p.kind === 'a') return optVal(q) === dur(p.e - p.s); let t = p.known; for (let i = 0; i < p.d; i++) t += p.kind === 'b' ? 1 : -1; return optVal(q) === g24(t); } }
   ];
 
   /* ============================== LỚP 3 (trong phạm vi 1 000, bảng nhân chia) ============================== */
