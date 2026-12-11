@@ -276,7 +276,152 @@
           { visual: `<div>${v1}${v2}</div>`, p: { a, b, c, two }, explain: `Cân 1: ${F[1]} nặng ${a} + ${b} = ${a + b} kg. Cân 2: ${G2[1]} nặng ${two ? `${a + b} + ${a + b}` : a + b} + ${c} = ${ans} kg.`,
             hints: ['Cân thăng bằng thì hai đĩa nặng bằng nhau.', `Từ cân 1, tìm xem ${F[1]} nặng bao nhiêu ki-lô-gam.`, `${F[1]} nặng ${a + b} kg. Ở cân 2: ${two ? `${a + b} + ${a + b}` : a + b} + ${c} = ?`] });
       }],
-      verify: (q) => { const { a, b, c, two } = q.p; for (let f = 0; f <= 20; f++) if (f === a + b) return q.answer === (two ? 2 * f : f) + c; return false; } }
+      verify: (q) => { const { a, b, c, two } = q.p; for (let f = 0; f <= 20; f++) if (f === a + b) return q.answer === (two ? 2 * f : f) + c; return false; } },
+    /* ---- Bổ sung 2026-12-11 theo gợi ý "mở rộng", "bồi dưỡng HS khá, giỏi" trong sách giáo viên Toán 2 (học kì 1). Câu tự soạn. ---- */
+    { id: 'x2j', name: 'Quy luật hình tam giác số', req: ['m5'],
+      gens: [(lv) => {
+        const tri = (lim) => { let a, b, c; do { a = rnd(2, 40); b = rnd(2, 40); c = rnd(2, 40); } while (a + b + c > lim); return [a, b, c, a + b + c]; };
+        const lim = lv === 1 ? 60 : 99, S = [tri(lim), tri(lim), tri(lim)], miss = lv === 1 ? 3 : rnd(0, 2), ans = S[2][miss];
+        const one = (x0, t, hide) => { const v = (i) => (i === hide ? '?' : t[i]); const P = [[x0 + 50, 18], [x0 + 12, 100], [x0 + 88, 100]];
+          return `<path d="M${P[0][0]} ${P[0][1]} L${P[1][0]} ${P[1][1]} L${P[2][0]} ${P[2][1]} Z" fill="#fff7dc" stroke="currentColor" stroke-width="2"/>` +
+            P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="13" fill="#cfe7d5" stroke="#2e7a4b" stroke-width="1.5"/><text x="${x}" y="${y + 5}" font-size="12" font-weight="700" text-anchor="middle" fill="#1d2a1b">${v(i)}</text>`).join('') +
+            `<text x="${x0 + 50}" y="78" font-size="14" font-weight="800" text-anchor="middle" fill="#c0392b">${v(3)}</text>`; };
+        const svg = SV(312, 120, one(4, S[0], -1) + one(106, S[1], -1) + one(208, S[2], miss), 'Ba hình tam giác, mỗi hình có ba số ở ba đỉnh và một số ở giữa');
+        const [a, b, c, s] = S[2], others = [a, b, c].filter((_, i) => i !== miss);
+        const q = `Quan sát hai hình tam giác đầu để tìm quy luật. Số nào thay cho dấu ? ở hình thứ ba?`;
+        if (miss === 3) return numw(q, s, [[a + b, 'Em mới cộng hai số. Ở hai hình đầu, số ở giữa bằng tổng của cả ba số ở ba đỉnh.'], [S[0][3], 'Đó là số ở hình thứ nhất. Mỗi hình có ba số riêng.']],
+          { visual: svg, p: { S, miss }, explain: `Hình 1: ${S[0][0]} + ${S[0][1]} + ${S[0][2]} = ${S[0][3]}. Hình 2: ${S[1][0]} + ${S[1][1]} + ${S[1][2]} = ${S[1][3]}. Số ở giữa bằng tổng ba số ở ba đỉnh, nên ? = ${a} + ${b} + ${c} = ${s}.`,
+            hints: ['Xem hình thứ nhất: thử cộng các số ở ba đỉnh rồi so với số ở giữa.', `${S[0][0]} + ${S[0][1]} + ${S[0][2]} = ${S[0][3]}, đúng bằng số ở giữa. Hình 2 cũng vậy.`, `Hình 3: ${a} + ${b} + ${c} = ?`] });
+        return numw(q, ans, [[s - others[0], `Em mới trừ một số ở đỉnh. Phải bớt cả ${others[0]} và ${others[1]}.`], [s + others[0] + others[1] > 999 ? -1 : s + others[0] + others[1], 'Số ở giữa là tổng, nên số ở đỉnh phải nhỏ hơn số ở giữa. Em thử trừ.']],
+          { visual: svg, p: { S, miss }, explain: `Số ở giữa bằng tổng ba số ở ba đỉnh. Hình 3: ${others[0]} + ${others[1]} + ? = ${s}, nên ? = ${s} − ${others[0]} − ${others[1]} = ${ans}.`,
+            hints: ['Xem hình thứ nhất: số ở giữa có liên quan gì đến ba số ở ba đỉnh?', `Số ở giữa bằng tổng ba số ở ba đỉnh. Hình 3: ${others[0]} + ${others[1]} + ? = ${s}.`, `? = ${s} − ${others[0]} − ${others[1]}. Tính từ trái sang phải: ${s} − ${others[0]} = ${s - others[0]}, rồi ${s - others[0]} − ${others[1]} = ?`] });
+      }],
+      verify: (q) => { const { S, miss } = q.p; if (!S.slice(0, 2).every((t) => t[0] + t[1] + t[2] === t[3])) return false; const t = S[2].slice(); const sol = []; for (let x = 0; x <= 300; x++) { t[miss] = x; if (t[0] + t[1] + t[2] === t[3]) sol.push(x); } return sol.length === 1 && sol[0] === q.answer; } },
+
+    { id: 'x2k', name: 'Ghép thẻ số', req: ['m1'],
+      gens: [(lv) => {
+        const all = (ds) => { const r = []; ds.forEach((x, i) => ds.forEach((y, j) => { if (i !== j && x !== 0) r.push(10 * x + y); })); return r.sort((p, q) => p - q); };
+        let ds, mode, ans, ns;
+        do {
+          ds = lv === 3 ? shuffle([0, ...shuffle(range(1, 9)).slice(0, 2)]) : shuffle(range(1, 9)).slice(0, 3);
+          ns = all(ds);
+          mode = lv === 1 ? pick(['max', 'min']) : lv === 2 ? pick(['hieu', 'count', 'min']) : pick(['hieu', 'tong', 'count', 'min']);
+          ans = { max: ns[ns.length - 1], min: ns[0], hieu: ns[ns.length - 1] - ns[0], tong: ns[ns.length - 1] + ns[0], count: ns.length }[mode];
+        } while (ans > 100);
+        const cards = ds.map((d) => `[${d}]`).join(' '), mx = ns[ns.length - 1], mn = ns[0];
+        const ask0 = { max: 'số lớn nhất', min: 'số bé nhất', hieu: 'hiệu của số lớn nhất và số bé nhất', tong: 'tổng của số lớn nhất và số bé nhất', count: 'có tất cả bao nhiêu số' }[mode];
+        const q = `Có ba tấm thẻ ${cards}. Lấy hai tấm thẻ ghép thành số có hai chữ số. ${mode === 'count' ? 'Hỏi ghép được tất cả bao nhiêu số?' : `Tìm ${ask0} ghép được.`}`;
+        const sorted = ds.slice().sort((p, q) => q - p), z = ds.includes(0);
+        const traps = { max: [[10 * sorted[1] + sorted[0], 'Muốn số lớn nhất thì chữ số lớn nhất phải ở hàng chục.']],
+          min: z ? [[sorted[1], 'Số có hai chữ số không thể bắt đầu bằng 0.'], [10 * sorted[1] + sorted[0], 'Chữ số 0 đứng ở hàng đơn vị được, khi đó số sẽ bé hơn.']] : [[10 * sorted[2] + sorted[0], 'Muốn số bé nhất thì chữ số hàng đơn vị cũng phải bé.']],
+          hieu: [[mx + mn > 100 ? -1 : mx + mn, 'Hiệu là phép trừ, không phải phép cộng.'], [mx - (z ? 10 * sorted[1] + sorted[0] : 10 * sorted[2] + sorted[0]), 'Em kiểm tra lại số bé nhất xem đã bé nhất chưa.']],
+          tong: [[mx - mn, 'Tổng là phép cộng.']],
+          count: [[3, 'Mỗi tấm thẻ đứng ở hàng chục được ghép với hai tấm còn lại.'], [z ? 6 : 9, z ? 'Chữ số 0 không đứng ở hàng chục được.' : 'Mỗi tấm thẻ chỉ dùng một lần trong một số, nên không có số như 33.']] }[mode];
+        return numw(q, ans, traps, { p: { ds, mode }, explain: `Các số ghép được: ${ns.join(', ')}. ${mode === 'count' ? `Có ${ans} số.` : mode === 'max' ? `Số lớn nhất là ${mx}.` : mode === 'min' ? `Số bé nhất là ${mn}.` : `Số lớn nhất ${mx}, số bé nhất ${mn}. ${mode === 'hieu' ? `${mx} − ${mn}` : `${mx} + ${mn}`} = ${ans}.`}`,
+          hints: [ask(`ba thẻ ${cards}, ghép hai thẻ thành số có hai chữ số`, ask0), `Lần lượt lấy từng thẻ làm chữ số hàng chục${z ? ' (trừ thẻ 0)' : ''}, ghép với từng thẻ còn lại. Thẻ ${ds.find((d) => d) } ghép được: ${ns.filter((n) => Math.floor(n / 10) === ds.find((d) => d)).join(', ')}.`,
+            mode === 'count' ? `Viết hết ra: ${ns.slice(0, 2).join(', ')}, … rồi đếm.` : mode === 'max' || mode === 'min' ? `${mode === 'max' ? 'Chữ số lớn nhất' : 'Chữ số bé nhất (khác 0)'} đứng ở hàng chục, rồi chọn chữ số hàng đơn vị.` : `Số lớn nhất là ${mx}. Tìm số bé nhất, rồi tính ${mode === 'hieu' ? 'hiệu' : 'tổng'}.`] });
+      }],
+      verify: (q) => { const { ds, mode } = q.p; const ns = []; for (const x of ds) for (const y of ds) if (x !== y && x !== 0) ns.push(10 * x + y); ns.sort((a, b) => a - b); const mx = ns[ns.length - 1], mn = ns[0]; return q.answer === { max: mx, min: mn, hieu: mx - mn, tong: mx + mn, count: ns.length }[mode]; } },
+
+    { id: 'x2l', name: 'Nặng nhất, nhẹ nhất', req: ['m10'],
+      gens: [(lv) => {
+        const cap = (x) => x[0].toUpperCase() + x.slice(1), n = lv === 3 ? 4 : 3, B = shuffle(['hộp đỏ', 'hộp xanh', 'hộp vàng', 'hộp tím', 'hộp trắng']).slice(0, n), o = shuffle(B.slice());
+        const facts = []; for (let i = 0; i < n - 1; i++) facts.push([o[i], o[i + 1]]);
+        const st = (lv === 1 ? facts : shuffle(facts)).map(([h, l]) => (lv > 1 && Math.random() < 0.5 ? `${l[0].toUpperCase() + l.slice(1)} nhẹ hơn ${h}.` : `${h[0].toUpperCase() + h.slice(1)} nặng hơn ${l}.`));
+        const heavy = lv === 1 || Math.random() < 0.5, ans = heavy ? o[0] : o[n - 1];
+        const why = B.filter((b) => b !== ans).map((b) => { const i = o.indexOf(b); return [b, heavy ? `${cap(b)} còn nhẹ hơn ${o[i - 1]}.` : `${cap(b)} còn nặng hơn ${o[i + 1]}.`]; });
+        return mcw(`${st.join(' ')} Hộp nào ${heavy ? 'nặng nhất' : 'nhẹ nhất'}?`, ans, why,
+          { max: 5, p: { facts, heavy, B }, explain: `Xếp từ nặng đến nhẹ: ${o.join(' → ')}. Vậy ${ans} ${heavy ? 'nặng nhất' : 'nhẹ nhất'}.`,
+            hints: [ask(st.join(' '), `hộp ${heavy ? 'nặng nhất' : 'nhẹ nhất'}`), 'Đổi mỗi câu "A nhẹ hơn B" thành "B nặng hơn A" cho dễ so sánh.', `Viết các hộp thành một hàng từ nặng đến nhẹ: ${cap(o[0])} nặng hơn ${o[1]}, … Hộp đứng ${heavy ? 'đầu' : 'cuối'} hàng là hộp nào?`] });
+      }],
+      verify: (q) => { const { facts, heavy, B } = q.p; const perm = (a) => a.length <= 1 ? [a] : a.flatMap((x, i) => perm(a.filter((_, j) => j !== i)).map((r) => [x, ...r]));
+        const ok = perm(B).filter((p) => facts.every(([h, l]) => p.indexOf(h) < p.indexOf(l))); const ends = new Set(ok.map((p) => (heavy ? p[0] : p[p.length - 1]))); return ends.size === 1 && optVal(q) === [...ends][0]; } },
+
+    { id: 'x2m', name: 'Bài toán hai bước: cần thêm bao nhiêu', req: ['m13'],
+      gens: [(lv) => {
+        const ctx = pick([['Bác Ba hái', 'quả dưa', 'hôm qua', 'hôm nay'], ['Lớp 2A gấp', 'ngôi sao', 'buổi sáng', 'buổi chiều'], ['Các bạn lớp 2B trồng', 'cây', 'ngày thứ nhất', 'ngày thứ hai'], ['Mi đọc', 'trang truyện', 'thứ Bảy', 'Chủ nhật']]);
+        const [who, obj, d1, d2] = ctx;
+        let a, k, b, N, mode = lv === 1 ? 'need' : lv === 2 ? pick(['more', 'need']) : pick(['less', 'needmore']);
+        do { a = rnd(15, 48); k = rnd(3, 15); N = pick([60, 70, 80, 90, 100]); b = mode === 'less' ? a - k : mode === 'need' ? rnd(12, 45) : a + k; }
+        while (b < 5 || a + b > (mode.startsWith('need') ? N - 3 : 100));
+        const tot = a + b, ans = mode === 'more' || mode === 'less' ? tot : N - tot;
+        const s2 = mode === 'need' ? `${d2} được ${b} ${obj}` : `${d2} ${mode === 'less' ? 'ít' : 'nhiều'} hơn ${d1} ${k} ${obj}`;
+        const q = `${who} ${d1} được ${a} ${obj}, ${s2}. ${mode.startsWith('need') ? `Hỏi cần thêm bao nhiêu ${obj} nữa để đủ ${N} ${obj}?` : `Hỏi cả hai ${d1.split(' ')[0] === 'buổi' ? 'buổi' : 'ngày'} được bao nhiêu ${obj}?`}`;
+        const traps = mode === 'need' ? [[tot, `${tot} là số đã có. Đề hỏi còn thiếu bao nhiêu để đủ ${N}.`]]
+          : mode === 'needmore' ? [[N - a - k, `${k} chưa phải số ${obj} ${d2}. Phải tìm ${d2} trước: ${a} + ${k} = ${b}.`], [tot, `${tot} là số đã có, chưa phải số còn thiếu.`]]
+          : [[b, `${b} mới là số ${obj} ${d2}. Đề hỏi cả hai.`], [mode === 'more' ? a + a - k : a + a + k, `Đề nói ${d2} ${mode === 'less' ? 'ít' : 'nhiều'} hơn, em xem lại phép tính tìm ${d2}.`]];
+        const steps = mode === 'need' ? [`Đã có: ${a} + ${b} = ${tot}`, `Còn thiếu: ${N} − ${tot} = ?`] : mode === 'needmore' ? [`${d2}: ${a} + ${k} = ${b}`, `Cả hai: ${a} + ${b} = ${tot}`, `Còn thiếu: ${N} − ${tot} = ?`] : [`${d2}: ${a} ${mode === 'less' ? '−' : '+'} ${k} = ${b}`, `Cả hai: ${a} + ${b} = ?`];
+        return numw(q, ans, traps, { p: { a, b, k, N, mode }, explain: steps.map((x) => x.replace('?', String(ans))).join('. ') + '.',
+          hints: [ask(`${d1} ${a}, ${s2}`, mode.startsWith('need') ? `thiếu bao nhiêu để đủ ${N}` : 'cả hai được bao nhiêu'), mode === 'need' ? 'Bước 1: tìm số đã có. Bước 2: so với số cần có.' : `Bước 1: tìm số ${obj} ${d2}. Bước 2: ${mode === 'needmore' ? 'tìm số đã có, rồi tìm số còn thiếu' : 'cộng cả hai'}.`, step(steps)] });
+      }],
+      verify: (q) => { const { a, b, k, N, mode } = q.p; const d2 = mode === 'need' ? b : mode === 'less' ? a - k : a + k; if (d2 !== b) return false; return q.answer === (mode === 'more' || mode === 'less' ? a + d2 : N - a - d2); } },
+
+    { id: 'x2n', name: 'Điền chữ số cho phép so sánh đúng', req: ['m13'],
+      gens: [(lv) => {
+        let x, y, v, mode, sign, ans;
+        do {
+          x = rnd(21, 99); y = Math.random() < 0.5 ? rnd(2, 9) : rnd(11, 59); v = x - y;
+          mode = lv === 1 ? 'one' : lv === 2 ? 'count' : pick(['big', 'small', 'count']);
+          sign = mode === 'big' ? '>' : mode === 'small' ? '<' : pick(['>', '<']);
+        } while (x % 10 >= y % 10 || v < 10 || (sign === '>' && v % 10 === 0) || (sign === '<' && v % 10 === 9) || (mode === 'one' && !((sign === '>' && v % 10 === 1) || (sign === '<' && v % 10 === 8))));
+        const t = Math.floor(v / 10), u = v % 10, okD = range(0, 9).filter((d) => (sign === '>' ? v > 10 * t + d : v < 10 * t + d));
+        ans = mode === 'count' ? okD.length : mode === 'small' ? Math.min(...okD) : mode === 'big' ? Math.max(...okD) : okD[0];
+        const ex = `${x} − ${y} ${sign} ${t}☐`;
+        const q = mode === 'one' ? `Tìm chữ số thích hợp điền vào ô trống: ${ex}` : mode === 'count' ? `Có bao nhiêu chữ số điền được vào ô trống: ${ex}?` : `Tìm chữ số ${mode === 'big' ? 'lớn nhất' : 'bé nhất'} điền được vào ô trống: ${ex}`;
+        const traps = mode === 'count' ? [[okD.length + 1, `Nếu điền ${u} thì hai bên bằng nhau, dấu ${sign} không đúng.`], [10 - okD.length, 'Em đếm nhầm phía rồi. Thử điền từng chữ số xem.']] : [[u, `Điền ${u} thì hai bên bằng nhau, mà đề cần dấu ${sign}.`], [sign === '>' ? u + 1 : u - 1, `Thử lại: ${v} ${sign} ${t}${sign === '>' ? u + 1 : u - 1} có đúng không?`]];
+        return numw(q, ans, traps, { digits: mode === 'count' ? 2 : 1, p: { x, y, t, sign, mode }, explain: `${x} − ${y} = ${v}. Cần ${v} ${sign} ${t}☐, nên chữ số ở ô trống phải ${sign === '>' ? 'bé hơn' : 'lớn hơn'} ${u}: ${okD.join(', ')}. ${mode === 'count' ? `Có ${ans} chữ số.` : `Chọn ${ans}.`}`,
+          hints: [ask(ex, mode === 'count' ? 'có mấy chữ số điền được' : 'chữ số ở ô trống'), `Tính vế trái trước: ${x} − ${y} = ?`, `${x} − ${y} = ${v}. Hai số cùng có ${t} chục, nên chỉ cần so hàng đơn vị: ${u} ${sign} ☐.`] });
+      }],
+      verify: (q) => { const { x, y, t, sign, mode } = q.p; const v = x - y; if (Math.floor(v / 10) !== t) return false; const ok = range(0, 9).filter((d) => (sign === '>' ? v > 10 * t + d : v < 10 * t + d)); if (!ok.length) return false; if (mode === 'one') return ok.length === 1 && ok[0] === q.answer; return q.answer === { count: ok.length, big: Math.max(...ok), small: Math.min(...ok) }[mode]; } },
+
+    { id: 'x2o', name: 'Độ dài đường gấp khúc', req: ['m15'],
+      gens: [(lv) => {
+        const path = (L, ns, y0, hide) => { const xs = [14, 104, 194, 284]; const ys = [y0 + 40, y0, y0 + 40, y0]; let s = `<polyline points="${xs.map((x, i) => `${x},${ys[i]}`).join(' ')}" ${LN}/>`;
+          xs.forEach((x, i) => { s += `<circle cx="${x}" cy="${ys[i]}" r="3.5" fill="currentColor"/><text x="${x}" y="${ys[i] + (ys[i] === y0 ? -6 : 16)}" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">${L[i]}</text>`; });
+          ns.forEach((n, i) => { s += `<text x="${(xs[i] + xs[i + 1]) / 2 + (i === 1 ? 14 : -14)}" y="${y0 + 24}" font-size="12" text-anchor="middle" fill="#c0392b">${i === hide ? '?' : n} cm</text>`; }); return s; };
+        const seg = () => [rnd(5, 30), rnd(5, 30), rnd(5, 30)];
+        if (lv === 1) { const s = seg(), T = s[0] + s[1] + s[2];
+          return numw('Tính độ dài đường gấp khúc ABCD.', T, [[s[0] + s[1], 'Đường gấp khúc ABCD có ba đoạn thẳng. Em cộng đủ cả ba nhé.']],
+            { visual: SV(300, 80, path('ABCD', s, 18, -1), 'Đường gấp khúc ABCD gồm ba đoạn'), p: { mode: 'len', s }, explain: `Độ dài đường gấp khúc ABCD là ${s.join(' + ')} = ${T} cm.`,
+              hints: ['Độ dài đường gấp khúc bằng tổng độ dài các đoạn thẳng của nó.', `Các đoạn: AB = ${s[0]} cm, BC = ${s[1]} cm, CD = ${s[2]} cm.`, `${s[0]} + ${s[1]} + ${s[2]} = ?`] }); }
+        if (lv === 2) { let s, r; do { s = seg(); r = seg(); } while (s[0] + s[1] + s[2] <= r[0] + r[1] + r[2] || s[0] + s[1] + s[2] > 100 || r[0] + r[1] + r[2] > 100 || !(r.some((x, i) => x > s[i])));
+          const S = s[0] + s[1] + s[2], R = r[0] + r[1] + r[2];
+          return numw('Hai bạn kiến bò theo hai đường gấp khúc ABCD và MNPQ. Đường ABCD dài hơn đường MNPQ bao nhiêu xăng-ti-mét?', S - R, [[S, 'Đó là độ dài đường ABCD. Đề hỏi dài hơn bao nhiêu.'], [R, 'Đó là độ dài đường MNPQ.']],
+            { visual: SV(300, 150, path('ABCD', s, 18, -1) + path('MNPQ', r, 92, -1), 'Hai đường gấp khúc ABCD và MNPQ'), p: { mode: 'diff', s, r }, explain: `ABCD dài ${s.join(' + ')} = ${S} cm. MNPQ dài ${r.join(' + ')} = ${R} cm. ABCD dài hơn ${S} − ${R} = ${S - R} cm.`,
+              hints: [ask('độ dài từng đoạn của hai đường', 'ABCD dài hơn MNPQ bao nhiêu'), 'Không so từng đoạn. Tính độ dài cả đường ABCD và cả đường MNPQ trước.', `ABCD = ${S} cm, MNPQ = ${R} cm. ${S} − ${R} = ?`] }); }
+        const s = seg(), hide = rnd(0, 2), T = s[0] + s[1] + s[2];
+        return numw(`Đường gấp khúc ABCD dài ${T} cm. Tìm độ dài đoạn thẳng còn thiếu (dấu ?).`, s[hide], [[T - s.find((_, i) => i !== hide), 'Em còn phải bớt thêm một đoạn nữa.']],
+          { visual: SV(300, 80, path('ABCD', s, 18, hide), 'Đường gấp khúc ABCD có một đoạn chưa biết độ dài'), p: { mode: 'inv', s, hide, T }, explain: `Hai đoạn đã biết dài ${s.filter((_, i) => i !== hide).join(' + ')} = ${T - s[hide]} cm. Đoạn còn thiếu: ${T} − ${T - s[hide]} = ${s[hide]} cm.`,
+            hints: [ask(`cả đường dài ${T} cm và hai đoạn`, 'đoạn còn lại'), 'Cả đường = đoạn 1 + đoạn 2 + đoạn 3. Biết tổng, tìm một số hạng.', `Hai đoạn đã biết: ${s.filter((_, i) => i !== hide).join(' + ')} = ${T - s[hide]}. Đoạn thiếu = ${T} − ${T - s[hide]} = ?`] });
+      }],
+      verify: (q) => { const p = q.p, sum = (a) => a.reduce((x, y) => x + y, 0); if (p.mode === 'len') return q.answer === sum(p.s); if (p.mode === 'diff') return q.answer === sum(p.s) - sum(p.r); for (let x = 0; x <= 100; x++) { const t = p.s.slice(); t[p.hide] = x; if (sum(t) === p.T) return x === q.answer; } return false; } },
+
+    { id: 'x2p', name: 'Đồng hồ: kim chạy thêm', req: ['m16'],
+      gens: [(lv) => {
+        const tt = (h, m) => { const hh = ((h - 1) % 12 + 12) % 12 + 1; return m ? `${hh} giờ ${m} phút` : `${hh} giờ`; };
+        const clk = (h, m) => { let s = '<circle cx="60" cy="60" r="55" fill="var(--card)" stroke="currentColor" stroke-width="3"/>'; for (let i = 1; i <= 12; i++) { const a = (i * 30 - 90) * Math.PI / 180; s += `<text x="${60 + 40 * Math.cos(a)}" y="${60 + 40 * Math.sin(a) + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${i}</text>`; }
+          const hd = (ang, len, w, c) => `<line x1="60" y1="60" x2="${60 + len * Math.cos(ang * Math.PI / 180)}" y2="${60 + len * Math.sin(ang * Math.PI / 180)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+          return `<svg class="fig clock" viewBox="0 0 120 120" width="100%" style="max-width:150px" role="img" aria-label="Đồng hồ chỉ ${tt(h, m)}">${s}${hd(((h % 12) + m / 60) * 30 - 90, 24, 5, 'var(--warm)')}${hd(m * 6 - 90, 40, 3, 'var(--accent)')}<circle cx="60" cy="60" r="4" fill="currentColor"/></svg>`; };
+        const h = rnd(1, 11); let m, add, say;
+        if (lv === 1) { m = 0; add = 30; say = 'Kim dài chạy từ số 12 đến số 6'; }
+        else if (lv === 2) { [m, add, say] = pick([[15, 15, 'Kim dài chạy tiếp đến số 6'], [30, 30, 'Kim dài chạy tiếp đến số 12'], [0, 15, 'Kim dài chạy từ số 12 đến số 3']]); }
+        else { [m, add, say] = pick([[15, 60, 'Kim dài quay đúng một vòng'], [30, 60, 'Kim dài quay đúng một vòng'], [0, 120, 'Kim dài quay đúng hai vòng'], [15, 720, 'Kim ngắn quay đúng một vòng']]); }
+        const tot = h * 60 + m + add, ans = tt(Math.floor(tot / 60), tot % 60);
+        const traps = [[tt(h, m), 'Kim đã chạy thêm rồi, giờ phải thay đổi.'], [tt(h + 1, m + add >= 60 ? (m + add) % 60 : m + add), 'Kim ngắn chỉ nhích sang số tiếp theo khi kim dài quay đủ một vòng.'], [tt(Math.floor(tot / 60) + 1, tot % 60), 'Em đếm dư một giờ rồi.'], [tt(h, (m + add) % 60 === m ? (m + 30) % 60 : (m + add) % 60), 'Em quên rằng kim ngắn cũng chạy.']];
+        return mcw(`Đồng hồ đang chỉ ${tt(h, m)}. ${say} thì đồng hồ chỉ mấy giờ?`, ans, traps.filter((t) => t[0] !== ans),
+          { visual: clk(h, m), p: { h, m, add }, explain: add === 720 ? `Kim ngắn quay một vòng là 12 giờ, đồng hồ lại chỉ đúng như cũ: ${ans}.` : add >= 60 ? `Kim dài quay một vòng là 60 phút, kim ngắn nhích thêm 1 số. Sau ${add / 60} vòng, đồng hồ chỉ ${ans}.` : `Kim dài chạy thêm ${add / 5} số là ${add} phút. Đồng hồ chỉ ${ans}.`,
+            hints: [ask(`đồng hồ chỉ ${tt(h, m)}, ${say.toLowerCase()}`, 'đồng hồ chỉ mấy giờ'), 'Kim dài chạy qua 1 số là 5 phút, quay đủ một vòng là 60 phút (1 giờ). Kim ngắn quay một vòng là 12 giờ.', add === 720 ? 'Sau 12 giờ, hai kim về đúng chỗ cũ.' : `${say}: thêm ${add >= 60 ? add / 60 + ' giờ' : add + ' phút'}. Lúc đó là mấy giờ?`] });
+      }],
+      verify: (q) => { const { h, m, add } = q.p; let H = h, M = m; for (let i = 0; i < add; i++) { M++; if (M === 60) { M = 0; H = H % 12 + 1; } } return optVal(q) === (M ? `${H} giờ ${M} phút` : `${H} giờ`); } },
+
+    { id: 'x2q', name: 'Đếm hình tứ giác', req: ['m15'],
+      gens: [(lv) => {
+        const [r, c] = lv === 1 ? [1, 2] : lv === 2 ? [1, 3] : pick([[1, 4], [2, 2]]), ans = countRect(r, c, false);
+        return numw('Hình bên có bao nhiêu hình tứ giác?', ans, [[r * c, 'Em mới đếm hình nhỏ. Hai, ba hình nhỏ ghép lại cũng là hình tứ giác.'], [r * c + 1, 'Em đếm thêm các hình ghép từ hai hình nhỏ nữa nhé.']],
+          { visual: gridSvg(r, c, `Hình chữ nhật chia thành ${r * c} phần`), p: { r, c }, explain: r === 1 ? `Hình 1 ô: ${c}, ghép 2 ô: ${c - 1}${c > 2 ? `, ghép 3 ô: ${c - 2}` : ''}${c > 3 ? ', ghép 4 ô: 1' : ''}. Cộng lại có ${ans} hình tứ giác.` : `Hình 1 ô: 4, ghép 2 ô: 4, ghép cả 4 ô: 1. Có ${ans} hình tứ giác.`,
+            hints: ['Không chỉ đếm hình nhỏ. Các hình nhỏ nằm cạnh nhau ghép lại cũng là hình tứ giác.', `Đếm hình 1 ô trước: có ${r * c} hình. Rồi đếm hình ghép từ 2 ô.`, r === 1 ? `${range(1, c).reverse().join(' + ')} = ?` : '4 + 4 + 1 = ?'] });
+      }],
+      verify: (q) => { let n = 0; const { r, c } = q.p; for (let a = 0; a < r; a++) for (let b = a + 1; b <= r; b++) for (let x = 0; x < c; x++) for (let y = x + 1; y <= c; y++) n++; return n === q.answer; } }
   ];
 
   /* ============================== LỚP 3 (trong phạm vi 1 000, bảng nhân chia) ============================== */
