@@ -687,7 +687,232 @@
           { visual: gridSvg(r, c, `Lưới ${r} hàng ${c} cột ô vuông`), p: { r, c }, explain: `Hình vuông 1 ô: ${r * c}. Hình vuông 2 × 2 ô: ${(r - 1) * (c - 1)}.${r > 2 ? ` Hình vuông 3 × 3 ô: ${(r - 2) * (c - 2)}.` : ''} Cộng lại được ${ans} hình vuông.`,
             hints: ['Đếm theo từng cỡ hình vuông, từ nhỏ đến lớn.', `Hình vuông nhỏ (1 ô): ${r} × ${c} = ${r * c}. Hình vuông 2 × 2 ô thì có mấy cách đặt?`, `${r * c} + ${(r - 1) * (c - 1)}${r > 2 ? ` + ${(r - 2) * (c - 2)}` : ''} = ?`] });
       }],
-      verify: (q) => { let n = 0; for (let k = 1; k <= Math.min(q.p.r, q.p.c); k++) n += (q.p.r - k + 1) * (q.p.c - k + 1); return n === q.answer; } }
+      verify: (q) => { let n = 0; for (let k = 1; k <= Math.min(q.p.r, q.p.c); k++) n += (q.p.r - k + 1) * (q.p.c - k + 1); return n === q.answer; } },
+
+    /* ---- Bổ sung 2026-12-11 theo đề cuối học kì 1 thật (bộ Kết nối tri thức) và báo cáo "Nâng cao Toán 3 theo đề thật". Câu tự soạn. ---- */
+    { id: 'x3j', name: 'Gấp lên, giảm đi rồi tính cả hai', req: ['c11', 'c12'],
+      gens: [(lv) => {
+        const [A, B] = two(), it = pick(['viên bi', 'quyển truyện', 'bông hoa', 'cái kẹo', 'con tem']);
+        const up = Math.random() < 0.5, ak = lv === 1 ? 'one' : lv === 2 ? 'sum' : 'diff';
+        let a, k, o;
+        do { k = rnd(2, lv === 1 ? 5 : 9); a = up ? rnd(lv === 3 ? 100 : 12, lv === 1 ? 50 : lv === 2 ? 99 : 300) : k * rnd(lv === 1 ? 3 : 6, lv === 3 ? 120 : 30); o = up ? a * k : a / k; }
+        while ((up ? a + o : a) > 999 || a < 10 || (ak !== 'one' && lv === 3 && a < 100));
+        const ans = ak === 'one' ? o : ak === 'sum' ? a + o : Math.abs(a - o);
+        const rel = up ? pick([`gấp ${k} lần số ${it} của ${A}`, `bằng số ${it} của ${A} gấp lên ${k} lần`]) : pick([`ít hơn số ${it} của ${A} ${k} lần`, `bằng số ${it} của ${A} giảm đi ${k} lần`]);
+        const qs = `${A} có ${a} ${it}. Số ${it} của ${B} ${rel}. Hỏi ${ak === 'one' ? `${B} có bao nhiêu ${it}?` : ak === 'sum' ? `cả hai bạn có bao nhiêu ${it}?` : `${up ? B : A} có nhiều hơn ${up ? A : B} bao nhiêu ${it}?`}`;
+        const traps = [[up ? a + k : a - k, up ? `Gấp ${k} lần là nhân với ${k}, không phải thêm ${k}.` : `Ít hơn ${k} lần (giảm đi ${k} lần) là chia cho ${k}, không phải bớt ${k}.`]];
+        if (ak !== 'one') traps.push([o, `Đó mới là số ${it} của ${B}. Đề hỏi ${ak === 'sum' ? 'cả hai bạn' : 'nhiều hơn bao nhiêu'}, còn một bước nữa.`]);
+        if (ak === 'sum') traps.push([up ? a + k + a : a + a - k, `Gấp hay giảm ${k} lần là nhân hay chia, không phải cộng trừ ${k}.`]);
+        if (ak === 'diff') traps.push([a + o, 'Đề hỏi nhiều hơn bao nhiêu, nên dùng phép trừ.']);
+        const s1 = up ? `${a} × ${k} = ${o}` : `${a} : ${k} = ${o}`;
+        return numw(qs, ans, traps, { p: { a, k, up, ak }, explain: `Số ${it} của ${B}: ${s1}.${ak === 'sum' ? ` Cả hai bạn: ${a} + ${o} = ${ans}.` : ak === 'diff' ? ` Hơn kém: ${Math.max(a, o)} − ${Math.min(a, o)} = ${ans}.` : ''}`,
+          hints: [ask(`${A} có ${a} ${it}, số của ${B} ${up ? 'gấp' : 'ít hơn'} ${k} lần`, ak === 'one' ? `số ${it} của ${B}` : ak === 'sum' ? 'cả hai bạn' : 'hơn kém bao nhiêu'),
+            `Bước 1: tìm số ${it} của ${B} bằng phép ${up ? 'nhân' : 'chia'} với ${k}.${ak === 'one' ? '' : ` Bước 2: ${ak === 'sum' ? 'cộng' : 'trừ'} với số của ${A}.`}`,
+            ak === 'one' ? `${up ? `${a} × ${k}` : `${a} : ${k}`} = ?` : `${s1}. ${ak === 'sum' ? `${a} + ${o}` : `${Math.max(a, o)} − ${Math.min(a, o)}`} = ?`] });
+      }],
+      verify: (q) => { const { a, k, up, ak } = q.p; const o = up ? a * k : a / k; return q.answer === (ak === 'one' ? o : ak === 'sum' ? a + o : Math.abs(a - o)); } },
+
+    { id: 'x3k', name: 'Bao, hộp: nhân rồi cộng, trừ', req: ['c13', 'c15'],
+      gens: [(lv) => {
+        const t = lv === 1 ? 2 : lv === 2 ? pick([1, 2]) : pick([3, 4]);
+        let a, b, c, n, ans, q, traps, ex, h3;
+        if (t === 4) {
+          let p, qq, N; do { p = rnd(2, 9); qq = rnd(2, 9); N = p * qq * rnd(3, 30); } while (N > 999 || N < 100);
+          const it = pick([['cái kẹo', 'gói', 'hộp'], ['cái bánh', 'túi', 'thùng'], ['bút chì', 'hộp', 'thùng']]);
+          ans = N / p / qq;
+          return numw(`Có ${N} ${it[0]}. Cứ ${p} ${it[0]} xếp vào một ${it[1]}, cứ ${qq} ${it[1]} xếp vào một ${it[2]}. Hỏi xếp được bao nhiêu ${it[2]}?`, ans, [[N / p, `Đó mới là số ${it[1]}. Đề hỏi số ${it[2]}.`], [N / (p + qq), `Mỗi ${it[2]} có ${qq} ${it[1]} × ${p} ${it[0]}, không phải ${p} + ${qq}.`]].filter((x) => Number.isInteger(x[0])),
+            { p: { t, N, p, qq }, explain: `Số ${it[1]}: ${N} : ${p} = ${N / p}. Số ${it[2]}: ${N / p} : ${qq} = ${ans}.`,
+              hints: [ask(`${N} ${it[0]}, mỗi ${it[1]} ${p} cái, mỗi ${it[2]} ${qq} ${it[1]}`, `số ${it[2]}`), `Đổi ${it[0]} ra ${it[1]} trước, rồi đổi ${it[1]} ra ${it[2]}.`, `${N} : ${p} = ${N / p}. ${N / p} : ${qq} = ?`] });
+        }
+        do { n = rnd(2, lv === 1 ? 5 : 9); b = rnd(lv === 1 ? 6 : 12, lv === 1 ? 20 : 95); a = rnd(15, 60); c = rnd(lv === 3 ? 300 : 50, lv === 3 ? 950 : 400); }
+        while (n === a || n === b || n * b > 999 || (t === 1 && n * a + b > 999) || (t === 2 && c + n * b > 999) || (t === 3 && c <= n * b));
+        const u = pick(['kg', 'l']), g = u === 'kg' ? pick(['gạo', 'đường', 'muối']) : pick(['dầu', 'nước mắm', 'sữa']);
+        if (t === 1) {
+          const [X, Y] = u === 'kg' ? pick([['bao gạo', 'bao ngô'], ['thùng táo', 'thùng cam']]) : pick([['can dầu', 'can nước'], ['thùng sữa', 'thùng nước']]);
+          ans = n * b + a; q = `Mỗi ${X} có ${b} ${u}, mỗi ${Y} có ${a} ${u}. Hỏi ${n} ${X} và 1 ${Y} có tất cả bao nhiêu ${u}?`;
+          traps = [[(a + b) * n, `Chỉ có ${n} ${X}, còn ${Y} chỉ có 1.`], [a + b, `Có ${n} ${X}, không phải 1. Tìm số ${u} của ${n} ${X} trước.`]];
+          ex = `${n} ${X}: ${n} × ${b} = ${n * b} ${u}. Cả thảy: ${n * b} + ${a} = ${ans} ${u}.`; h3 = `${n} × ${b} = ${n * b}. ${n * b} + ${a} = ?`;
+        } else {
+          const plus = t === 2;
+          ans = plus ? c + n * b : c - n * b;
+          q = `Cửa hàng có ${c} ${u} ${g}. Cửa hàng ${plus ? 'nhập thêm' : 'đã bán'} ${n} ${u === 'kg' ? 'bao' : 'can'}, mỗi ${u === 'kg' ? 'bao' : 'can'} ${b} ${u}. Hỏi cửa hàng ${plus ? 'có tất cả' : 'còn lại'} bao nhiêu ${u} ${g}?`;
+          traps = [[plus ? c + b : c - b, `Có ${n} ${u === 'kg' ? 'bao' : 'can'}, không phải 1. Tìm số ${u} của ${n} ${u === 'kg' ? 'bao' : 'can'} trước.`], [plus ? c + n : c - n, `${n} là số ${u === 'kg' ? 'bao' : 'can'}, không phải số ${u}.`]];
+          if (!plus) traps.push([c + n * b, 'Đã bán thì số còn lại ít đi, nên dùng phép trừ.']);
+          ex = `${n} ${u === 'kg' ? 'bao' : 'can'}: ${n} × ${b} = ${n * b} ${u}. ${plus ? `${c} + ${n * b}` : `${c} − ${n * b}`} = ${ans} ${u}.`; h3 = `${n} × ${b} = ${n * b}. ${c} ${plus ? '+' : '−'} ${n * b} = ?`;
+        }
+        return numw(q, ans, traps, { p: { t, a, b, c, n }, explain: ex,
+          hints: [ask('số bao (can) và số ' + u + ' mỗi bao (can)', t === 3 ? 'số còn lại' : 'tất cả bao nhiêu'), 'Tìm số ' + u + ' của nhiều bao (can) trước, bằng phép nhân. Sau đó mới cộng hoặc trừ.', h3] });
+      }],
+      verify: (q) => { const p = q.p; return q.answer === (p.t === 4 ? p.N / p.p / p.qq : p.t === 1 ? p.n * p.b + p.a : p.t === 2 ? p.c + p.n * p.b : p.c - p.n * p.b); } },
+
+    { id: 'x3l', name: 'Một phần mấy trong bài toán', req: ['c8'],
+      gens: [(lv) => {
+        const t = lv === 1 ? 1 : lv === 2 ? 2 : pick([3, 4]), n = rnd(2, 9);
+        if (t === 4) {
+          let p; do { p = n * rnd(2, 20); } while (p * n > 999);
+          const [X, Y] = pick([['con gà', 'con vịt'], ['cây cam', 'cây chanh'], ['bạn nam', 'bạn trong trường'], ['quả táo', 'quả lê']]);
+          return numw(`Có ${p} ${X}. Số ${X} bằng 1/${n} số ${Y}. Hỏi có bao nhiêu ${Y}?`, p * n, [[p / n, `${X[0].toUpperCase() + X.slice(1)} chỉ là 1 phần. ${Y[0].toUpperCase() + Y.slice(1)} có ${n} phần như thế, nên phải nhân.`], [p + n, `1/${n} nghĩa là chia thành ${n} phần bằng nhau, không phải cộng ${n}.`]],
+            { p: { t, p, n }, explain: `Số ${Y} gồm ${n} phần, mỗi phần bằng số ${X} (${p}). ${p} × ${n} = ${p * n}.`,
+              hints: [ask(`${p} ${X}, bằng 1/${n} số ${Y}`, `số ${Y}`), `Chia số ${Y} thành ${n} phần bằng nhau thì 1 phần là ${p}. Vậy ${n} phần là bao nhiêu?`, `${p} × ${n} = ?`] });
+        }
+        let a; do { a = n * rnd(lv === 1 ? 2 : 6, lv === 1 ? 10 : 110); } while (a > 999 || (lv > 1 && a < 30));
+        const it = pick([['l', 'mật ong', 'Thùng'], ['kg', 'gạo', 'Cửa hàng'], ['quả', 'trứng', 'Bác Tư'], ['m', 'vải', 'Cửa hàng']]);
+        const part = a / n, rest = a - part;
+        const q = t === 1 ? `${it[2]} có ${a} ${it[0]} ${it[1]}, đã ${it[0] === 'l' ? 'lấy ra' : 'bán'} 1/${n} số đó. Hỏi đã ${it[0] === 'l' ? 'lấy ra' : 'bán'} bao nhiêu ${it[0]} ${it[1]}?`
+          : t === 2 ? `${it[2]} có ${a} ${it[0]} ${it[1]}, đã ${it[0] === 'l' ? 'lấy ra' : 'bán'} 1/${n} số đó. Hỏi còn lại bao nhiêu ${it[0]} ${it[1]}?`
+            : `${it[2]} có ${a} ${it[0]} ${it[1]}. Sau khi ${it[0] === 'l' ? 'lấy ra một ít' : 'bán một ít'} thì còn lại 1/${n} số đó. Hỏi đã ${it[0] === 'l' ? 'lấy ra' : 'bán'} bao nhiêu ${it[0]} ${it[1]}?`;
+        const ans = t === 1 ? part : rest;
+        const traps = t === 1 ? [[a - part, 'Đề hỏi phần đã lấy đi (1 phần), không hỏi phần còn lại.'], [a - n, `1/${n} là chia cho ${n}, không phải bớt ${n}.`]] : [[part, `Đó mới là 1 phần. Đề hỏi ${t === 2 ? 'phần còn lại' : 'phần đã lấy đi'}, cần thêm phép trừ.`], [a - n, `1/${n} là chia cho ${n}, không phải bớt ${n}.`]];
+        return numw(q, ans, traps, { p: { t, a, n }, explain: `1/${n} của ${a} là ${a} : ${n} = ${part}.${t === 1 ? '' : ` ${t === 2 ? 'Còn lại' : 'Đã lấy đi'}: ${a} − ${part} = ${rest}.`}`,
+          hints: [ask(`${a} ${it[0]}, ${t === 3 ? 'còn lại' : 'lấy đi'} 1/${n}`, t === 2 ? 'phần còn lại' : 'phần đã lấy đi'), `Chia ${a} thành ${n} phần bằng nhau. ${t === 3 ? 'Phần còn lại là 1 phần, phần đã lấy đi là các phần kia.' : 'Phần đã lấy đi là 1 phần.'}`, t === 1 ? `${a} : ${n} = ?` : `${a} : ${n} = ${part}. ${a} − ${part} = ?`] });
+      }],
+      verify: (q) => { const p = q.p; if (p.t === 4) return q.answer === p.p * p.n; let one = 0; while (one * p.n < p.a) one++; return q.answer === (p.t === 1 ? one : p.a - one); } },
+
+    { id: 'x3m', name: 'Thứ tự tính trong biểu thức', req: ['c16'],
+      gens: [(lv) => {
+        const t = lv === 1 ? 1 : lv === 2 ? pick([1, 2]) : pick([3, 4, 5]);
+        if (t === 4) {
+          let a, b, c, big, V, best;
+          do { a = rnd(2, 9); b = rnd(2, 12); c = rnd(2, 9); big = Math.random() < 0.5;
+            V = [['+', b + c], ['−', b - c], ['×', b * c], [':', b % c === 0 ? b / c : null]].filter((v) => v[1] !== null && v[1] >= 0);
+            const ext = big ? Math.max(...V.map((v) => v[1])) : Math.min(...V.map((v) => v[1]));
+            best = V.filter((v) => v[1] === ext);
+          } while (best.length !== 1 || V.length < 3 || b === c);
+          return mcw(`Điền dấu (+, −, ×, :) vào ô trống để biểu thức ${a} × (${b} ☐ ${c}) có giá trị ${big ? 'lớn nhất' : 'bé nhất'}.`, best[0][0], V.filter((v) => v !== best[0]).map((v) => [v[0], `Với dấu ${v[0]}, biểu thức bằng ${a * v[1]}. So với các dấu khác thì chưa ${big ? 'lớn nhất' : 'bé nhất'}.`]),
+            { p: { a, b, c, big }, keepOrder: V.map((v) => v[0]), explain: V.map((v) => `${a} × (${b} ${v[0]} ${c}) = ${a * v[1]}`).join('; ') + `. Dấu ${best[0][0]} cho giá trị ${big ? 'lớn nhất' : 'bé nhất'}.`,
+              hints: [ask(`biểu thức ${a} × (${b} ☐ ${c})`, `dấu làm biểu thức ${big ? 'lớn nhất' : 'bé nhất'}`), `Vì đều nhân với ${a}, em chỉ cần so sánh giá trị trong ngoặc với từng dấu.`, `${b} + ${c} = ${b + c}; ${b} − ${c} = ${b - c}; ${b} × ${c} = ${b * c}${b % c === 0 ? `; ${b} : ${c} = ${b / c}` : ''}. Số nào ${big ? 'lớn nhất' : 'bé nhất'}?`] });
+        }
+        if (t === 3) {
+          let c, d, e, a, b; do { a = rnd(23, 480); b = rnd(17, 480); c = rnd(2, 9); d = rnd(2, 9); e = c * d; } while (a + b > 999);
+          const form = pick([`(${a} + ${b}) × (${e} − ${c} × ${d})`, `(${e} − ${c} × ${d}) × (${a} + ${b})`, `(${a} + ${b}) × (${e} : ${c} − ${d})`]);
+          return numw(`Tính nhanh: ${form}`, 0, [[a + b, 'Ngoặc thứ hai bằng 0. Số nào nhân với 0 cũng bằng 0.']],
+            { p: { ex: form }, explain: `${e} − ${c} × ${d} = ${e} − ${e} = 0 (hoặc ${e} : ${c} − ${d} = 0). Số nào nhân với 0 cũng bằng 0.`,
+              hints: ['Đừng vội tính ngoặc có số lớn. Nhìn ngoặc còn lại trước.', `Trong ngoặc nhỏ, tính nhân hoặc chia trước: ${c} × ${d} = ${e}.`, 'Ngoặc nhỏ bằng 0. Một số nhân với 0 thì bằng mấy?'] });
+        }
+        let ex, ans, wrong, wmsg;
+        for (;;) {
+          const x = rnd(lv === 1 ? 10 : 100, lv === 1 ? 90 : 900), y = rnd(lv === 1 ? 2 : 12, lv === 1 ? 9 : 99), k = rnd(2, 9), f = t === 1 ? pick(['+x', '-x', '+:', '-:']) : t === 2 ? pick(['(+):', '-(-)', '(-)x']) : pick(['h']);
+          if (t === 5 || f === 'h') break;
+          if (f === '+x') { ex = `${x} + ${y} × ${k}`; ans = x + y * k; wrong = (x + y) * k; wmsg = 'Nhân trước, cộng sau.'; }
+          else if (f === '-x') { ex = `${x} − ${y} × ${k}`; ans = x - y * k; wrong = (x - y) * k; wmsg = 'Nhân trước, trừ sau.'; }
+          else if (f === '+:') { if (y * k > 999) continue; ex = `${x} + ${y * k} : ${k}`; ans = x + y; wrong = (x + y * k) / k; wmsg = 'Chia trước, cộng sau.'; }
+          else if (f === '-:') { if (y * k > 999) continue; ex = `${x} − ${y * k} : ${k}`; ans = x - y; wrong = (x - y * k) / k; wmsg = 'Chia trước, trừ sau.'; }
+          else if (f === '(+):') { const s = k * rnd(10, 111); const a2 = rnd(5, s - 5); ex = `(${a2} + ${s - a2}) : ${k}`; ans = s / k; wrong = a2 + (s - a2) / k; wmsg = 'Có ngoặc thì tính trong ngoặc trước.'; if (s > 999) continue; }
+          else if (f === '-(-)') { const z = rnd(5, y - 1 > 5 ? y - 1 : 6); ex = `${x} − (${y} − ${z})`; ans = x - (y - z); wrong = x - y - z; wmsg = 'Có ngoặc thì tính trong ngoặc trước.'; if (z >= y) continue; }
+          else { const z = rnd(2, 40); ex = `(${y + z} − ${z}) × ${k}`; ans = y * k; wrong = y + z - z * k; wmsg = 'Có ngoặc thì tính trong ngoặc trước.'; }
+          if (ans >= 0 && ans <= 999 && Number.isInteger(ans) && wrong !== ans) break;
+        }
+        if (t === 5 || ex === undefined) {
+          let x, k, y, R; do { x = rnd(101, 330); k = rnd(2, 4); y = rnd(11, 199); R = x * k + y; } while (R > 999 || R < 100);
+          const d = Math.floor(R / 100);
+          return numw(`Chữ số hàng trăm của kết quả phép tính ${x} × ${k} + ${y} là bao nhiêu?`, d, [[Math.floor((x * (k + y)) / 100) % 10, 'Nhân trước, cộng sau.'], [Math.floor(x / 100), 'Phải tính xong cả biểu thức rồi mới xem chữ số hàng trăm.']],
+            { p: { ex: `${x} × ${k} + ${y}`, dig: true }, explain: `${x} × ${k} = ${x * k}; ${x * k} + ${y} = ${R}. Chữ số hàng trăm là ${d}.`,
+              hints: [ask(`biểu thức ${x} × ${k} + ${y}`, 'chữ số hàng trăm của kết quả (một chữ số)'), 'Tính phép nhân trước, rồi cộng.', `${x} × ${k} = ${x * k}. ${x * k} + ${y} = ${R}. Chữ số hàng trăm của ${R} là?`] });
+        }
+        const v = wrong >= 0 && Number.isInteger(wrong) && wrong <= 999 ? [[wrong, wmsg + ' Em vừa tính từ trái sang phải.']] : [];
+        return numw(`Tính giá trị của biểu thức: ${ex}`, ans, v, { p: { ex }, explain: `${ex} = ${ans}. ${wmsg}`,
+          hints: [ask(`biểu thức ${ex}`, 'giá trị biểu thức'), 'Thứ tự: trong ngoặc trước; rồi nhân, chia; cuối cùng cộng, trừ.', `${wmsg} Tính phần đó trước, rồi làm phép còn lại.`] });
+      }],
+      verify: (q) => { const p = q.p; if ('big' in p) { const s = optVal(q); const v = { '+': p.b + p.c, '−': p.b - p.c, '×': p.b * p.c, ':': p.b / p.c }; const all = Object.entries(v).filter(([, x]) => Number.isInteger(x) && x >= 0).map((e) => e[1]); return v[s] === (p.big ? Math.max(...all) : Math.min(...all)); }
+        const val = Function('"use strict";return (' + p.ex.replace(/×/g, '*').replace(/:/g, '/').replace(/−/g, '-') + ')')(); return p.dig ? q.answer === Math.floor(val / 100) % 10 : q.answer === val; } },
+
+    { id: 'x3n', name: 'Tìm x, vế phải là phép tính', req: ['c3', 'c7'],
+      gens: [(lv) => {
+        const t = lv === 1 ? pick(['x+a', 'xk']) : lv === 2 ? pick(['x-a', 'xk', 'x:k']) : pick(['a-x', 'a:x']);
+        let x, a, E;
+        for (;;) {
+          if (t === 'x+a') { x = rnd(10, 90); a = rnd(5, 99 - x); E = x + a; }
+          else if (t === 'x-a') { a = rnd(20, 400); x = rnd(a + 10, 999); E = x - a; }
+          else if (t === 'a-x') { a = rnd(150, 999); x = rnd(10, a - 10); E = a - x; }
+          else if (t === 'xk') { a = rnd(2, 9); x = rnd(lv === 1 ? 2 : 12, lv === 1 ? 10 : Math.floor(999 / a)); E = x * a; }
+          else if (t === 'x:k') { a = rnd(2, 9); E = rnd(12, Math.floor(999 / a)); x = E * a; }
+          else { x = rnd(2, 9); E = rnd(12, Math.floor(999 / x)); a = E * x; }
+          if (E >= 2 && E <= 999 && x <= 999 && (t !== 'x+a' || a >= 5)) break;
+        }
+        let rhs = String(E);
+        if (lv > 1) { const opts = []; if (E > 12) { const p1 = rnd(5, E - 5); opts.push(`${p1} + ${E - p1}`); } if (E < 900) { const k = rnd(5, 999 - E > 99 ? 99 : 999 - E); opts.push(`${E + k} − ${k}`); } for (let k = 2; k <= 9; k++) if (E % k === 0 && E / k >= 2) opts.push(`${k} × ${E / k}`); for (let k = 2; k <= 9; k++) if (E * k <= 999) { opts.push(`${E * k} : ${k}`); break; } rhs = pick(opts); }
+        const L = { 'x+a': `x + ${a}`, 'x-a': `x − ${a}`, 'a-x': `${a} − x`, xk: Math.random() < 0.5 ? `x × ${a}` : `${a} × x`, 'x:k': `x : ${a}`, 'a:x': `${a} : x` }[t];
+        const R = { 'x+a': 'Số hạng = tổng − số hạng kia', 'x-a': 'Số bị trừ = hiệu + số trừ', 'a-x': 'Số trừ = số bị trừ − hiệu', xk: 'Thừa số = tích : thừa số kia', 'x:k': 'Số bị chia = thương × số chia', 'a:x': 'Số chia = số bị chia : thương' }[t];
+        const op = { 'x+a': `${E} − ${a}`, 'x-a': `${E} + ${a}`, 'a-x': `${a} − ${E}`, xk: `${E} : ${a}`, 'x:k': `${E} × ${a}`, 'a:x': `${a} : ${E}` }[t];
+        const traps = [];
+        if (rhs !== String(E)) traps.push([E, 'Đó mới là giá trị vế phải. Bây giờ mới tìm x.']);
+        if (t === 'a-x') traps.push([a + E, `x đứng sau dấu trừ là số trừ. ${R}.`]);
+        if (t === 'x-a') traps.push([E > a ? E - a : a - E, `x là số bị trừ. ${R}.`]);
+        if (t === 'x:k' && E % a === 0) traps.push([E / a, `x là số bị chia. ${R}.`]);
+        if (t === 'x+a') traps.push([E + a, `x là số hạng. ${R}.`]);
+        if (t === 'a:x') traps.push([a - E, `x là số chia. ${R}.`]);
+        return numw(`Tìm x, biết: ${L} = ${rhs}`, x, traps, { p: { t, a, rhs, L }, explain: `${rhs !== String(E) ? `${rhs} = ${E}. ` : ''}${L} = ${E}. ${R}: x = ${op} = ${x}.`,
+          hints: [rhs !== String(E) ? `Vế phải có phép tính. Tính ${rhs} ra một số trước.` : ask(`${L} = ${E}`, 'x'), `${L} = ${E}. x là ${R.split(' =')[0].toLowerCase()}. ${R}.`, `x = ${op} = ?. Thử lại bằng cách thay x vào.`] });
+      }],
+      verify: (q) => { const p = q.p, ev = (s) => Function('"use strict";return (' + s.replace(/×/g, '*').replace(/:/g, '/').replace(/−/g, '-') + ')')(); const E = ev(p.rhs); let sol = []; for (let x = 0; x <= 999; x++) if (ev(p.L.replace('x', String(x))) === E) sol.push(x); return sol.length === 1 && sol[0] === q.answer; } },
+
+    { id: 'x3o', name: 'Chia có dư trong bài toán', req: ['c12'],
+      gens: [(lv) => {
+        const t = lv === 1 ? pick(['nhieu', 'thua']) : lv === 2 ? pick(['nhieu', 'thua', 'lo']) : pick(['sbc', 'sc', 'lo']);
+        if (t === 'sc') { const r = rnd(1, 8); return numw(`Trong một phép chia, số dư lớn nhất có thể là ${r}. Hỏi số chia là bao nhiêu?`, r + 1, [[r, 'Số dư luôn bé hơn số chia, nên số chia không thể bằng số dư.'], [r - 1 > 0 ? r - 1 : 99, `Số dư lớn nhất kém số chia 1 đơn vị.`]].filter((x) => x[0] !== 99),
+          { p: { t, r }, explain: `Số dư lớn nhất kém số chia 1 đơn vị, nên số chia là ${r} + 1 = ${r + 1}.`, hints: [ask(`số dư lớn nhất là ${r}`, 'số chia'), 'Chia cho 5 thì số dư có thể là 0, 1, 2, 3, 4. Số dư lớn nhất kém số chia mấy?', `${r} + 1 = ?`] }); }
+        let b, qt, r, a;
+        do { b = rnd(2, lv === 1 ? 5 : 9); qt = rnd(lv === 1 ? 4 : 8, lv === 1 ? 19 : 110); r = rnd(1, b - 1); a = qt * b + r; } while (a > (lv === 1 ? 99 : 999) || (lv > 1 && t !== 'lo' && a < 100));
+        if (t === 'lo' || t === 'sbc') {
+          const qs = t === 'lo' ? `Mẹ cắm hoa vào ${qt} lọ, mỗi lọ ${b} bông thì còn thừa ${r} bông. Hỏi mẹ có bao nhiêu bông hoa?` : `Một phép chia có số chia là ${b}, thương là ${qt}, số dư là ${r}. Tìm số bị chia.`;
+          return numw(qs, a, [[qt * b, 'Em quên cộng số dư (số bông thừa).'], [qt * b - r, 'Số dư (phần thừa) phải cộng thêm, không trừ đi.'], [qt + b + r, 'Số bị chia = thương × số chia + số dư.']],
+            { p: { t, b, qt, r }, explain: `${qt} × ${b} = ${qt * b}; ${qt * b} + ${r} = ${a}.`, hints: [ask(t === 'lo' ? `${qt} lọ, mỗi lọ ${b} bông, thừa ${r} bông` : `số chia ${b}, thương ${qt}, số dư ${r}`, t === 'lo' ? 'số bông hoa' : 'số bị chia'), 'Số bị chia = thương × số chia + số dư.', `${qt} × ${b} = ${qt * b}. ${qt * b} + ${r} = ?`] });
+        }
+        const it = pick([['m vải', 'bộ quần áo', 'may', 'mét vải'], ['quả cam', 'túi', 'xếp', 'quả cam'], ['cái bánh', 'hộp', 'xếp', 'cái bánh']]);
+        const per = it[0] === 'm vải' ? `mỗi bộ may hết ${b} m` : `mỗi ${it[1]} ${b} ${it[0].split(' ')[0]}`;
+        const ans = t === 'nhieu' ? qt : r;
+        const qs = `Có ${a} ${it[0]}, ${per}. Hỏi ${t === 'nhieu' ? `${it[2]} được nhiều nhất bao nhiêu ${it[1]}?` : `${it[2]} được nhiều ${it[1]} nhất thì còn thừa bao nhiêu ${it[3]}?`}`;
+        const traps = t === 'nhieu' ? [[qt + 1, `${it[1][0].toUpperCase() + it[1].slice(1)} cuối không đủ ${it[3]} nên không ${it[2]} được. Phần thừa chính là số dư.`], [r, 'Đó là số dư (phần thừa). Đề hỏi thương.']] : [[qt, 'Đó là thương (số ' + it[1] + '). Đề hỏi phần còn thừa (số dư).'], [b - r, 'Đó là số còn thiếu để đủ thêm một ' + it[1] + '. Đề hỏi phần thừa.']];
+        return numw(qs, ans, traps, { p: { t, a, b }, explain: `${a} : ${b} = ${qt} (dư ${r}). ${t === 'nhieu' ? `${it[2][0].toUpperCase() + it[2].slice(1)} được nhiều nhất ${qt} ${it[1]}.` : `Còn thừa ${r} ${it[3]}.`}`,
+          hints: [ask(`${a} ${it[0]}, mỗi ${it[1]} ${b}`, t === 'nhieu' ? `số ${it[1]} nhiều nhất` : 'phần còn thừa'), `Làm phép chia ${a} : ${b}. Thương là số ${it[1]} đủ, số dư là phần thừa.`, `${a} : ${b} = ? (dư ?). ${t === 'nhieu' ? 'Lấy thương.' : 'Lấy số dư.'}`] });
+      }],
+      verify: (q) => { const p = q.p; if (p.t === 'sc') { for (let d = 2; d < 20; d++) if (d - 1 === p.r) return q.answer === d; return false; } if (p.t === 'lo' || p.t === 'sbc') return q.answer === p.qt * p.b + p.r; let n = 0; while ((n + 1) * p.b <= p.a) n++; return q.answer === (p.t === 'nhieu' ? n : p.a - n * p.b); } },
+
+    { id: 'x3p', name: 'Đổi đơn vị đo rồi tính, so sánh', req: ['c14'],
+      gens: [(lv) => {
+        const t = lv === 1 ? pick(['cmmm', 'mcm']) : lv === 2 ? pick(['mmcm', 'dua']) : pick(['ss', 'chai']);
+        if (t === 'cmmm') { const c = rnd(1, 60), m = rnd(1, 9); return numw(`${c} cm ${m} mm = … mm`, c * 10 + m, [[c * 100 + m, '1 cm = 10 mm, không phải 100 mm.'], [c + m, 'Phải đổi cm ra mm trước rồi mới cộng.']], { p: { t, ex: `${c}*10+${m}` }, explain: `${c} cm = ${c * 10} mm. ${c * 10} + ${m} = ${c * 10 + m} mm.`, hints: [ask(`${c} cm ${m} mm`, 'bao nhiêu mi-li-mét'), '1 cm = 10 mm.', `${c} × 10 + ${m} = ?`] }); }
+        if (t === 'mcm') { const x = rnd(1, 9), y = rnd(1, 99); return numw(`${x} m ${y} cm = … cm`, x * 100 + y, [[x * 10 + y, '1 m = 100 cm, không phải 10 cm.'], [x + y, 'Phải đổi m ra cm trước rồi mới cộng.']], { p: { t, ex: `${x}*100+${y}` }, digits: 3, explain: `${x} m = ${x * 100} cm. ${x * 100} + ${y} = ${x * 100 + y} cm.`, hints: [ask(`${x} m ${y} cm`, 'bao nhiêu xăng-ti-mét'), '1 m = 100 cm.', `${x} × 100 + ${y} = ?`] }); }
+        if (t === 'mmcm') { let a, b; do { a = rnd(12, 480); b = rnd(12, 480); } while ((a + b) % 10 || a % 10 === 0); return numw(`${a} mm + ${b} mm = … cm`, (a + b) / 10, [[a + b, `Đó là số mi-li-mét. Đổi ra xăng-ti-mét: 10 mm = 1 cm.`]], { p: { t, ex: `(${a}+${b})/10` }, explain: `${a} + ${b} = ${a + b} mm = ${(a + b) / 10} cm.`, hints: [ask(`${a} mm + ${b} mm`, 'kết quả theo xăng-ti-mét'), 'Cộng mi-li-mét trước, rồi đổi: 10 mm = 1 cm.', `${a} + ${b} = ${a + b}. ${a + b} : 10 = ?`] }); }
+        if (t === 'dua') { let a, d; do { a = rnd(250, 700); d = rnd(30, 240); } while (2 * a - d > 999 || a % 10 === 0 && d % 10 === 0 && Math.random() < 0.3); const nhe = Math.random() < 0.6, b = nhe ? a - d : a + d; if (a + b > 999) return L3[15].gens[0](lv);
+          return numw(`Quả dưa nặng ${a} g, quả bưởi ${nhe ? 'nhẹ' : 'nặng'} hơn quả dưa ${d} g. Hỏi cả hai quả nặng bao nhiêu gam?`, a + b, [[b, 'Đó mới là cân nặng quả bưởi. Đề hỏi cả hai quả.'], [nhe ? 2 * a + d : 2 * a - d, `Quả bưởi ${nhe ? 'nhẹ hơn nên phải trừ' : 'nặng hơn nên phải cộng'} ${d} g.`]].filter((x) => x[0] <= 999), { p: { t, ex: `${a}+${b}` }, explain: `Quả bưởi: ${a} ${nhe ? '−' : '+'} ${d} = ${b} g. Cả hai: ${a} + ${b} = ${a + b} g.`, hints: [ask(`dưa ${a} g, bưởi ${nhe ? 'nhẹ' : 'nặng'} hơn ${d} g`, 'cả hai quả'), 'Bước 1: tìm cân nặng quả bưởi. Bước 2: cộng hai quả.', `${a} ${nhe ? '−' : '+'} ${d} = ${b}. ${a} + ${b} = ?`] }); }
+        if (t === 'chai') { let a, k; do { k = rnd(2, 5); a = k * rnd(30, 200); } while (a + a / k > 1000 || a + a / k < 400); const s = a + a / k;
+          return numw(`Chai lớn đựng ${a} ml nước. Chai nhỏ đựng số nước bằng chai lớn giảm đi ${k} lần. Hỏi cả hai chai đựng bao nhiêu mi-li-lít nước?`, s, [[a / k, 'Đó mới là chai nhỏ. Đề hỏi cả hai chai.'], [a + a - k, `Giảm đi ${k} lần là chia cho ${k}, không phải bớt ${k}.`]], { p: { t, ex: `${a}+${a}/${k}` }, digits: 4, explain: `Chai nhỏ: ${a} : ${k} = ${a / k} ml. Cả hai: ${a} + ${a / k} = ${s} ml${s === 1000 ? ' = 1 l' : ''}.`, hints: [ask(`chai lớn ${a} ml, chai nhỏ giảm ${k} lần`, 'cả hai chai'), `Bước 1: ${a} : ${k}. Bước 2: cộng với chai lớn.`, `${a} : ${k} = ${a / k}. ${a} + ${a / k} = ?`] }); }
+        // so sánh
+        const kind = pick(['ml', 'g', 'kgg']), want = pick(['<', '>', '=']);
+        let L, R, lv1, rv;
+        for (let g = 0; g < 500; g++) {
+          if (kind === 'ml') { const a = rnd(100, 800), b = want === '=' ? 1000 - a : rnd(100, 900); if (b < 50 || b > 950) continue; L = `${a} ml + ${b} ml`; R = '1 l'; lv1 = a + b; rv = 1000; }
+          else if (kind === 'g') { const p = rnd(50, 240), k = rnd(2, 4), q1 = rnd(100, 600); lv1 = p * k; if (lv1 > 999) continue; const r = want === '=' ? lv1 - q1 : rnd(50, 500); if (r < 20) continue; L = `${p} g × ${k}`; R = `${q1} g + ${r} g`; rv = q1 + r; }
+          else { const x = 1, y = pick([rnd(1, 9) * 100, rnd(1, 9) * 10]); L = `${x} kg`; lv1 = x * 1000; if (want === '=') { R = `${x * 1000} g`; rv = x * 1000; } else { R = `${x * 1000 + (want === '<' ? y : -y)} g`; rv = x * 1000 + (want === '<' ? y : -y); } }
+          const s = lv1 < rv ? '<' : lv1 > rv ? '>' : '='; if (s === want) break;
+        }
+        const s = lv1 < rv ? '<' : lv1 > rv ? '>' : '=';
+        return mcw(`Điền dấu thích hợp: ${L} ☐ ${R}`, s, ['<', '>', '='].filter((x) => x !== s).map((x) => [x, kind === 'kgg' ? '1 kg = 1000 g. Đổi về cùng đơn vị rồi mới so sánh.' : `Tính mỗi vế ra một số${kind === 'ml' ? ' (1 l = 1000 ml)' : ''} rồi so sánh.`]),
+          { p: { t: 'ss', lv1, rv }, keepOrder: ['<', '>', '='], explain: `Vế trái: ${lv1} ${kind === 'ml' ? 'ml' : 'g'}. Vế phải: ${rv} ${kind === 'ml' ? 'ml' : 'g'}. Vậy ${L} ${s} ${R}.`,
+            hints: [ask(`${L} và ${R}`, 'dấu <, > hay ='), kind === 'g' ? 'Tính giá trị từng vế trước.' : `Đổi về cùng đơn vị: ${kind === 'ml' ? '1 l = 1000 ml' : '1 kg = 1000 g'}.`, `Vế trái = ${lv1}, vế phải = ${rv}. So sánh hai số.`] });
+      }],
+      verify: (q) => { const p = q.p; if (p.t === 'ss') return optVal(q) === (p.lv1 < p.rv ? '<' : p.lv1 > p.rv ? '>' : '='); return q.answer === Function('"use strict";return (' + p.ex + ')')(); } },
+
+    { id: 'x3q', name: 'Gấp mấy lần, bài toán tuổi', req: ['c17'],
+      gens: [(lv) => {
+        const t = lv === 1 ? 1 : lv === 2 ? pick([1, 2, 3]) : pick([4, 5]);
+        if (t === 1) { let b, k; do { b = rnd(2, 9); k = rnd(2, lv === 1 ? 9 : 99); } while (b * k > 999 || (lv > 1 && b * k < 60)); const a = b * k, it = pick([['bi xanh', 'bi đỏ'], ['quả cam', 'quả quýt'], ['con gà', 'con vịt']]);
+          return numw(`Có ${b} ${it[0]} và ${a} ${it[1]}. Hỏi số ${it[1]} gấp mấy lần số ${it[0]}?`, k, [[a - b, 'Hỏi gấp mấy lần thì làm phép chia, không làm phép trừ.']], { p: { t, a, b }, explain: `${a} : ${b} = ${k}. Số ${it[1]} gấp ${k} lần số ${it[0]}.`, hints: [ask(`${b} ${it[0]}, ${a} ${it[1]}`, 'gấp mấy lần'), 'Muốn biết số lớn gấp mấy lần số bé, lấy số lớn chia cho số bé.', `${a} : ${b} = ?`] }); }
+        if (t === 2) { let c, k; do { c = rnd(4, 12); k = rnd(3, 9); } while (c * k < 24 || c * k > 50); const m = c * k;
+          return numw(`Năm nay con ${c} tuổi, mẹ ${m} tuổi. Hỏi tuổi mẹ gấp mấy lần tuổi con?`, k, [[m - c, 'Đó là mẹ hơn con bao nhiêu tuổi. Hỏi gấp mấy lần thì làm phép chia.']], { p: { t, a: m, b: c }, explain: `${m} : ${c} = ${k}.`, hints: [ask(`con ${c} tuổi, mẹ ${m} tuổi`, 'tuổi mẹ gấp mấy lần tuổi con'), 'Lấy số lớn chia cho số bé.', `${m} : ${c} = ?`] }); }
+        if (t === 3) { let c, n; do { c = rnd(4, 10); n = rnd(3, 9); } while (c * n < 25 || c * n > 50); const B = c * n, y = rnd(2, 6);
+          return numw(`Bố năm nay ${B} tuổi. Tuổi con bằng 1/${n} tuổi bố. Hỏi ${y} năm nữa con bao nhiêu tuổi?`, c + y, [[c, `Đó là tuổi con năm nay. Đề hỏi ${y} năm nữa.`], [B + y, 'Đó là tuổi bố. Đề hỏi tuổi con.']], { p: { t, B, n, y }, explain: `Tuổi con năm nay: ${B} : ${n} = ${c}. ${y} năm nữa: ${c} + ${y} = ${c + y} tuổi.`, hints: [ask(`bố ${B} tuổi, con bằng 1/${n} tuổi bố`, `tuổi con ${y} năm nữa`), `Bước 1: tìm tuổi con năm nay. Bước 2: thêm ${y} tuổi.`, `${B} : ${n} = ${c}. ${c} + ${y} = ?`] }); }
+        if (t === 5) { const h = rnd(20, 35), y = rnd(2, 9), c = rnd(3, 10);
+          return numw(`Năm nay mẹ ${c + h} tuổi, con ${c} tuổi. Hỏi ${y} năm nữa mẹ hơn con bao nhiêu tuổi?`, h, [[h + y, 'Mỗi năm cả mẹ và con cùng thêm 1 tuổi, nên mẹ vẫn hơn con bấy nhiêu tuổi.'], [c + h + y, 'Đó là tuổi mẹ sau ' + y + ' năm. Đề hỏi mẹ hơn con bao nhiêu.']], { p: { t, m: c + h, c, y }, explain: `Năm nay mẹ hơn con ${c + h} − ${c} = ${h} tuổi. Mỗi năm hai người cùng thêm 1 tuổi, nên ${y} năm nữa mẹ vẫn hơn con ${h} tuổi.`, hints: [ask(`mẹ ${c + h} tuổi, con ${c} tuổi`, `${y} năm nữa mẹ hơn con mấy tuổi`), 'Sau mỗi năm, mẹ thêm 1 tuổi, con cũng thêm 1 tuổi. Khoảng cách có đổi không?', `${c + h} − ${c} = ?`] }); }
+        let c, n, A, F;
+        for (;;) { c = rnd(3, 10); n = rnd(3, 9); F = c * n; if (F < 26 || F > 48) continue; const As = range(F + 20, 80).filter((x) => x % c === 0); if (!As.length) continue; A = pick(As); break; }
+        const d = A - F;
+        return numw(`Ông ${A} tuổi, bố kém ông ${d} tuổi. Tuổi con bằng 1/${n} tuổi bố. Hỏi tuổi ông gấp mấy lần tuổi con?`, A / c, [[n, 'Đó là tuổi bố gấp mấy lần tuổi con. Đề hỏi tuổi ông.'], [A - c, 'Hỏi gấp mấy lần thì làm phép chia, không làm phép trừ.'], [c, 'Đó là tuổi con. Còn một bước nữa.']],
+          { p: { t, A, d, n }, explain: `Bố: ${A} − ${d} = ${F} tuổi. Con: ${F} : ${n} = ${c} tuổi. Ông gấp con: ${A} : ${c} = ${A / c} lần.`, hints: [ask(`ông ${A} tuổi, bố kém ông ${d} tuổi, con bằng 1/${n} tuổi bố`, 'tuổi ông gấp mấy lần tuổi con'), 'Tìm tuổi bố trước, rồi tuổi con, rồi lấy tuổi ông chia tuổi con.', `${A} − ${d} = ${F}. ${F} : ${n} = ${c}. ${A} : ${c} = ?`] });
+      }],
+      verify: (q) => { const p = q.p; if (p.t <= 2) return q.answer * p.b === p.a; if (p.t === 3) return q.answer === p.B / p.n + p.y; if (p.t === 5) return q.answer === (p.m + p.y) - (p.c + p.y); const F = p.A - p.d, c = F / p.n; return Number.isInteger(c) && q.answer === p.A / c; } }
+
   ];
 
   /* ============================== LỚP 4 (số lớn, tổng – hiệu, tính thuận tiện) ============================== */
