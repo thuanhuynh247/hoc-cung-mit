@@ -33,23 +33,69 @@
   G.split = (t) => {
     const ps = G.norm(t).split(G.NUM).map((s) => s.replace(/^[\s.,;]+/, '').trim());
     while (ps.length && /^[\s:.,;?!]*$/.test(ps[ps.length - 1])) ps.pop();
-    return ps.filter((s) => s && /[\p{L}\d+−=☐<>×:°]/u.test(s));
+    return ps.map((s) => (/^\?[,.;]?$/.test(s) ? '☐' : s)).filter((s) => s && /[\p{L}\d+−=☐<>×:°]/u.test(s));   /* dấu ? đứng riêng giữa dãy số là chỗ trống */
   };
   /* Câu hỏi về cách viết (chính tả, viết hoa, chữ/vần nào): không đọc đáp án, vì nghe đọc là lộ đáp án hoặc đọc sai từ viết sai */
-  G.noOpts = (q) => /điền (chữ|vần|âm|dấu)|viết là|đọc là|viết (đúng|sai|hoa)|chính tả|chữ nào|vần nào|âm nào|tên đúng|từ đúng|dấu thanh/i.test(q);
+  G.noOpts = (q) => /bấm vào chữ|được tiếng nào|có vần|vần gì|tiếng nào có|điền (chữ|vần|âm|dấu)|viết là|đọc là|viết (đúng|sai|hoa)|chính tả|chữ nào|vần nào|âm nào|tên đúng|từ đúng|dấu thanh/i.test(q);
   let cur = null, seq = 0;
   G.has = (t) => G.set.has(G.hash(t));
   /* Danh sách tệp để đọc câu t: cả câu nếu có tệp, không thì các mảnh ghép; null nếu thiếu mảnh nào */
   /* Câu dài ghép từ nhiều vế (ví dụ danh sách tên ngẫu nhiên): tách theo dấu câu thành từng vế */
   G.chunks = (t) => G.norm(t).split(/(?<=[:;,.?!])\s+/).map((c) => c.replace(/[,;]$/, '').trim()).filter(Boolean);
-  const bySplit = (t) => { const ps = G.split(t); return ps.length >= 2 && ps.every(G.has) ? ps.map(G.hash) : null; };
+  /* Số lớn, số thập phân, phân số chưa có tệp riêng thì ghép theo lớp: 36 515 = "36" "nghìn" "515"; 2 000 050 = "2" "triệu" "050" (không trăm năm mươi) */
+  G.numKeys = (tok) => {
+    tok = String(tok).trim();
+    let m = tok.match(/^(\d+)\/(\d+)$/); if (m) return [...G.numKeys(m[1]), 'phần', ...G.numKeys(m[2])];
+    m = tok.match(/^([\d ]+),(\d+)$/);
+    if (m) { const z = m[2].length - m[2].replace(/^0+/, '').length, r = m[2].replace(/^0+/, ''); return [...G.numKeys(m[1]), 'phẩy', ...Array(z).fill('0'), ...(r ? G.numKeys(r) : [])]; }
+    let n = +tok.replace(/ /g, ''); if (!isFinite(n)) return [tok];
+    if (n < 1000) return [String(n)];
+    const out = []; let first = true;
+    for (const [d, u] of [[1e9, 'tỷ'], [1e6, 'triệu'], [1e3, 'nghìn'], [1, '']]) {
+      const g = Math.floor(n / d) % 1000; if (d === 1e9 && n >= 1e12) return [tok];
+      if (!g) continue;
+      out.push(first || g >= 100 ? String(g) : String(g).padStart(3, '0')); if (u) out.push(u); first = false;
+    }
+    return out;
+  };
+  const one = (p) => { if (G.has(p)) return [G.hash(p)]; if (new RegExp('^' + G.NUM.source + '$').test(p)) { const ks = G.numKeys(p); if (ks.length > 1 && ks.every(G.has)) return ks.map(G.hash); } return null; };
+  const bySplit = (t) => { const ps = G.split(t); if (ps.length < 2) return null; const out = []; for (const p of ps) { const x = one(p); if (!x) return null; out.push(...x); } return out; };
+  /* Số viết bằng chữ ("năm trăm hai mươi nghìn không trăm linh năm") cũng ghép từ các tệp số: 520, nghìn, 005 */
+  const DV = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+  const doc2 = (r, h) => { if (!r) return ''; if (r < 10) return (h ? 'linh ' : '') + DV[r]; const c = Math.floor(r / 10), d = r % 10; const x = c === 1 ? 'mười' : DV[c] + ' mươi'; return !d ? x : d === 1 && c > 1 ? x + ' mốt' : d === 5 ? x + ' lăm' : x + ' ' + DV[d]; };
+  let WN = null;
+  const wordMap = () => {
+    if (WN) return WN; WN = new Map();
+    for (let n = 0; n < 1000; n++) { const h = Math.floor(n / 100), r = n % 100; WN.set(n === 0 ? 'không' : h ? (DV[h] + ' trăm ' + doc2(r, true)).trim() : doc2(r, false), String(n)); }
+    for (let r = 1; r < 100; r++) WN.set(('không trăm ' + doc2(r, true)).trim(), String(r).padStart(3, '0'));
+    ['nghìn', 'triệu', 'tỷ', 'phẩy', 'phần'].forEach((w) => WN.set(w, w));
+    return WN;
+  };
+  const NW = new Set('không một hai ba bốn năm sáu bảy tám chín mười mươi mốt lăm linh trăm nghìn triệu tỷ phẩy phần'.split(' '));
+  /* Tách vế c thành mảnh chữ + số viết bằng chữ (từ 2 từ số liền nhau trở lên) + số viết bằng chữ số */
+  const deepChunk = (c) => {
+    const ws = c.replace(/[“”"]/g, ' ').split(/\s+/).filter(Boolean), out = []; let txt = [];
+    const flush = () => { const t = txt.join(' '); txt = []; if (!t) return; const ps = G.split(t); ps.forEach((p) => (new RegExp('^' + G.NUM.source + '$').test(p) ? G.numKeys(p) : [p]).forEach((k) => out.push(k))); };
+    for (let i = 0; i < ws.length;) {
+      let j = i; while (j < ws.length && NW.has(ws[j].toLowerCase())) j++;
+      if (j - i >= 2) {
+        flush(); const M = wordMap(); let k = i;
+        while (k < j) { let L = Math.min(6, j - k); while (L > 1 && !M.has(ws.slice(k, k + L).join(' ').toLowerCase())) L--; const w = ws.slice(k, k + L).join(' ').toLowerCase(); out.push(M.get(w) || w); k += L; }
+        i = j;
+      } else { txt.push(ws[i]); i++; }
+    }
+    flush(); return out;
+  };
+  G.deep = (t) => G.chunks(t).flatMap(deepChunk);
   G.clips = (t) => {
     if (G.has(t)) return [G.hash(t)];
     const a = bySplit(t); if (a) return a;
-    const cs = G.chunks(t); if (cs.length < 2) return null;
+    const cs = G.chunks(t);
     const out = [];
-    for (const c of cs) { const x = G.has(c) ? [G.hash(c)] : bySplit(c); if (!x) return null; out.push(...x); }
-    return out;
+    let ok = true;
+    for (const c of cs) { const x = G.has(c) ? [G.hash(c)] : bySplit(c); if (!x) { ok = false; break; } out.push(...x); }
+    if (ok) return out;
+    const ks = G.deep(t); return ks.length >= 2 && ks.every(G.has) ? ks.map(G.hash) : null;
   };
   G.can = (t) => !!G.clips(t);
   G.stop = () => { seq++; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };

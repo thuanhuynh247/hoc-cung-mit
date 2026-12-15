@@ -36,6 +36,7 @@ def doc_tp(m):
 
 def doc(t):
     x = t.strip()   # mảnh ghép là một số: đọc thành chữ (7, 1 000, 1/3, 3,25); dấu ":" đứng riêng là phép chia
+    if re.fullmatch(r"0\d\d", x): return ("không trăm " + _doc2(int(x), True)).strip()   # lớp sau của số lớn: 050, 005
     if re.fullmatch(r"\d{1,3}( \d{3})+|\d+", x): return doc_so(int(x.replace(" ", "")))
     if re.fullmatch(r"\d+/\d+", x): a, b = x.split("/"); return doc_so(int(a)) + " phần " + doc_so(int(b))
     if re.fullmatch(r"\d+,\d+", x): return doc_tp(re.match(r"(\d+),(\d+)", x))

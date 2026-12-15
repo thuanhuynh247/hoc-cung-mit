@@ -33,7 +33,9 @@ count(W.TOAN4.topics).slice(0, 300).forEach(([t]) => put(t, 3));
 count(W.TV5.topics).filter(([t]) => t.length <= 400).forEach(([t]) => put(t, 3));
 count(W.TOAN5.topics).slice(0, 300).forEach(([t]) => put(t, 3));
 /* Lớp 2 (đọc hỗ trợ đề + đáp án): Toán ghép mảnh + số, Tiếng Việt thu nguyên câu hỏi và đáp án */
-const full = (toan, tv, pri, n) => {
+const NUMRE = new RegExp('^' + G.NUM.source + '$');
+const full = (toan, tv, pri, n, big) => {
+  const pieces = (s) => G.split(s).forEach((x) => (big && NUMRE.test(x) ? G.numKeys(x) : [x]).forEach((k) => put(k, 2)));
   for (const t of toan.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < n; k++) {
     const q = gen(lv); pieces(q.q);
     if (q.kind === 'mc') q.options.forEach((o) => { if (o === null || o === undefined || o.html) return; const s = String(o); if (/\d/.test(s)) pieces(s); else put(s, pri); });
@@ -48,6 +50,25 @@ const full = (toan, tv, pri, n) => {
 };
 full(W.TOAN, W.TV, 2, +(process.env.N || 1500));
 full(W.TOAN3, W.TV3, 2, +(process.env.N || 1500));
+/* Lớp 4-5: số lớn ghép theo lớp (GIONG.numKeys); dạng câu sinh quá nhiều câu khác nhau thì thu theo mảnh nhỏ nhất (GIONG.deep:
+   vế câu, số viết bằng chữ, số viết bằng chữ số) để số tệp không bùng nổ */
+const fullBig = (mods, n) => {
+  const pieces = (s) => G.split(s).forEach((x) => (NUMRE.test(x) ? G.numKeys(x) : [x]).forEach((k) => put(k, 2)));
+  for (const [M, isToan] of mods) for (const t of M.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) {
+    const qs = []; for (let k = 0; k < n; k++) qs.push(gen(lv));
+    const strs = (q) => [q.q, ...(q.kind === 'mc' && !G.noOpts(q.q) ? q.options.filter((o) => o !== null && o !== undefined && !o.html).map(String) : [])];
+    const many = new Set(qs.flatMap(strs)).size > 300;
+    for (const q of qs) for (const s of strs(q)) {
+      if (G.norm(s).length > 400) continue;
+      if (many) G.deep(s).forEach((k) => put(k, 2));
+      else if (isToan && /\d/.test(s)) pieces(s);
+      else put(s, 2);
+    }
+  }
+};
+/* Đáp án Tiếng Việt 1 (trừ câu hỏi về chữ, vần, dấu thanh: GIONG.noOpts) */
+for (const t of W.TV1.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < 600; k++) { const q = gen(lv); if (q.kind === 'mc' && !G.noOpts(q.q)) q.options.forEach((o) => { if (o !== null && o !== undefined && !o.html) put(String(o), 2); }); }
+if (process.env.L45) fullBig([[W.TOAN4, true], [W.TV4, false], [W.TOAN5, true], [W.TV5, false]], +(process.env.N || 1500));
 const arr = [...out.values()].sort((a, b) => a.p - b.p || a.t.length - b.t.length);
 process.stdout.write(JSON.stringify(arr));
 console.error(`${arr.length} câu, ${arr.reduce((s, x) => s + x.t.length, 0)} ký tự; theo mức ưu tiên:`, [0, 1, 2, 3, 4].map((p) => arr.filter((x) => x.p === p).length).join(' / '));
