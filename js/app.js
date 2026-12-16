@@ -67,14 +67,14 @@
   /* Khối lớp của bé đang học quyết định môn, chủ đề và đề ôn hiển thị */
   let G = READY[1], SUBJECTS = G.subjects, EXAMS = G.exams, ALL_TOPICS = topicsOf(G);
   const useGrade = () => { G = gradeOf(me()); SUBJECTS = G.subjects; EXAMS = G.exams; ALL_TOPICS = topicsOf(G); };
-  const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨'];
+  const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨', '🐘', '🦒', '🦁', '🐿️', '🦔', '🦦', '🐃', '🦜', '🐳'];
   /* Hình con vật vẽ sẵn (Fluent Emoji, MIT) để mọi máy hiển thị giống nhau; hồ sơ vẫn lưu ký tự emoji như cũ */
-  const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala' };
+  const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala', '🐘': 'elephant', '🦒': 'giraffe', '🦁': 'lion', '🐿️': 'squirrel', '🦔': 'hedgehog', '🦦': 'otter', '🐃': 'buffalo', '🦜': 'parrot', '🐳': 'whale' };
   const avPath = (n) => `img/ai/av/${n}.webp`;
   const avImg = (a) => (AV_IMG[a] ? `<img class="av-img" src="${avPath(AV_IMG[a])}" alt="" width="64" height="64" loading="lazy" draggable="false">` : esc(a || ''));
   const stImg = (k, alt = '') => `<img class="sticker-img" src="img/ai/nhan/${k}.webp" alt="${esc(alt)}" width="64" height="64" loading="lazy" draggable="false">`;
   /* Nhãn dán: bé nhận một nhãn sau mỗi lượt làm tốt (thưởng theo cả bài, không thưởng từng cú bấm) */
-  const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl'];
+  const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl', 'lantern', 'carplantern', 'mooncake', 'banhchung', 'lixi', 'apricot', 'nonla', 'dragonfly', 'spintop', 'pho', 'banhmi', 'sugarcane', 'dragonfruit', 'rambutan', 'lychee', 'puppet', 'paperboat'];
 
   /* ---------- Lưu trữ ---------- */
   const KEY = 'hoc-cung-mit.v1';
@@ -254,6 +254,11 @@
     if (q) Q.items[Q.i + 1] = q;
   };
   /* Hình minh hoạ tự động cho câu Toán/Tiếng Việt chưa có hình: hình các sự vật trong đề, bỏ những từ có trong đáp án và phương án để không lộ đáp án */
+  /* Nền trang chủ theo mùa, lễ (giờ máy của bé) */
+  const season = (d = new Date()) => { const md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (md >= 115 && md <= 228) return 'tet'; if (md >= 501 && md <= 531) return 'mua-mua'; if (md >= 601 && md <= 820) return 'he';
+    if (md >= 821 && md <= 915) return 'khai-giang'; if (md >= 916 && md <= 1015) return 'trung-thu'; if (md >= 1016 && md <= 1104) return 'mua-mua';
+    if (md >= 1105 && md <= 1125) return '20-11'; return ''; };
   const passSlug = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const TA_IDS = new Set(READY.flatMap((g) => (g.subjects.ta ? g.subjects.ta.topics.map((t) => t.id) : [])));
   const autoPics = (q, t) => {
@@ -566,7 +571,7 @@
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
       <img class="subj-cover" src="img/ai/${{ math: 'bia-toan', viet: 'bia-tieng-viet', eng: 'bia-tieng-anh' }[sub.color] || 'bia-toan'}.webp" width="720" height="540" alt="" decoding="async"><h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt 10 câu, từ dễ đến khó.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
-      ${groups.map((g) => `<section class="topic-group"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
+      ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}
     </main>`;
@@ -755,6 +760,7 @@
       say(S.result.sticker ? L.sticker : r === 1 ? L.perfect : r >= 0.7 ? L.good : L.tryMore, 1500);
     }
     document.documentElement.classList.toggle('no-fx', DB.settings.effects === false);
+    document.documentElement.dataset.season = season();
     if (S.view === 'profiles' && S.adding) { const i = document.getElementById('pname'); if (i) i.focus(); }
     if (S.view === 'worksheet' && S.ws && S.ws.sheet) { const n = document.getElementById('print-note'); if (n) n.textContent = window.top !== window.self ? 'Nếu nút In không chạy, hãy mở trang này trong trình duyệt riêng rồi in (Ctrl + P).' : 'Mẹo: khi in, chọn “Lưu thành PDF” nếu muốn gửi phiếu qua Zalo.'; }
   };

@@ -9,6 +9,12 @@
   --display: "Lexend", "Segoe UI", system-ui, sans-serif; --body: "Nunito", "Segoe UI", system-ui, sans-serif;
   --r: 14px;
 }
+:root[data-season="tet"] { --scene: url(img/ai/mua/san-tet-ngang.webp); --scene-tall: url(img/ai/mua/san-tet-doc.webp); }
+:root[data-season="mua-mua"] { --scene: url(img/ai/mua/san-mua-mua-ngang.webp); --scene-tall: url(img/ai/mua/san-mua-mua-doc.webp); }
+:root[data-season="he"] { --scene: url(img/ai/mua/san-he-ngang.webp); --scene-tall: url(img/ai/mua/san-he-doc.webp); }
+:root[data-season="khai-giang"] { --scene: url(img/ai/mua/san-khai-giang-ngang.webp); --scene-tall: url(img/ai/mua/san-khai-giang-doc.webp); }
+:root[data-season="trung-thu"] { --scene: url(img/ai/mua/san-trung-thu-ngang.webp); --scene-tall: url(img/ai/mua/san-trung-thu-doc.webp); }
+:root[data-season="20-11"] { --scene: url(img/ai/mua/san-20-11-ngang.webp); --scene-tall: url(img/ai/mua/san-20-11-doc.webp); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121811; --card: #1b2419; --ink: #edf3e6; --muted: #a5b49c; --line: #2f3d2c;
@@ -108,6 +114,7 @@ kbd { font-family: var(--display); font-size: .75rem; border: 1px solid var(--li
 
 /* Danh sách bài */
 .page-title.math { color: var(--math); } .page-title.viet { color: var(--viet); }
+.chu-pic { display: block; width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 14px; margin: 14px 0 0; }
 .topic-group h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 8px; }
 .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .topic { display: flex; flex-direction: column; gap: 2px; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
