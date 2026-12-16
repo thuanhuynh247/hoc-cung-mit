@@ -504,3 +504,46 @@ img.mit-pic { object-fit: contain; height: auto; aspect-ratio: auto; filter: dro
 .ch-cover { max-height: 150px; }
 @media print { body::before { display: none; } .subj-cover, .ch-cover { display: none; } }img.mit-face { object-fit: contain; border-radius: 50%; }
 .sheet-mit img { display: block; }
+
+/* Huy hiệu, bản đồ thử thách, giấy khen, bạn cùng lớp */
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.badge-grid figure, .badge-row figure { margin: 0; text-align: center; }
+.badge-grid figcaption, .badge-row figcaption { display: flex; flex-direction: column; font-size: .78rem; line-height: 1.25; }
+.badge-grid figcaption small, .badge-row figcaption small { color: var(--muted); }
+img.badge { width: 72px; height: 72px; object-fit: contain; }
+img.badge.off { filter: grayscale(1); opacity: .35; }
+.badge-grid figure:not(.on) b { color: var(--muted); font-weight: 600; }
+.badges .empty { display: flex; align-items: center; gap: 12px; }
+.cert-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.new-badges { margin: 12px 0; padding: 12px; border-radius: 14px; background: var(--hi); }
+.new-badges h3 { margin: 0 0 8px; }
+.badge-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.badge-row figure { width: 110px; }
+img.cup-pic { display: block; margin: 8px auto; }
+.cert-offer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 12px 0; padding: 12px; border-radius: 14px; background: var(--hi); text-align: left; }
+.friends-cheer { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.friends-cheer img { width: 76px; height: 76px; object-fit: contain; }
+.friends-cheer p { margin: 0 0 0 6px; max-width: 220px; text-align: left; }
+.ch-map { margin: 6px 0 12px; }
+.map-box { position: relative; width: 100%; max-width: 340px; margin: 0 auto; }
+.map-box > img:first-child { display: block; width: 100%; height: auto; border-radius: 16px; }
+.map-box .stop { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 .8rem var(--display); color: #7a6a4a; background: rgba(255, 250, 235, .85); border: 2px solid #c9b07a; }
+.map-box .stop.done { background: #fff3c4; border-color: #e8a521; }
+.map-box .map-mit { position: absolute; width: 58px; height: 58px; object-fit: contain; transform: translate(-50%, -88%); filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); transition: left .6s, top .6s; }
+.cert { position: relative; width: 100%; max-width: 900px; margin: 12px auto; aspect-ratio: 4 / 3; }
+.cert > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.cert-text { position: absolute; left: 16%; right: 16%; top: 15%; bottom: 17%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #3a2a12; gap: .25em; font-size: clamp(9px, 2.2vw, 20px); }
+.cert-h { font: 800 2.6em var(--display); color: #b0322a; letter-spacing: .08em; }
+.cert-by { font-size: 1.05em; }
+.cert-name { font: 800 2.1em var(--display); color: #1f4f8a; margin: .15em 0; }
+.cert-cls { font-size: 1em; color: #5a4a2a; }
+.cert-why { font-size: 1.15em; line-height: 1.45; margin-top: .3em; }
+.cert-date { font-size: .9em; font-style: italic; margin-top: .6em; }
+@media print {
+  .cert { max-width: none; width: auto; height: 180mm; margin: 0 auto; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cert-text { font-size: 25px; }
+  body:has(.cert) .wrap { padding: 0; gap: 0; }
+  body:has(.cert) footer, body:has(.cert) .sub { display: none !important; }
+}
+@page giaykhen { size: A4 landscape; margin: 8mm; }
+@media print { .cert { page: giaykhen; } }

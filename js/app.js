@@ -312,7 +312,58 @@
     think: '<circle cx="25" cy="34" r="3" fill="var(--ink)"/><circle cx="40" cy="32" r="3" fill="var(--ink)"/><circle cx="26" cy="33" r="1" fill="#fff"/><circle cx="41" cy="31" r="1" fill="#fff"/><path d="M36 26 L44 24" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>'
   };
   const MIT_PIC = { happy: 'mit-chao', cheer: 'mit-vui', calm: 'mit-dong-vien', think: 'mit-dong-vien', cup: 'mit-cup', read: 'mit-doc-sach' };
+  /* Huy hiệu thành tích: 6 đồng, 6 bạc, 6 vàng (img/ai/huy) */
+  const BADGES = [
+    ['sao', 'Ngôi sao đầu tiên', 'Học xong lượt đầu tiên', (x) => x.runs >= 1],
+    ['sach', 'Chăm học', 'Học đủ 10 lượt', (x) => x.runs >= 10],
+    ['but', 'Bài đầu tiên 3 sao', 'Đạt 3 sao ở một bài', (x) => x.star3 >= 1],
+    ['sen', 'Lần đầu thi thử', 'Làm xong một đề ôn', (x) => x.exams >= 1],
+    ['tre', 'Nhà sưu tập nhỏ', 'Có 10 nhãn dán', (x) => x.st >= 10],
+    ['dieu', 'Diều bay cao', 'Nhận cúp ở 3 thử thách', (x) => x.cups >= 3],
+    ['ban-tinh', 'Vững vàng', 'Đạt 3 sao ở 5 bài', (x) => x.star3 >= 5],
+    ['tia-chop', 'Tia chớp', 'Đúng hết cả 10 câu trong một lượt', (x) => x.perfect >= 1],
+    ['lua', 'Ngọn lửa chăm chỉ', 'Học 3 ngày liền', (x) => x.streak >= 3],
+    ['long-den', 'Đèn ông sao', 'Đề ôn đạt từ 8 điểm', (x) => x.bestMark >= 8],
+    ['trau', 'Trâu vàng siêng năng', 'Có 500 múi mít', (x) => x.mit >= 500],
+    ['non-la', 'Bộ sưu tập lớn', 'Có 30 nhãn dán', (x) => x.st >= 30],
+    ['vuong-mien', 'Vua thử thách', 'Đạt 2 sao ở Bài cúp của Mít', (x) => x.cupBig >= 2],
+    ['ten-lua', 'Tên lửa', 'Học đủ 50 lượt', (x) => x.runs >= 50],
+    ['trai-tim', 'Trái tim bền bỉ', 'Học 7 ngày liền', (x) => x.streak >= 7],
+    ['phuong', 'Hoa phượng đỏ', 'Đề ôn đạt 10 điểm', (x) => x.bestMark >= 10],
+    ['dia-cau', 'Nhà thám hiểm', 'Nhận cúp vàng ở 10 thử thách', (x) => x.gold >= 10],
+    ['not-nhac', 'Bản nhạc chăm học', 'Học trong 20 ngày khác nhau', (x) => x.days >= 20]];
+  const BADGE = Object.fromEntries(BADGES.map((b) => [b[0], b]));
+  const badgeImg = (id, off = false) => `<img class="badge${off ? ' off' : ''}" src="img/ai/huy/${id}.webp" width="80" height="80" alt="" loading="lazy">`;
+  const isFinalExam = (id) => /(^|-)(ck|hk2)-/.test(id || '');
+  const badgeFacts = (p) => { const h = p.history || [], cups = p.cups || {}, st = Object.values(p.stats || {});
+    const learn = h.filter((x) => !x.ch && !x.exam), ex = h.filter((x) => x.exam), ck = Object.entries(cups).filter(([k]) => !k.startsWith('cup-')).map(([, v]) => v);
+    const ds = Object.keys(p.days || {}).sort(); let streak = 0, run = 0, prev = 0;
+    for (const d of ds) { const t = Date.parse(d + 'T00:00:00Z') / 864e5; run = t - prev === 1 ? run + 1 : 1; prev = t; streak = Math.max(streak, run); }
+    return { runs: learn.length, star3: st.filter((s) => s.best >= 3).length, exams: ex.length, bestMark: Math.max(0, ...ex.map((x) => x.mark || 0)), perfect: learn.filter((x) => x.total >= 10 && x.score === x.total).length,
+      st: (p.stickers || []).length, cups: ck.filter((c) => c.best >= 1).length, gold: ck.filter((c) => c.best >= 3).length, cupBig: Math.max(0, ...Object.entries(cups).filter(([k]) => k.startsWith('cup-')).map(([, v]) => v.best || 0)), mit: p.mit || 0, days: ds.length, streak }; };
+  const earnedBadges = (p) => { const f = badgeFacts(p); return BADGES.filter((b) => b[3](f)).map((b) => b[0]); };
+  const badgeBox = (p) => { const own = new Set([...(p.badges || []), ...earnedBadges(p)]), certs = p.certs || [];
+    return `<section class="block badges" id="huy-hieu"><h2>Tủ huy hiệu <small>${own.size}/${BADGES.length}</small></h2><p class="sub">Huy hiệu đồng, bạc, vàng. Hàng mờ là huy hiệu em chưa có, đọc dòng nhỏ để biết cách nhận.</p>
+      ${own.size ? '' : `<div class="empty">${mascot('trong', 96)}<p>Tủ còn trống. Học xong lượt đầu tiên là em có huy hiệu Ngôi sao!</p></div>`}
+      <div class="badge-grid">${BADGES.map(([id, n, d]) => `<figure class="${own.has(id) ? 'on' : ''}">${badgeImg(id, !own.has(id))}<figcaption><b>${esc(n)}</b><small>${esc(d)}</small></figcaption></figure>`).join('')}</div>
+      ${certs.length ? `<h3>Giấy khen của em</h3><div class="cert-list">${certs.map((c, i) => ({ c, i })).reverse().map(({ c, i }) => `<button class="ghost small" data-act="cert" data-i="${i}">📜 ${esc(c.title)} · ${c.mark} điểm</button>`).join('')}</div>` : ''}</section>`; };
+  /* Bản đồ thử thách: 10 chặng, đi hết là mở Bài cúp */
+  const MAP_STOPS = [[30, 87], [51, 80], [68, 77], [82, 72], [79, 64], [28, 49], [46, 42], [29, 35], [50, 31], [68, 27], [50, 20], [50, 11]];
+  const chMap = (p) => { const k = Math.min(10, Math.floor(cupDone(p) / Math.max(1, cupNeed()) * 10)), c = (p.cups || {})[cupId()] || {}, pos = c.best >= 2 ? 11 : k;
+    return `<div class="ch-map"><div class="map-box"><img src="img/ai/ban-do.webp" width="540" height="960" alt="Bản đồ thử thách" loading="lazy">
+      ${MAP_STOPS.slice(1, 11).map(([x, y], i) => `<span class="stop${i < k ? ' done' : ''}" style="left:${x}%;top:${y}%">${i < k ? '⭐' : i + 1}</span>`).join('')}
+      <img class="map-mit" src="img/ai/mit/chay.webp" width="64" height="64" alt="Mít" style="left:${MAP_STOPS[pos][0]}%;top:${MAP_STOPS[pos][1]}%"></div>
+      <p class="sub">${pos === 11 ? '🏆 Em đã lên tới đỉnh đồi: đạt 2 sao Bài cúp của Mít!' : k >= 10 ? 'Em đã đi hết 10 chặng, Bài cúp của Mít đã mở! Đạt 2 sao để lên đỉnh đồi nhận cúp.' : `Chặng ${k}/10. Mỗi khi đạt 2 sao ở thêm một dạng thử thách, Mít tiến thêm trên đường. Đi hết 10 chặng là mở Bài cúp.`}</p></div>`; };
+  /* Mít nhiều tư thế (img/ai/mit) và các bạn cùng lớp (img/ai/ban) */
+  const POSES = new Set(['vay-chao', 'nhay', 'doc-sach', 'chi-tay', 'cup', 'but-chi', 'om-vo', 'ngon-cai', 'suy-nghi', 'ngac-nhien', 'ngu-gat', 'vo-tay', 'bang-trang', 'kinh-lup', 'tai-nghe', 'chay', 'gio-tay', 'viet', 'tam-biet', 'cay-non', 'mua', 'dem-ngon', 'dap-tay', 'gau-bong', 'trong', 'mat-mang', 'hoan-thanh', 'nghi-mat']);
+  const seedPick = (arr, n) => arr[Math.abs(n | 0) % arr.length];
+  const CHEER = ['vo-tay', 'nhay', 'dap-tay', 'mua', 'ngon-cai'];
+  const FRIENDS = [['ti', 'Tí'], ['na', 'Na'], ['bin', 'Bin'], ['su', 'Su']];
+  const FRIEND_SAY = ['Giỏi quá!', 'Cố lên nữa nhé!', 'Tuyệt vời!', 'Mình cùng học tiếp nha!', 'Hoan hô!'];
+  const friendsCheer = (n) => { const a = seedPick(FRIENDS, n), b = FRIENDS[(FRIENDS.indexOf(a) + 1 + (n % 3)) % 4];
+    return `<div class="friends-cheer">${[a, b].map(([k]) => `<img src="img/ai/ban/${k}.webp" width="88" height="88" alt="" loading="lazy">`).join('')}<p><b>${a[1]} và ${b[1]}</b> cổ vũ em: “${seedPick(FRIEND_SAY, n)}”</p></div>`; };
   const mascot = (mood = 'happy', size = 64, svg = false) => { if (mood === 'sad') mood = 'calm';
+    if (!svg && size >= 48 && POSES.has(mood)) return `<img class="mascot mit-pic m-pose" src="img/ai/mit/${mood}.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`;
     if (!svg && size < 48) return `<img class="mascot mit-face" src="img/ai/mit-mat.webp" width="${size}" height="${size}" alt="" aria-hidden="true">`;
     if (!svg && size >= 48) return `<img class="mascot mit-pic m-${mood}" src="img/ai/${MIT_PIC[mood] || MIT_PIC.happy}.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`;
     if (mood === 'cup' || mood === 'read') mood = 'happy'; return `<svg class="mascot m-${mood}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
@@ -380,7 +431,7 @@
   const gradePicker = (p) => `<section class="card grade-pick"><h2>${esc(p.name)} đang học lớp mấy?</h2><p class="sub">Đổi lớp không làm mất kết quả đã học. Múi mít và nhãn dán vẫn giữ nguyên.</p><div class="grade-row">${gradeBtns(gradeOf(p).id, 'set-grade')}</div><div class="row"><button class="ghost" data-act="grade-close">Đóng</button></div></section>`;
 
   V.profiles = () => `${header()}<main class="wrap">
-    <section class="hello">${mascot('happy', 96)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
+    <section class="hello">${mascot('vay-chao', 96)}<div><h1>Ai đang học đây?</h1><p>Chọn tên của em. Mỗi bạn có tiến độ và múi mít riêng.</p></div></section>
     <div class="profile-grid">
       ${DB.profiles.map((p, i) => `<button class="profile" data-act="pick" data-id="${p.id}"><span class="big-av">${avImg(p.avatar)}</span><b>${esc(p.name)}</b><small>${gradeOf(p).name} · ${muiMit(p.mit || 0)} · ${streak(p)} ngày liên tiếp</small><kbd>${i + 1}</kbd></button>`).join('')}
       <button class="profile add" data-act="new-profile"><span class="big-av">＋</span><b>Thêm bạn mới</b><small>Dành cho anh chị em, bạn bè</small></button>
@@ -549,7 +600,7 @@
     const todayN = (p.days && p.days[today()]) || 0;
     const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5 && x.s.c / x.s.n < 0.7).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 2);
     return `${header()}<main class="wrap">
-      <section class="hello">${mascot('happy', 96)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
+      <section class="hello">${mascot(seedPick(['vay-chao', 'chi-tay', 'gio-tay', 'chay', 'om-vo', 'but-chi', 'kinh-lup'], new Date().getDay()), 96)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
       ${goldCard(p)}
@@ -561,6 +612,7 @@
         <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
       <section class="block stickers" id="stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
         <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${stImg(k)}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
+      ${badgeBox(p)}
       <section class="block"><h2>Phiếu bài tập</h2><p class="sub">Ba mẹ tạo phiếu theo bài, in ra cho bé làm trên giấy. Có đáp án ở trang cuối.</p><button class="btn soft" data-act="worksheet">Tạo phiếu bài tập</button></section>
     </main>`;
   };
@@ -588,7 +640,7 @@
       : `<button class="topic challenge cup locked" disabled><span class="t-name">🔒 👑 Bài cúp của Mít</span><span class="t-sgk">Đạt từ 2 sao ở ${cupNeed()} dạng thử thách để mở (em đang có ${cupDone(p)})</span></button>`; };
   const challengeBox = (p) => {
     const cups = p.cups || {}, locked = chList().filter((t) => !chOpen(p, t)).length + (cupOpen(p) ? 0 : 1);
-    return `<section class="topic-group challenge-group" id="thu-thach"><img class="ch-cover" src="img/ai/bia-thu-thach.webp" width="720" height="540" alt="" loading="lazy" decoding="async"><h2>🏆 Thử thách của Mít</h2>
+    return `<section class="topic-group challenge-group" id="thu-thach"><img class="ch-cover" src="img/ai/bia-thu-thach.webp" width="720" height="540" alt="" loading="lazy" decoding="async"><h2>🏆 Thử thách của Mít</h2>${chMap(p)}
       <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao. Làm vững một nửa số dạng thì mở được Bài cúp của Mít.</p>
       <div class="topics">${chList().map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
         return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
@@ -637,9 +689,9 @@
       const ok = Q.results[Q.i];
       const right = q.kind === 'mc' ? (q.options[q.answer] && q.options[q.answer].html ? 'hình được tô xanh' : q.options[q.answer]) : q.kind === 'num' ? ansN(q) : q.answer;
       const praise = Q.praise || L.praise[0];
-      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? 'cheer' : 'calm', 64)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
+      fb = `<div class="feedback ${ok ? 'good' : 'bad'}" role="status">${mascot(ok ? seedPick(CHEER, Q.i) : 'calm', 64)}<div><b>${ok ? praise : L.wrong}</b> ${ok ? '' : `Đáp án đúng: <b>${esc(right)}</b>${/[.!?]$/.test(right) ? ' ' : '. '}`}${q.kind === 'order' ? '' : esc(q.explain || '')}</div></div>`;
     } else if (Q.tried && !answered && !exam) {
-      fb = `<div class="feedback retry" role="status">${mascot('think', 64)}<div><b>${L.retry}</b>${Q.trap ? ' ' + esc(Q.trap) : q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
+      fb = `<div class="feedback retry" role="status">${mascot('suy-nghi', 64)}<div><b>${L.retry}</b>${Q.trap ? ' ' + esc(Q.trap) : q.kind === 'num' ? ' Em có thể đếm hoặc tính lại từng bước.' : ''}</div></div>`;
     }
     const last = Q.i === Q.items.length - 1;
     return `${header()}<main class="wrap quiz">
@@ -658,16 +710,29 @@
     const R = S.result, exam = R.mode === 'exam';
     const wrong = R.items.map((q, i) => ({ q, ok: R.results[i], given: R.given[i] })).filter((x) => !x.ok);
     const showAns = (q) => q.kind === 'mc' ? (q.options[q.answer].html ? `<span class="mini">${q.options[q.answer].html}</span>` : esc(q.options[q.answer])) : q.kind === 'num' ? ansN(q) : esc(q.answer);
-    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.9 ? 'cup' : R.score / R.total >= 0.7 ? 'cheer' : R.score / R.total >= 0.5 ? 'happy' : 'calm', 96)}
+    return `${header()}<main class="wrap"><section class="result card">${mascot(R.score / R.total >= 0.9 ? (R.score === R.total ? 'nhay' : 'cup') : R.score / R.total >= 0.7 ? seedPick(CHEER, R.score + R.total) : R.score / R.total >= 0.5 ? 'ngon-cai' : 'calm', 110)}
       <h1>${exam ? `${R.mark} điểm` : R.score === R.total ? 'Tuyệt đối!' : R.score / R.total >= 0.7 ? 'Làm tốt lắm!' : 'Cố lên nhé!'}</h1>
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
       ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
+      ${R.mode === 'challenge' && starsFor(R.score, R.total) ? `<img class="cup-pic" src="img/ai/huy/${['', 'cup-dong', 'cup-bac', 'cup-vang'][starsFor(R.score, R.total)]}.webp" width="120" height="120" alt="">` : ''}
+      ${(R.badges || []).length ? `<div class="new-badges"><h3>Huy hiệu mới!</h3><div class="badge-row">${R.badges.slice(0, 4).map((id) => { const b = BADGE[id]; return `<figure>${badgeImg(id)}<figcaption><b>${esc(b[1])}</b><small>${esc(b[2])}</small></figcaption></figure>`; }).join('')}</div>${R.badges.length > 4 ? `<p><small>và ${R.badges.length - 4} huy hiệu khác trong tủ huy hiệu.</small></p>` : ''}</div>` : ''}
+      ${R.cert !== undefined ? `<div class="cert-offer"><img src="img/ai/huy/phuong.webp" width="64" height="64" alt=""><p><b>Em được Mít trao giấy khen!</b><br><small>Đạt ${R.mark} điểm đề ôn cuối kì. Ba mẹ có thể in ra để khen em.</small></p><button class="btn" data-act="cert" data-i="${R.cert}">Xem giấy khen</button></div>` : ''}
+      ${R.score / R.total >= 0.7 ? friendsCheer(R.score * 7 + R.total) : ''}
       ${R.sticker ? `<div class="new-sticker">${stImg(R.sticker, 'Nhãn dán mới')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
     </main>`;
   };
 
+  V.cert = () => { const p = me(), c = (p.certs || [])[S.i]; if (!c) return V.home();
+    const d = new Date(c.t), rank = c.mark >= 10 ? 'Xuất sắc' : c.mark >= 9 ? 'Giỏi' : 'Tốt';
+    return `${header()}<main class="wrap"><div class="row noprint"><button class="back" data-act="home">← Về trang chủ</button><button class="btn" data-act="print">🖨️ In giấy khen</button></div>
+      <section class="cert"><img src="img/ai/giay-khen.webp" width="1152" height="864" alt=""><div class="cert-text">
+        <div class="cert-h">GIẤY KHEN</div><div class="cert-by">Học cùng Mít khen tặng em</div>
+        <div class="cert-name">${esc(p.name)}</div><div class="cert-cls">${esc(c.grade || G.name)}${p.cls ? ' · ' + esc(p.cls) : ''}${p.school ? ' · ' + esc(p.school) : ''}</div>
+        <div class="cert-why">Đã đạt <b>${c.mark} điểm</b> (loại ${rank}) trong<br>${esc(c.title)}</div>
+        <div class="cert-date">Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}</div></div></section>
+      <p class="sub noprint">Mẹo: khi in, chọn khổ giấy A4 nằm ngang, bật “In hình nền”.</p></main>`; };
   V.worksheet = () => {
     const W = S.ws || { subj: 'toan', picked: [], n: 10 };
     const sub = SUBJECTS[W.subj];
@@ -785,7 +850,7 @@
       activeMs = 0;
       const d = document.createElement('div'); d.id = 'eye-break'; d.className = 'overlay';
       let left = 20;
-      d.innerHTML = `<div class="card">${mascot('read', 96)}<h2>Mình nghỉ mắt một chút nhé!</h2><p>Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.</p><p class="big" id="eye-left">${left}</p></div>`;
+      d.innerHTML = `<div class="card">${mascot('nghi-mat', 120)}<h2>Mình nghỉ mắt một chút nhé!</h2><p>Em hãy nhìn ra cửa sổ, nhìn thật xa và chớp mắt vài lần.</p><p class="big" id="eye-left">${left}</p></div>`;
       document.body.appendChild(d); say(L.eye, 300);
       const t = setInterval(() => { left--; const el = document.getElementById('eye-left'); if (el) el.textContent = left; if (left <= 0) { clearInterval(t); d.innerHTML = `<div class="card">${mascot('happy', 80)}<h2>Mắt khoẻ rồi!</h2><button class="btn" id="eye-done">Học tiếp</button></div>`; document.getElementById('eye-done').onclick = () => d.remove(); say(L.eyeDone); } }, 1000);
     }
@@ -877,8 +942,11 @@
     let sticker = null;
     if (score / total >= 0.7) { p.stickers = p.stickers || []; const left = STICKERS.filter((x) => !p.stickers.includes(x)); if (left.length) { sticker = pick(left); p.stickers.push(sticker); } }
     p.history = (p.history || []).concat(Object.assign({ t: Date.now(), title: Q.title, score, total, exam: Q.mode === 'exam' ? Q.examId : null, mark }, ch ? { ch: true } : {})).slice(-200);
+    let cert;
+    if (Q.mode === 'exam' && isFinalExam(Q.examId) && mark >= 8) { p.certs = (p.certs || []).concat({ t: Date.now(), title: Q.title, mark, grade: G.name }).slice(-50); cert = p.certs.length - 1; }
+    const had = new Set(p.badges || []), got = earnedBadges(p), newB = got.filter((x) => !had.has(x)); p.badges = [...new Set([...had, ...got])];
     save(); if (p.rank) rankSync();
-    go('result', { result: { lvMove: Q.lvMove, sticker, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
+    go('result', { result: { lvMove: Q.lvMove, sticker, badges: newB, cert, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.items.length, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
@@ -929,6 +997,7 @@
       case 'next':
         if (Q.i === Q.items.length - 1) return finish();
         Q.i++; Q.answered = false; Q.input = ''; Q.order = []; Q.choice = null; Q.hinted = false; Q.tried = false; Q.wrongPicks = []; Q.hintN = 0; Q.trap = null; sfx('tap'); render(); return window.scrollTo(0, 0);
+      case 'cert': return go('cert', { i: +b.dataset.i });
       case 'again': { const a = S.result.again; return startQuiz(a.topicIds, a.title, a.mode, a.extra); }
       case 'worksheet': return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
       case 'ws-subj': S.ws = { subj: b.dataset.s, picked: [], n: S.ws.n }; return render();
