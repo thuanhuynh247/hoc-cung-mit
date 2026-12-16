@@ -254,6 +254,7 @@
     if (q) Q.items[Q.i + 1] = q;
   };
   /* Hình minh hoạ tự động cho câu Toán/Tiếng Việt chưa có hình: hình các sự vật trong đề, bỏ những từ có trong đáp án và phương án để không lộ đáp án */
+  const passSlug = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const TA_IDS = new Set(READY.flatMap((g) => (g.subjects.ta ? g.subjects.ta.topics.map((t) => t.id) : [])));
   const autoPics = (q, t) => {
     if (q.visual || TA_IDS.has(t.id) || q.kind === 'order' || q.kind === 'spell') return q;
@@ -592,7 +593,7 @@
 
   const renderVisual = (q) => {
     let h = '';
-    if (q.passage) h += `<article class="passage"><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p><button class="ghost small" data-act="read-passage">Nghe đọc bài</button></article>`;
+    if (q.passage) h += `<article class="passage"><img class="passage-pic" src="img/ai/bai-doc/${passSlug(q.passage.title)}.webp" alt="" loading="lazy" onerror="this.remove()"><h3>${esc(q.passage.title)}</h3><p>${esc(q.passage.text)}</p><button class="ghost small" data-act="read-passage">Nghe đọc bài</button></article>`;
     if (q.visual) h += `<div class="visual">${q.visual}</div>`;
     return h;
   };

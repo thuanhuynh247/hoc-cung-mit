@@ -133,6 +133,8 @@ kbd { font-family: var(--display); font-size: .75rem; border: 1px solid var(--li
 .fig.small { max-width: 160px; } .fig.clock { max-width: 200px; }
 .visual.small .fig { max-width: 220px; }
 .passage { background: var(--hi); border-radius: 14px; padding: 14px 18px; }
+.passage-pic { display: block; width: 100%; max-width: 420px; aspect-ratio: 472 / 371; object-fit: cover; margin: 0 auto 10px; border-radius: 12px; }
+@media (max-width: 600px) { .passage-pic { max-height: 26vh; width: auto; max-width: 100%; } }
 .passage h3 { margin-bottom: .3em; } .passage p { margin: 0 0 8px; font-size: 1.08rem; line-height: 1.7; }
 .column-calc { display: inline-grid; grid-template-columns: auto auto; column-gap: 8px; font-family: var(--display); font-size: 1.9rem; font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: .12em; }
 .column-calc .op { align-self: start; color: var(--accent); }
