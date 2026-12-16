@@ -210,11 +210,12 @@
   let enVoice = null;
   const pickEn = () => { if (!canSpeak) return null; const vs = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang)); return vs.find((v) => /en[-_](US|GB)/i.test(v.lang) && /female|samantha|google|zira|aria|jenny|libby|sonia/i.test(v.name)) || vs.find((v) => /en[-_](US|GB)/i.test(v.lang)) || vs[0] || null; };
   const speakEn = (text, slow) => {
+    if (text && GI.playEn && GI.playEn(text, slow)) { if (canSpeak) speechSynthesis.cancel(); return; }
     if (!text || !canSpeak) return;
     if (!enVoice) enVoice = pickEn();
     try { GI.stop(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = enVoice ? enVoice.lang : 'en-US'; if (enVoice) u.voice = enVoice; u.rate = slow ? 0.55 : 0.8; speechSynthesis.speak(u); } catch (e) { }
   };
-  const enBtn = (q, shown) => `<div class="en-listen">${canSpeak ? `<button class="btn en-play" data-act="speak-en" aria-label="Nghe tiếng Anh">🔊 Nghe</button><button class="ghost small" data-act="speak-en" data-slow="1" aria-label="Nghe chậm">🐢 Nghe chậm</button>` : ''}${shown || !canSpeak || !q.listen ? `<span class="en-text" lang="en">${esc(q.en)}</span>` : ''}</div>`;
+  const enBtn = (q, shown) => `<div class="en-listen">${canSpeak || (GI.hasEn && GI.hasEn(q.en)) ? `<button class="btn en-play" data-act="speak-en" aria-label="Nghe tiếng Anh">🔊 Nghe</button><button class="ghost small" data-act="speak-en" data-slow="1" aria-label="Nghe chậm">🐢 Nghe chậm</button>` : ''}${shown || !(canSpeak || (GI.hasEn && GI.hasEn(q.en))) || !q.listen ? `<span class="en-text" lang="en">${esc(q.en)}</span>` : ''}</div>`;
 
   /* Pháo giấy cuối bài: vẽ trên canvas, khoảng 2 giây, chạm là tắt, không chạy khi máy bật "giảm chuyển động" */
   const confetti = () => {

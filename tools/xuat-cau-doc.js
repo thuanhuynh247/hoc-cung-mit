@@ -3,7 +3,7 @@
    Gồm: lời của Mít, bài đọc hiểu, câu hỏi Tiếng Việt cố định. Câu Toán có số ngẫu nhiên không thu được hết nên dùng giọng máy. */
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console, Math }; ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'giong.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'giong.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, G = W.GIONG;
 const out = new Map();
 const put = (t, pri) => { const n = G.norm(t); if (!n) return; const h = G.hash(n); if (!out.has(h) || out.get(h).p > pri) out.set(h, { h, t: n, p: pri }); };
@@ -68,6 +68,12 @@ const fullBig = (mods, n) => {
 };
 /* Đáp án Tiếng Việt 1 (trừ câu hỏi về chữ, vần, dấu thanh: GIONG.noOpts) */
 for (const t of W.TV1.topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let k = 0; k < 600; k++) { const q = gen(lv); if (q.kind === 'mc' && !G.noOpts(q.q)) q.options.forEach((o) => { if (o !== null && o !== undefined && !o.html) put(String(o), 2); }); }
+/* Môn Tiếng Anh: phần tiếng Việt của đề (GIONG.mixParts) và đáp án tiếng Việt; phần tiếng Anh thu bằng tools/tao_giong_anh.py */
+for (const k of ['TA1', 'TA2', 'TA3', 'TA4', 'TA5']) for (const t of W[k].topics) for (let lv = 1; lv <= 3; lv++) for (const gen of t.gens) for (let i = 0; i < 300; i++) {
+  const q = gen(lv); if (!G.can || !G.urls) break;
+  G.mixParts(q.q).forEach((x) => { if (!x.en) put(x.t, 2); });
+  if (q.kind === 'mc' && !G.noOpts(q.q)) q.options.forEach((o) => { if (o != null && !o.html && !G.isEn(String(o))) put(String(o), 2); });
+}
 if (process.env.L45) fullBig([[W.TOAN4, true], [W.TV4, false], [W.TOAN5, true], [W.TV5, false]], +(process.env.N || 1500));
 const arr = [...out.values()].sort((a, b) => a.p - b.p || a.t.length - b.t.length);
 process.stdout.write(JSON.stringify(arr));

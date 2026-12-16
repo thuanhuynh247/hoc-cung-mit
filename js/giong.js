@@ -97,14 +97,37 @@
     if (ok) return out;
     const ks = G.deep(t); return ks.length >= 2 && ks.every(G.has) ? ks.map(G.hash) : null;
   };
-  G.can = (t) => !!G.clips(t);
+  /* Câu Tiếng Anh lẫn Việt ("Từ “ball” nghĩa là gì?"): tách phần trong ngoặc kép và từng vế; vế tiếng Anh đọc giọng Anh,
+     vế tiếng Việt đọc giọng Việt; vế có dấu _ (chữ còn thiếu) hoặc chỉ một chữ cái thì bỏ qua */
+  G.mixParts = (t) => {
+    const out = [];
+    G.norm(t).split(/“([^”]*)”/).forEach((p, j) => {
+      const cs = j % 2 ? [p.trim()] : G.chunks(p).map((c) => c.replace(/^[\s.,:;]+|[\s,;]+$/g, ''));
+      cs.forEach((c) => { if (!c || /_/.test(c) || !/[\p{L}\d]{2}/u.test(c)) return; out.push({ t: c, en: G.isEn(c) }); });
+    });
+    return out;
+  };
+  const isEnSet = () => G.en;
+  G.urls = (t) => {
+    const hs = G.clips(t); if (hs) return hs.map((h) => G.base + h + '.mp3');
+    if (G.en.has(G.hash(t))) return ['audio/en/' + G.hash(t) + '.mp3'];
+    if (!/[“_]/.test(t) && !/[A-Za-z]{2}/.test(t)) return null;
+    const ps = G.mixParts(t); if (!ps.length) return null;
+    const out = [];
+    for (const p of ps) {
+      if (p.en) { if (!isEnSet().has(G.hash(p.t))) return null; out.push('audio/en/' + G.hash(p.t) + '.mp3'); }
+      else { const x = G.clips(p.t); if (!x) return null; x.forEach((h) => out.push(G.base + h + '.mp3')); }
+    }
+    return out;
+  };
+  G.can = (t) => !!G.urls(t);
   G.stop = () => { seq++; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
   /* Phát nối tiếp các tệp của câu t, xong thì gọi done; trả về false nếu chưa có tệp để nơi gọi dùng giọng máy */
   G.play = (t, done) => {
-    const hs = G.clips(t);
-    if (!hs) return false;
+    const us = G.urls(t);
+    if (!us) return false;
     G.stop();
-    const my = seq, list = hs.map((h) => { const a = new Audio(G.base + h + '.mp3'); a.preload = 'auto'; return a; });
+    const my = seq, list = us.map((u) => { const a = new Audio(u); a.preload = 'auto'; return a; });
     const step = (i) => {
       if (my !== seq) return;
       if (i >= list.length) { cur = null; if (done) done(); return; }
@@ -114,6 +137,21 @@
       try { const p = cur.play(); if (p && p.catch) p.catch(() => step(i + 1)); } catch (e) { step(i + 1); }
     };
     step(0);
+    return true;
+  };
+  /* Giọng Anh-Anh thu sẵn cho môn Tiếng Anh (Kokoro, giọng bf_emma, giấy phép Apache 2.0): audio/en/<mã băm>.mp3 */
+  G.en = new Set();
+  G.isEn = (t) => /^[A-Za-z0-9 ,.'?!:;\-’]+$/.test(G.norm(t)) && /[A-Za-z]{2}/.test(t);
+  if (typeof fetch === 'function' && g.document) fetch('audio/en/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((a) => a.forEach((h) => G.en.add(h))).catch(() => { });
+  G.hasEn = (t) => !!t && G.en.has(G.hash(t));
+  G.playEn = (t, slow, done) => {
+    if (!G.hasEn(t)) return false;
+    G.stop(); const my = seq;
+    try {
+      cur = new Audio('audio/en/' + G.hash(t) + '.mp3'); cur.playbackRate = slow ? 0.7 : 1;
+      cur.onended = () => { if (my === seq) { cur = null; if (done) done(); } };
+      const p = cur.play(); if (p && p.catch) p.catch(() => { });
+    } catch (e) { return false; }
     return true;
   };
   g.GIONG = G;
