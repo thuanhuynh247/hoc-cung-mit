@@ -82,7 +82,8 @@
   let DB = blank();
   try { const raw = localStorage.getItem(KEY); if (raw) DB = Object.assign(blank(), JSON.parse(raw)); } catch (e) { /* trình duyệt chặn lưu trữ */ }
   /* Cây mít: bậc thành thạo từng bài (js/cay-mit.js). Hồ sơ cũ chỉ có sao thì đổi sang bậc, giữ nguyên số sao */
-  const CM = window.CAYMIT;
+  const CM = window.CAYMIT, HQ = window.HUQUA;
+  const monOf = (id) => (topicById(id) || {}).subj;
   const migrateAll = () => { const now = Date.now(); DB.profiles.forEach((p) => Object.values(p.stats || {}).forEach((s) => CM.migrate(s, now))); };
   migrateAll();
   const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { } };
@@ -627,6 +628,39 @@
   /* Ôn cùng Mít: mỗi ngày tối đa 3 bài đến hạn, mỗi bài 2 câu (6 câu, khoảng 5 phút). Không có bài đến hạn thì ẩn */
   const reviewCard = (p) => { const due = dueIds(p); if (!due.length) return '';
     return `<section class="tip review-card"><b>🔔 Ôn cùng Mít:</b> hôm nay có <b>${due.length}</b> bài đến hạn ôn (${due.slice(0, 3).map((id) => esc((topicById(id) || {}).name || id)).join(', ')}${due.length > 3 ? '…' : ''}). Làm ${Math.min(3, due.length) * 2} câu, khoảng 5 phút, để bài không bị quên. <button class="btn" data-act="review">Ôn ngay</button></section>`; };
+
+  /* ---------- Hũ quà: phần thưởng trải nghiệm cùng gia đình (js/hu-qua.js) ---------- */
+  const jarFill = (j) => `<span class="jar-fill" style="--f:${Math.min(100, Math.round(j.co / j.can * 100))}%"><span class="jar-ic">${j.ic}</span></span>`;
+  const jarMon = (j) => j.mon ? `<small class="jar-mon">Múi môn ${HQ.MON[j.mon]}</small>` : '';
+  const freeLine = (p) => { const f = HQ.data(p).free; return Object.keys(HQ.MON).filter((k) => f[k] > 0).map((k) => `${HQ.MON[k]} <b>${f[k]}</b>`).join(' · '); };
+  const quaCard = (p) => { const n = HQ.freeOf(p), act = HQ.active(p), full = act.filter((j) => j.tt === 'day').length;
+    if (!act.length && !n) return `<section class="tip jar-card"><b>🎁 Hũ quà:</b> em cùng ba mẹ chọn một điều muốn làm cùng nhau (đi công viên, đọc truyện…). Bài nào lên Ra hoa 🌼 hay Chín quả 🍈 là em có múi quà để bỏ vào hũ. <button class="btn soft" data-act="qua">Xem hũ quà</button></section>`;
+    return `<section class="tip jar-card"><div class="jar-mini">${act.map(jarFill).join('')}</div><div><b>🎁 Hũ quà:</b> ${n ? `em có <b>${n}</b> múi quà chưa chia.` : 'chưa có múi mới.'}${full ? ` <b>${full}</b> hũ đã đầy, chờ ba mẹ trao quà!` : ''} <button class="btn ${n ? '' : 'soft'}" data-act="qua">${n ? 'Chia múi vào hũ' : 'Xem hũ quà'}</button></div></section>`; };
+  const jarTile = (p, j, parent) => { const pct = Math.min(100, Math.round(j.co / j.can * 100));
+    const kidBtn = j.tt === 'mo' ? `<button class="btn" data-act="qua-put" data-j="${j.id}" ${HQ.freeOf(p, j.mon) ? '' : 'disabled'}>Bỏ 1 múi vào</button>` : j.tt === 'cho' ? '<small>Chờ ba mẹ đồng ý trong Góc phụ huynh</small>' : j.tt === 'day' ? '<small><b>Hũ đầy rồi!</b> Nhắc ba mẹ thực hiện lời hứa nhé.</small>' : '';
+    const parBtn = j.tt === 'cho' ? `<button class="btn small" data-act="qua-ok" data-id="${p.id}" data-j="${j.id}">Đồng ý</button><button class="ghost small" data-act="qua-del" data-id="${p.id}" data-j="${j.id}">Không đồng ý</button>`
+      : j.tt === 'day' ? `<button class="btn small" data-act="qua-give" data-id="${p.id}" data-j="${j.id}">Đã trao quà</button>` : `<button class="ghost small" data-act="qua-del" data-id="${p.id}" data-j="${j.id}">Xoá hũ</button>`;
+    return `<div class="jar ${j.tt}">${jarFill(j)}<div class="jar-body"><b>${esc(j.ten)}</b>${jarMon(j)}<div class="jar-bar"><span style="width:${pct}%"></span></div><small>${j.co}/${j.can} múi${j.tao === 'be' ? ' · em đề xuất' : ''}</small>
+      ${parent ? `<div class="row">${j.tt !== 'trao' ? `<label class="small">Số múi <select data-act="qua-can" data-id="${p.id}" data-j="${j.id}">${Array.from({ length: HQ.MAX - HQ.MIN + 1 }, (_, i) => i + HQ.MIN).map((v) => `<option ${v === j.can ? 'selected' : ''} ${v < j.co ? 'disabled' : ''}>${v}</option>`).join('')}</select></label>` : ''}${parBtn}</div>` : `<div class="row">${kidBtn}</div>`}</div></div>`; };
+  const quaForm = (p, byKid) => { const F = S.quaFill && S.quaFill.kid === p.id ? HQ.GOI_Y[S.quaFill.i] : null;
+    if (!HQ.canNew(p)) return `<p class="note">Đang có ${HQ.MAX_OPEN} hũ chưa trao. Trao quà hoặc xoá bớt một hũ rồi tạo hũ mới nhé (giữ ít hũ để bé tập trung).</p>`;
+    return `<form class="jar-form" id="qua-form" data-id="${p.id}" data-by="${byKid ? 'be' : 'bame'}"><p class="note">${byKid ? 'Em chọn một điều muốn làm cùng ba mẹ. Ba mẹ đồng ý thì hũ mới mở.' : 'Gợi ý trải nghiệm cùng bé (bấm để điền sẵn):'}</p>
+      <div class="jar-sug">${HQ.GOI_Y.map((g, i) => `<button type="button" class="chip" data-act="qua-fill" data-id="${p.id}" data-i="${i}">${g.ic} ${esc(g.ten)} <small>${g.can}</small></button>`).join('')}</div>
+      <div class="row"><select name="ic" aria-label="Hình của hũ">${HQ.ICONS.map((c) => `<option ${F && F.ic === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input name="ten" maxlength="60" placeholder="${byKid ? 'Hoặc em tự viết điều em muốn' : 'Tên hũ, ví dụ: Đi công viên cuối tuần'}" value="${F ? esc(F.ten) : ''}" aria-label="Tên hũ"></div>
+      <div class="row"><label>Cần <select name="can">${Array.from({ length: HQ.MAX - HQ.MIN + 1 }, (_, i) => i + HQ.MIN).map((v) => `<option ${v === (F ? F.can : 4) ? 'selected' : ''}>${v}</option>`).join('')}</select> múi</label>
+        <label>Nhận múi <select name="mon"><option value="">mọi môn</option>${Object.entries(HQ.MON).map(([k, v]) => `<option value="${k}">môn ${v}</option>`).join('')}</select></label>
+        <button class="btn" type="submit">${byKid ? 'Gửi ba mẹ' : 'Tạo hũ'}</button></div></form>`; };
+  V.qua = () => { const p = me(), act = HQ.active(p), done = HQ.data(p).jars.filter((j) => j.tt === 'trao').slice(-4).reverse(), n = HQ.freeOf(p);
+    return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Về trang chủ</button><h1 class="page-title">🎁 Hũ quà của ${esc(p.name)}</h1>
+      <section class="card jar-free">${mascot(n ? 'chi-tay' : 'suy-nghi', 72)}<div><p class="big">Múi quà chưa chia: <b>${n}</b></p>${n ? `<p>${freeLine(p)}</p>` : ''}<p class="note">Mỗi bài lần đầu lên Ra hoa 🌼 được 1 múi, lên Chín quả 🍈 thêm 1 múi, ôn xong Ôn cùng Mít được 1 múi (mỗi ngày một lần). Em tự chọn bỏ múi vào hũ nào.</p></div></section>
+      <section class="jars">${act.map((j) => jarTile(p, j, false)).join('') || '<p class="note">Em chưa có hũ nào. Cùng ba mẹ tạo một hũ nhé!</p>'}</section>
+      <section class="card"><h2>Em muốn một hũ mới</h2>${S.quaNew ? quaForm(p, true) : HQ.canNew(p) ? '<button class="btn soft" data-act="qua-new">Tạo hũ cùng ba mẹ</button>' : quaForm(p, true)}</section>
+      ${done.length ? `<section class="block"><h2>Quà đã nhận</h2>${done.map((j) => `<p class="h">${j.ic} ${esc(j.ten)} <small>· ${new Date(j.tTrao).toLocaleDateString('vi-VN')}</small></p>`).join('')}</section>` : ''}</main>`; };
+  const quaParent = (p) => { const act = HQ.active(p), wait = act.filter((j) => j.tt === 'cho').length, done = HQ.data(p).jars.filter((j) => j.tt === 'trao').slice(-3).reverse();
+    return `<div class="kid-jars"><h3>🎁 Hũ quà${wait ? ` <small class="due">${wait} hũ bé đề xuất chờ ba mẹ</small>` : ''}</h3><p class="note">Múi quà chưa chia: <b>${HQ.freeOf(p)}</b>. Bé nhận múi khi bài lên Ra hoa, Chín quả hoặc ôn xong, không theo số câu đúng. Nên chọn trải nghiệm cùng bé hơn đồ vật, hũ nhỏ (3–8 múi, khoảng 1–2 tuần học đều), tối đa ${HQ.MAX_OPEN} hũ cùng lúc.</p>
+      <div class="jars">${act.map((j) => jarTile(p, j, true)).join('')}</div>
+      ${S.quaAdd === p.id ? quaForm(p, false) : HQ.canNew(p) ? `<button class="ghost small" data-act="qua-add" data-id="${p.id}">+ Tạo hũ quà cho ${esc(p.name)}</button>` : ''}
+      ${done.length ? `<p class="note">Đã trao: ${done.map((j) => `${j.ic} ${esc(j.ten)}`).join(' · ')}</p>` : ''}</div>`; };
   const startReview = () => { const p = me(), ids = dueIds(p).slice(0, 3); if (!ids.length) return go('home');
     const lv = Math.min(3, Math.max(2, ...ids.map((id) => (topicStat(p, id).lv || 2) - 1)));
     return startQuiz(ids, 'Ôn cùng Mít', 'practice', { n: ids.length * 2, level: lv, review: true }); };
@@ -642,6 +676,7 @@
       ${S.gradePick ? gradePicker(p) : ''}
       ${S.limitMsg || overLimit() ? `<section class="tip limit"><b>Hôm nay em đã học đủ ${DB.settings.dayMin} phút rồi.</b> Mình nghỉ ngơi, chơi với gia đình, mai học tiếp nhé! (Ba mẹ đổi thời gian trong Góc phụ huynh.)</section>` : ''}
       ${reviewCard(p)}
+      ${quaCard(p)}
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
       ${yard(p)}
       <section class="block" id="exams"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
@@ -773,6 +808,7 @@
       <p class="big">Em làm đúng <b>${R.score}/${R.total}</b> câu${exam ? '' : ` · ${stars(starsFor(R.score, R.total))}`}</p>
       ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
       ${lvBox(R)}
+      ${(R.qua || []).length ? `<div class="tip qua-got"><b>🎁 Em nhận ${R.qua.length} múi quà</b> (${R.qua.map((x) => ({ 'ra-hoa': 'bài Ra hoa', 'chin-qua': 'bài Chín quả', on: 'ôn xong' })[x.why]).join(', ')}). <button class="btn small" data-act="qua">Chia vào hũ</button></div>` : ''}
       ${R.mode === 'challenge' && starsFor(R.score, R.total) ? `<img class="cup-pic" src="img/ai/huy/${['', 'cup-dong', 'cup-bac', 'cup-vang'][starsFor(R.score, R.total)]}.webp" width="120" height="120" alt="">` : ''}
       ${(R.badges || []).length ? `<div class="new-badges"><h3>Huy hiệu mới!</h3><div class="badge-row">${R.badges.slice(0, 4).map((id) => { const b = BADGE[id]; return `<figure>${badgeImg(id)}<figcaption><b>${esc(b[1])}</b><small>${esc(b[2])}</small></figcaption></figure>`; }).join('')}</div>${R.badges.length > 4 ? `<p><small>và ${R.badges.length - 4} huy hiệu khác trong tủ huy hiệu.</small></p>` : ''}</div>` : ''}
       ${R.cert !== undefined ? `<div class="cert-offer"><img src="img/ai/huy/phuong.webp" width="64" height="64" alt=""><p><b>Em được Mít trao giấy khen!</b><br><small>Đạt ${R.mark} điểm đề ôn cuối kì. Ba mẹ có thể in ra để khen em.</small></p><button class="btn" data-act="cert" data-i="${R.cert}">Xem giấy khen</button></div>` : ''}
@@ -846,6 +882,7 @@
         <div class="kid-grid"><div>${weekBox(p)}<h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Bậc</th><th>Ôn</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${({ toan: 'Toán', tv: 'Tiếng Việt', ta: 'Tiếng Anh' })[t.subj]} ${t.grade}: ${esc(t.name)}<small class="sgk"> · ${esc(t.sgk || '')}</small></td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${lvTag(s.lv)}</td><td class="num">${s.due ? (CM.isDue(s, Date.now()) ? '<b>đến hạn</b>' : new Date(s.due + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })) : ''}</td></tr>` : ''; }).join('') || '<tr><td colspan="4">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
         <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
+        ${quaParent(p)}
         <div class="kid-school"><h3>Lớp, trường và bảng xếp hạng</h3>${schoolFields(p, p.id)}
           <label class="ck"><input type="checkbox" data-act="kid-rank" data-id="${p.id}" ${p.rank ? 'checked' : ''} ${Cloud.user ? '' : 'disabled'}> Cho ${esc(p.name)} có tên trên bảng xếp hạng ${gradeOf(p).name.toLowerCase()}</label>
           <p class="note">${Cloud.user ? 'Bảng xếp hạng công khai: ai vào trang cũng thấy tên gọi ở nhà, con vật, lớp, trường, tỉnh và số múi mít của bé. Không hiện email hay ảnh của ba mẹ. Tắt ô này là tên bé được gỡ khỏi bảng ngay.' : 'Ba mẹ cần đăng nhập Gmail (ở trên) thì mới đưa bé lên bảng xếp hạng được.'}</p></div>
@@ -1053,6 +1090,7 @@
         Object.entries(byTopic(all.filter((i) => Q.items[i].old))).forEach(([tid, x]) => { CM.migrate(p.stats[tid], now); logLv(tid, CM.mixed(p.stats[tid], x.r, x.n, now)); });
       } else Object.entries(byTopic(all)).forEach(([tid, x]) => { CM.migrate(p.stats[tid], now); logLv(tid, CM.mixed(p.stats[tid], x.r, x.n, now)); });
     }
+    const qua = ch ? [] : HQ.earn(p, ups, monOf, Q.review ? Q.topicIds : null, now);
     p.wk = wkSummary(p);
     p.days = p.days || {}; p.days[today()] = (p.days[today()] || 0) + 1;
     const mark = Math.round(score / total * 20) / 2;
@@ -1063,7 +1101,7 @@
     if (Q.mode === 'exam' && isFinalExam(Q.examId) && mark >= 8) { p.certs = (p.certs || []).concat({ t: Date.now(), title: Q.title, mark, grade: G.name }).slice(-50); cert = p.certs.length - 1; }
     const had = new Set(p.badges || []), got = earnedBadges(p), newB = got.filter((x) => !had.has(x)); p.badges = [...new Set([...had, ...got])];
     save(); if (p.rank) rankSync();
-    go('result', { result: { mainId: Q.topicIds.length === 1 ? Q.topicIds[0] : null, place: Q.place, review: Q.review, cupSkills, ups, firstK, lvMove: Q.lvMove, sticker, badges: newB, cert, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.n0 || Q.items.length, review: Q.review, place: Q.place, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
+    go('result', { result: { mainId: Q.topicIds.length === 1 ? Q.topicIds[0] : null, qua, place: Q.place, review: Q.review, cupSkills, ups, firstK, lvMove: Q.lvMove, sticker, badges: newB, cert, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, n: Q.n0 || Q.items.length, review: Q.review, place: Q.place, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, level: Q.level, cupId: Q.cupId } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
@@ -1119,6 +1157,15 @@
       case 'cert': return go('cert', { i: +b.dataset.i });
       case 'again': { const a = S.result.again; if (a.extra.review) return startReview(); if (a.extra.cupId) { S.s = a.extra.subj; return startCup(); } return startQuiz(a.topicIds, a.title, a.mode, a.extra); }
       case 'review': return startReview();
+      case 'qua': return go('qua');
+      case 'qua-new': S.quaNew = true; return render();
+      case 'qua-add': S.quaAdd = b.dataset.id; return render();
+      case 'qua-fill': S.quaFill = { kid: b.dataset.id, i: +b.dataset.i }; return render();
+      case 'qua-put': { const p = me(), r = HQ.put(p, b.dataset.j), j = HQ.find(p, b.dataset.j); if (r !== 'ok' && r !== 'full') return; p.updatedAt = Date.now(); save(); render();
+        if (r === 'full') { sfx('win'); if (fxOn()) confetti(); toast(`${mascot('nhay', 64)}<b>Hũ “${esc(j.ten)}” đầy rồi!</b> Mít chúc mừng em. Em nhờ ba mẹ thực hiện lời hứa nhé.`, 7000); } else sfx('ok'); return; }
+      case 'qua-ok': case 'qua-give': case 'qua-del': { const p = DB.profiles.find((x) => x.id === b.dataset.id); if (!p) return;
+        const ok = act === 'qua-ok' ? HQ.approve(p, b.dataset.j) : act === 'qua-give' ? HQ.give(p, b.dataset.j) : HQ.remove(p, b.dataset.j);
+        if (ok) { p.updatedAt = Date.now(); save(); if (act === 'qua-give') toast(`Đã ghi nhận ba mẹ trao quà cho ${esc(p.name)}. Cảm ơn ba mẹ đã giữ lời hứa!`, 4000); } return render(); }
       case 'place': { const ids = SUBJECTS[b.dataset.s].topics.map((t) => t.id); return startQuiz(ids, `Kiểm tra đầu vào · ${SUBJECTS[b.dataset.s].name} ${G.id}`, 'practice', { subj: b.dataset.s, n: ids.length, level: 2, place: true }); }
       case 'worksheet': return go('worksheet', { ws: { subj: 'toan', picked: [], n: 10 } });
       case 'ws-subj': S.ws = { subj: b.dataset.s, picked: [], n: S.ws.n }; return render();
@@ -1163,6 +1210,7 @@
     if (act === 'kid-field') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p[t.dataset.f] = t.value.trim(); p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } return; }
     if (act === 'kid-rank') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.rank = t.checked; p.updatedAt = Date.now(); save(); rankSync(); toast(t.checked ? `Đã đưa ${esc(p.name)} lên bảng xếp hạng.` : `Đã gỡ ${esc(p.name)} khỏi bảng xếp hạng.`, 3000); } return; }
     if (act === 'kid-grade') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p) { p.grade = +t.value; p.updatedAt = Date.now(); save(); if (p.rank) rankSync(); } return render(); }
+    if (act === 'qua-can') { const p = DB.profiles.find((x) => x.id === t.dataset.id); if (p && HQ.setCan(p, t.dataset.j, +t.value)) { p.updatedAt = Date.now(); save(); } return render(); }
     if (act === 'set-eye') { DB.settings.eyeMin = +t.value; save(); return; }
     if (act === 'set-gold') { DB.settings.gold = t.value; save(); if (t.value && window.Notification && Notification.permission === 'default') Notification.requestPermission(); return; }
     if (act === 'set-day') { DB.settings.dayMin = +t.value; save(); return; }
@@ -1182,6 +1230,14 @@
       const f = e.target.elements, val = (k) => ((f[k] && f[k].value) || '').trim();
       const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, avatar: av, grade, cls: val('cls'), school: val('school'), province: val('province'), mit: 0, stats: {}, history: [], days: {}, created: Date.now(), updatedAt: Date.now() };
       DB.profiles.push(p); DB.current = p.id; save(); S.adding = false; return go('home');
+    }
+    if (e.target.id === 'qua-form') {
+      const f = e.target.elements, p = DB.profiles.find((x) => x.id === e.target.dataset.id); if (!p) return;
+      const j = HQ.create(p, { ten: f.ten.value, ic: f.ic.value, can: +f.can.value, mon: f.mon.value }, e.target.dataset.by === 'be');
+      if (!j) { toast('Ba mẹ, bé đặt tên cho hũ trước nhé.', 3000); return; }
+      p.updatedAt = Date.now(); save(); S.quaNew = false; S.quaAdd = null; S.quaFill = null;
+      if (j.tt === 'cho') toast(`${mascot('vay-chao', 64)}Mít đã gửi hũ “${esc(j.ten)}” cho ba mẹ. Ba mẹ đồng ý trong Góc phụ huynh là hũ mở nhé!`, 6000);
+      return render();
     }
     if (e.target.id === 'gate-form') {
       const v = parseInt(document.getElementById('gate').value, 10);

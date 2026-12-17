@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js', 'hu-qua.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
@@ -138,4 +138,28 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   }
   if (e3.length) { console.error(e3.slice(0, 20).join('\n')); process.exit(1); }
   console.log(`OK: Cây mít đúng luật; gợi ý bậc 1 đủ cho mọi bài Toán; ${nl} câu thử có lời nhắc lỗi khi lệch 10.`);
+}
+/* Hũ quà (js/hu-qua.js): múi theo bậc cây mít, không lặp khi tụt rồi lên lại; hũ theo môn; tối đa 3 hũ; bé đề xuất phải chờ ba mẹ */
+{
+  const H = W.HUQUA, e4 = [], ok = (c, m) => { if (!c) e4.push(m); }, t0 = Date.parse('2026-12-17T09:00:00'), D = 86400000;
+  const mon = (id) => ({ a: 'toan', b: 'tv', c: 'ta' })[id[0]];
+  const p = {};
+  ok(H.earn(p, [{ id: 'a1', from: 2, to: 3 }], mon, null, t0).length === 1, 'lên Ra hoa: 1 múi');
+  ok(H.earn(p, [{ id: 'a1', from: 3, to: 2 }, { id: 'a1', from: 2, to: 3 }], mon, null, t0).length === 0, 'tụt rồi lên lại không thêm múi');
+  ok(H.earn(p, [{ id: 'b1', from: 1, to: 2 }], mon, null, t0).length === 0, 'lên Mầm không có múi');
+  ok(H.earn(p, [{ id: 'b2', from: 2, to: 4 }], mon, null, t0).length === 2, 'nhảy Ra hoa + Chín quả: 2 múi');
+  ok(H.earn(p, [], mon, ['c1'], t0).length === 1 && H.earn(p, [], mon, ['c1'], t0 + 3600000).length === 0 && H.earn(p, [], mon, ['c1'], t0 + D).length === 1, 'ôn: 1 múi mỗi ngày');
+  ok(H.freeOf(p) === 5 && H.freeOf(p, 'tv') === 2 && H.freeOf(p, 'ta') === 2, 'đếm múi theo môn');
+  const k = H.create(p, { ten: 'Đi công viên', can: 3 }, true, t0);
+  ok(k.tt === 'cho' && H.put(p, k.id) === 'cho', 'hũ bé đề xuất chưa nhận múi khi ba mẹ chưa đồng ý');
+  H.approve(p, k.id, 2); ok(k.tt === 'mo' && k.can === 2, 'ba mẹ đồng ý và sửa số múi');
+  const e = H.create(p, { ten: 'Đọc truyện', can: 2, mon: 'ta' }, false, t0); ok(e.tt === 'mo', 'ba mẹ tạo: mở ngay');
+  H.create(p, { ten: 'Thứ ba', can: 4 }, false, t0); ok(!H.canNew(p) && !H.create(p, { ten: 'Thứ tư' }, false, t0), 'tối đa 3 hũ');
+  ok(H.put(p, e.id) === 'ok' && H.put(p, e.id) === 'full' && H.free === undefined && H.freeOf(p, 'ta') === 0, 'hũ môn Tiếng Anh chỉ lấy múi Tiếng Anh');
+  ok(H.put(p, k.id) === 'ok' && H.put(p, k.id) === 'full' && H.freeOf(p) === 1, 'hũ mọi môn lấy múi bất kỳ');
+  ok(H.give(p, e.id).tt === 'trao' && H.canNew(p), 'trao quà xong được tạo hũ mới');
+  const x = H.active(p).find((j) => j.ten === 'Thứ ba'); H.put(p, x.id); ok(H.remove(p, x.id) && H.freeOf(p) === 1, 'xoá hũ trả múi về');
+  ok(H.create(p, { ten: '  ' }, false, t0) === null, 'không tạo hũ tên rỗng');
+  if (e4.length) { console.error('Hũ quà:\n' + e4.join('\n')); process.exit(1); }
+  console.log('OK: Hũ quà, kiểm 15 tình huống.');
 }
