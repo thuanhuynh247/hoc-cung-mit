@@ -155,6 +155,7 @@ kbd { font-family: var(--display); font-size: .75rem; border: 1px solid var(--li
 .opt.right { background: var(--good-bg); border-color: var(--good); }
 .opt.wrong { background: var(--bad-bg); border-color: var(--bad); }
 .opt.picked { border-color: var(--accent); background: var(--hi); }
+.opt.sel { border-color: var(--accent); background: var(--hi); box-shadow: 0 0 0 3px var(--accent) inset; }
 .opt.reading { border-color: var(--accent); background: var(--hi); box-shadow: 0 0 0 3px var(--hi); transform: scale(1.02); }
 .options.pics .opt { justify-content: center; } .shape { width: 110px; height: 88px; color: var(--ink); }
 .num-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }

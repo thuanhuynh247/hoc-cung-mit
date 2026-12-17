@@ -704,22 +704,23 @@
         else if (answered && exam && i === Q.choice) cls = 'picked';
         const tried = !answered && (Q.wrongPicks || []).includes(i);
         if (tried) cls = 'tried';
-        return `<button class="opt ${cls}" data-act="choose" data-i="${i}" ${answered || tried ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${o && o.html ? o.html : esc(o)}</span></button>`;
-      }).join('')}</div>`;
+        else if (!answered && i === Q.choice) cls = 'sel';
+        return `<button class="opt ${cls}" data-act="choose" data-i="${i}" ${!answered && !tried ? `aria-pressed="${i === Q.choice}"` : ''} ${answered || tried ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${o && o.html ? o.html : esc(o)}</span></button>`;
+      }).join('')}</div>${answered ? '' : `<div class="row end next-row"><button class="btn" data-act="submit-mc" ${Q.choice == null ? 'disabled' : ''}>${exam ? 'Chốt đáp án' : 'Kiểm tra ✓'}</button></div>`}`;
     } else if (q.kind === 'num') {
       const val = Q.input || '';
       body = `<div class="num-wrap"><div class="num-display ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}" aria-live="polite">${val ? fmtN(val) : '<span class="ph">?</span>'}${q.unit ? `<span class="unit">${q.unit}</span>` : ''}</div>
-        ${answered ? '' : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-act="key" data-k="${d}">${d}</button>`).join('')}${q.dec ? `<button data-act="key" data-k="," aria-label="Dấu phẩy">,</button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button class="ok wide" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button>` : `<button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button data-act="key" data-k="0">0</button><button class="ok" data-act="submit-num" ${val === '' ? 'disabled' : ''}>Xong</button>`}</div>`}</div>`;
+        ${answered ? '' : `<div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-act="key" data-k="${d}">${d}</button>`).join('')}${q.dec ? `<button data-act="key" data-k="," aria-label="Dấu phẩy">,</button><button data-act="key" data-k="0">0</button><button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button class="ok wide" data-act="submit-num" ${val === '' ? 'disabled' : ''}>${exam ? 'Chốt' : 'Kiểm tra'}</button>` : `<button data-act="key" data-k="del" aria-label="Xoá">⌫</button><button data-act="key" data-k="0">0</button><button class="ok" data-act="submit-num" ${val === '' ? 'disabled' : ''}>${exam ? 'Chốt' : 'Kiểm tra'}</button>`}</div>`}</div>`;
     } else if (q.kind === 'order') {
       const picked = Q.order || [];
       body = `<div class="order"><div class="sentence ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}">${picked.length ? picked.map((pi, k) => `<button class="w on" data-act="unpick" data-k="${k}" ${answered ? 'disabled' : ''}>${esc(q.parts[pi].t)}</button>`).join('') : '<span class="ph">Bấm các từ bên dưới…</span>'}</div>
         <div class="bank">${q.parts.map((p, i) => picked.includes(i) ? '' : `<button class="w" data-act="pickw" data-i="${i}" ${answered ? 'disabled' : ''}>${esc(p.t)}</button>`).join('')}</div>
-        ${answered ? '' : `<button class="btn" data-act="submit-order" ${picked.length < q.parts.length ? 'disabled' : ''}>Xong</button>`}</div>`;
+        ${answered ? '' : `<button class="btn" data-act="submit-order" ${picked.length < q.parts.length ? 'disabled' : ''}>${exam ? 'Chốt đáp án' : 'Kiểm tra ✓'}</button>`}</div>`;
     } else if (q.kind === 'spell') {
       const picked = Q.order || [];
       body = `<div class="order spell"><div class="sentence slots ${answered && !exam ? (Q.results[Q.i] ? 'right' : 'wrong') : ''}">${q.tiles.map((_, k) => picked[k] !== undefined ? `<button class="w tile on" data-act="unpick" data-k="${k}" ${answered ? 'disabled' : ''}>${esc(q.tiles[picked[k]])}</button>` : '<span class="slot"></span>').join('')}</div>
         <div class="bank">${q.tiles.map((t, i) => picked.includes(i) ? '<span class="tile gone"></span>' : `<button class="w tile" data-act="pickw" data-i="${i}" ${answered ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
-        ${answered ? '' : `<div class="row center"><button class="ghost small" data-act="spell-hint" ${Q.hinted ? 'disabled' : ''}>Gợi ý chữ đầu</button><button class="btn" data-act="submit-order" ${picked.length < q.tiles.length ? 'disabled' : ''}>Xong</button></div>`}</div>`;
+        ${answered ? '' : `<div class="row center"><button class="ghost small" data-act="spell-hint" ${Q.hinted ? 'disabled' : ''}>Gợi ý chữ đầu</button><button class="btn" data-act="submit-order" ${picked.length < q.tiles.length ? 'disabled' : ''}>${exam ? 'Chốt đáp án' : 'Kiểm tra ✓'}</button></div>`}</div>`;
     }
     let fb = '';
     if (answered && !exam) {
@@ -739,7 +740,7 @@
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.can(q.q) ? `<button class="speak ${GI.can(q.q) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi và đáp án">🔊</button>` : ''}</div>
         ${q.en && (!q.enAfter || answered) ? enBtn(q, answered) : q.enAfter && answered ? enBtn({ en: q.enAfter }, true) : ''}${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
         ${answered ? `<div class="row end next-row"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
-        <p class="hint">${q.kind === 'mc' ? 'Bấm vào đáp án hoặc phím 1, 2, 3, 4.' : q.kind === 'num' ? (q.dec ? 'Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm Xong.' : 'Bấm số trên bàn phím số, rồi bấm Xong (hoặc Enter).') : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
+        <p class="hint">${q.kind === 'mc' ? `Chọn một đáp án (đổi ý thì bấm đáp án khác), rồi bấm ${exam ? 'Chốt đáp án' : 'Kiểm tra'}.` : q.kind === 'num' ? (q.dec ? `Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm ${exam ? 'Chốt' : 'Kiểm tra'}.` : `Bấm số trên bàn phím số, rồi bấm ${exam ? 'Chốt' : 'Kiểm tra'} (hoặc Enter).`) : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
   };
 
@@ -986,7 +987,7 @@
   const answer = (ok, given) => {
     const Q = S.quiz, q = Q.items[Q.i];
     if (!ok && Q.mode !== 'exam' && !Q.tried && canRetry(q)) {
-      Q.tried = true; if (q.kind === 'mc') Q.wrongPicks = (Q.wrongPicks || []).concat(Q.choice);
+      Q.tried = true; if (q.kind === 'mc') { Q.wrongPicks = (Q.wrongPicks || []).concat(Q.choice); Q.choice = null; }
       Q.input = ''; Q.order = []; Q.hinted = false; Q.firstGiven = given;
       Q.trap = whyFor(q, given); Q.loi = Q.trap ? null : CM.loiSai(q, given); Q.loiOpen = false; if (q.hints) Q.hintN = Math.max(Q.hintN || 0, 1);
       sfx('oops'); say(L.retry, 450); return render();
@@ -1100,7 +1101,8 @@
       case 'test-voice': return speak(L.hello);
       case 'test-machine': { if (canSpeak) { const u = new SpeechSynthesisUtterance('Bảy cộng năm bằng mười hai.'); u.lang = 'vi-VN'; if (viVoice) u.voice = viVoice; speechSynthesis.cancel(); speechSynthesis.speak(u); } return; }
       case 'read-passage': return speak(Q.items[Q.i].passage.title + '. ' + Q.items[Q.i].passage.text);
-      case 'choose': { if (Q.answered) return; stopRead(); const i = +b.dataset.i; Q.choice = i; const q = Q.items[Q.i]; return answer(i === q.answer, givenText(q, Q)); }
+      case 'choose': { if (Q.answered) return; stopRead(); Q.choice = +b.dataset.i; sfx('tap'); return render(); }
+      case 'submit-mc': { const q = Q.items[Q.i]; if (Q.answered || Q.choice == null) return; stopRead(); return answer(Q.choice === q.answer, givenText(q, Q)); }
       case 'key': { if (Q.answered) return; const k = b.dataset.k; Q.input = k === 'del' ? (Q.input || '').slice(0, -1) : addKey(Q.items[Q.i], Q.input, k); return render(); }
       case 'submit-num': { const q = Q.items[Q.i]; if (!Q.input) return; return answer(numOk(q, Q.input), Q.input); }
       case 'pickw': Q.order = (Q.order || []).concat(+b.dataset.i); return render();
@@ -1192,6 +1194,7 @@
     const Q = S.quiz, q = Q.items[Q.i];
     if (Q.answered) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('next-btn').click(); } return; }
     if (q.kind === 'mc' && /^[1-4]$/.test(e.key)) { const btn = app.querySelector(`[data-act=choose][data-i="${+e.key - 1}"]`); if (btn) btn.click(); }
+    if (q.kind === 'mc' && e.key === 'Enter' && Q.choice != null) { e.preventDefault(); const btn = app.querySelector('[data-act=submit-mc]'); if (btn) btn.click(); }
     if (q.kind === 'num') {
       if (/^[0-9]$/.test(e.key)) { Q.input = addKey(q, Q.input, e.key); render(); }
       else if (e.key === ',' || e.key === '.') { Q.input = addKey(q, Q.input, ','); render(); }
