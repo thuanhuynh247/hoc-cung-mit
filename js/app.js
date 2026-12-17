@@ -385,8 +385,12 @@
   const CHEER = ['vo-tay', 'nhay', 'dap-tay', 'mua', 'ngon-cai'];
   const FRIENDS = [['ti', 'Tí'], ['na', 'Na'], ['bin', 'Bin'], ['su', 'Su']];
   const FRIEND_SAY = ['Giỏi quá!', 'Cố lên nữa nhé!', 'Tuyệt vời!', 'Mình cùng học tiếp nha!', 'Hoan hô!'];
-  const friendsCheer = (n) => { const a = seedPick(FRIENDS, n), b = FRIENDS[(FRIENDS.indexOf(a) + 1 + (n % 3)) % 4];
-    return `<div class="friends-cheer">${[a, b].map(([k]) => `<img src="img/ai/ban/${k}.webp" width="88" height="88" alt="" loading="lazy">`).join('')}<p><b>${a[1]} và ${b[1]}</b> cổ vũ em: “${seedPick(FRIEND_SAY, n)}”</p></div>`; };
+  const FR_HAPPY = { ti: ['ti', 'ti-nhay'], na: ['na', 'na-vo-tay'], bin: ['bin', 'bin-cup'], su: ['su', 'su-dap-tay'] };
+  const FR_SOFT = { ti: 'ti-nghi', na: 'na-doc', bin: 'bin-ngon-cai', su: 'su-co-vu' };
+  const SOFT_SAY = ['Không sao đâu, mình làm lại nhé!', 'Sai là để học thêm mà!', 'Lượt sau em sẽ làm tốt hơn!', 'Cố lên, tụi mình ở đây nè!'];
+  const friendsCheer = (n, soft = false) => { const a = seedPick(FRIENDS, n), b = FRIENDS[(FRIENDS.indexOf(a) + 1 + (n % 3)) % 4];
+    const pic = ([k], j) => (soft ? FR_SOFT[k] : FR_HAPPY[k][(n + j) % 2]);
+    return `<div class="friends-cheer">${[a, b].map((f, j) => `<img src="img/ai/ban/${pic(f, j)}.webp" width="88" height="88" alt="" loading="lazy">`).join('')}<p><b>${a[1]} và ${b[1]}</b> ${soft ? 'động viên' : 'cổ vũ'} em: “${seedPick(soft ? SOFT_SAY : FRIEND_SAY, n)}”</p></div>`; };
   const mascot = (mood = 'happy', size = 64, svg = false) => { if (mood === 'sad') mood = 'calm';
     if (!svg && size >= 48 && POSES.has(mood)) return `<img class="mascot mit-pic m-pose" src="img/ai/mit/${mood}.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async">`;
     if (!svg && size < 48) return `<img class="mascot mit-face" src="img/ai/mit-mat.webp" width="${size}" height="${size}" alt="" aria-hidden="true">`;
@@ -401,7 +405,7 @@
     ${mood === 'cheer' ? '<path d="M8 20 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 Z" fill="var(--warm)"/><path d="M54 14 l1.5 -4 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 Z" fill="var(--warm)"/>' : ''}
     ${mood === 'think' ? '<circle cx="54" cy="12" r="2" fill="var(--muted)"/><circle cx="58" cy="6" r="3" fill="var(--muted)"/>' : ''}</svg>`; };
   const muiMit = (n) => `<span class="mui" title="Múi mít">${mitIcon()}<b>${n}</b></span>`;
-  const mitIcon = () => `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 C15 5 17 11 15 17 C12 19 8 19 5 17 C3 11 5 5 10 2Z" fill="var(--warm)" stroke="var(--fruit-edge)" stroke-width="1.2"/></svg>`;
+  const mitIcon = () => `<img class="mit-ico" src="img/ai/bai/mui-mit.webp" width="20" height="20" alt="" aria-hidden="true">`;
   const stars = (n, max = 3) => `<span class="stars" aria-label="${n} trên ${max} sao">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
   const header = () => {
@@ -554,7 +558,7 @@
     else body = `<ol class="rank-list">${R.rows.map((r, i) => `<li class="${mine.has(r.id) ? 'me' : ''}">${medal(i)}<span class="av">${avImg(r.con_vat)}</span><span class="who"><b>${esc(r.ten)}</b><small>${esc([r.lop && 'Lớp ' + r.lop, r.truong, r.tinh].filter(Boolean).join(' · ') || ' ')}</small></span><span class="pts">${R.tab === 'tuan' ? '💪' : mitIcon()}<b>${R.tab === 'tuan' ? r.mit_tuan : r.mit_tong}</b></span></li>`).join('')}</ol>`;
     const hint = !p.rank ? `<p class="tip">Tên ${esc(p.name)} chưa có trên bảng vàng. Ba mẹ bật ô <b>“Cho bé có tên trên bảng xếp hạng”</b> trong Góc phụ huynh (cần đăng nhập Gmail).</p>` : '';
     return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Về sân trường</button>
-      <h1 class="page-title">Bảng vàng · ${gradeOf(p).name}</h1>
+      <img class="gd-pic" src="img/ai/gd/bang-vang.webp" alt="" decoding="async"><h1 class="page-title">Bảng vàng · ${gradeOf(p).name}</h1>
       <p class="sub">${R.tab === 'tuan' ? 'Tuần này xếp theo <b>điểm chăm</b>: mỗi phút học 1 điểm, mỗi bài lên bậc cây mít 10 điểm. Bạn nào học đều cũng lên được bảng. Bảng tuần bắt đầu lại mỗi thứ Hai.' : 'Từ trước đến nay xếp theo múi mít: mỗi câu đúng 1 múi, đúng cả bài thêm 5 múi.'}</p>
       <div class="seg">${seg('rank-tab', 'tuan', 'Tuần này', R.tab === 'tuan')}${seg('rank-tab', 'tong', 'Từ trước đến nay', R.tab === 'tong')}</div>
       <div class="seg">${seg('rank-scope', 'khoi', 'Cả khối', R.scope === 'khoi')}${schoolKey(p) ? seg('rank-scope', 'truong', 'Trường của em', R.scope === 'truong') : ''}</div>
@@ -641,7 +645,7 @@
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
       ${yard(p)}
       <section class="block" id="exams"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
-        <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
+        <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><img class="t-ico" src="img/ai/bai/de-${e.id.replace(/^l\d-/, '')}.webp" width="56" height="56" alt="" loading="lazy" onerror="this.remove()"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
       <section class="block stickers" id="stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
         <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${stImg(k)}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
       ${badgeBox(p)}
@@ -655,7 +659,7 @@
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
       <img class="subj-cover" src="img/ai/${{ math: 'bia-toan', viet: 'bia-tieng-viet', eng: 'bia-tieng-anh' }[sub.color] || 'bia-toan'}.webp" width="720" height="540" alt="" decoding="async"><h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt ${perRun()} câu, từ dễ đến khó. Làm đúng hết ngay từ lần đầu là bài <b>Ra hoa</b> 🌼; hôm sau ôn lại vẫn đúng thì bài <b>Chín quả</b> 🍈.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
-      ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${lvTag(st.lv)}${CM.isDue(st, Date.now()) ? '<small class="due">🔔 Đến hạn ôn</small>' : ''}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
+      ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${lvTag(st.lv)}${CM.isDue(st, Date.now()) ? '<small class="due">🔔 Đến hạn ôn</small>' : ''}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
       ${S.s === 'toan' && !sub.topics.some((t) => topicStat(p, t.id).n) ? `<section class="tip"><b>🧭 Kiểm tra đầu vào:</b> ${sub.topics.length} câu, mỗi bài một câu, để Mít biết em đã vững bài nào. Không chấm điểm, không sao nếu sai. <button class="btn" data-act="place" data-s="${S.s}">Làm bài kiểm tra đầu vào</button></section>` : ''}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}
@@ -772,7 +776,7 @@
       ${R.mode === 'challenge' && starsFor(R.score, R.total) ? `<img class="cup-pic" src="img/ai/huy/${['', 'cup-dong', 'cup-bac', 'cup-vang'][starsFor(R.score, R.total)]}.webp" width="120" height="120" alt="">` : ''}
       ${(R.badges || []).length ? `<div class="new-badges"><h3>Huy hiệu mới!</h3><div class="badge-row">${R.badges.slice(0, 4).map((id) => { const b = BADGE[id]; return `<figure>${badgeImg(id)}<figcaption><b>${esc(b[1])}</b><small>${esc(b[2])}</small></figcaption></figure>`; }).join('')}</div>${R.badges.length > 4 ? `<p><small>và ${R.badges.length - 4} huy hiệu khác trong tủ huy hiệu.</small></p>` : ''}</div>` : ''}
       ${R.cert !== undefined ? `<div class="cert-offer"><img src="img/ai/huy/phuong.webp" width="64" height="64" alt=""><p><b>Em được Mít trao giấy khen!</b><br><small>Đạt ${R.mark} điểm đề ôn cuối kì. Ba mẹ có thể in ra để khen em.</small></p><button class="btn" data-act="cert" data-i="${R.cert}">Xem giấy khen</button></div>` : ''}
-      ${R.score / R.total >= 0.7 ? friendsCheer(R.score * 7 + R.total) : ''}
+      ${friendsCheer(R.score * 7 + R.total, R.score / R.total < 0.7)}
       ${R.sticker ? `<div class="new-sticker">${stImg(R.sticker, 'Nhãn dán mới')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
@@ -811,7 +815,7 @@
         ${g1 ? '<p class="sheet-end">Em đã tô được ……… ngôi sao. Ba mẹ khen: ……………………………</p>' : ''}
         <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol></section></article></main>`;
     }
-    return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button><h1 class="page-title">Tạo phiếu bài tập</h1>
+    return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button><img class="gd-pic" src="img/ai/gd/phieu-in.webp" alt="" decoding="async"><h1 class="page-title">Tạo phiếu bài tập</h1>
       <p class="sub">Chọn môn và các bài muốn luyện. Mỗi lần bấm “Tạo phiếu” là một phiếu mới với số liệu khác.</p>
       <div class="seg">${Object.keys(SUBJECTS).map((k) => `<button class="${W.subj === k ? 'on' : ''}" data-act="ws-subj" data-s="${k}">${SUBJECTS[k].name}</button>`).join('')}</div>
       <div class="checks">${sub.topics.map((t) => `<label><input type="checkbox" data-act="ws-topic" value="${t.id}" ${W.picked.includes(t.id) ? 'checked' : ''}><span><b>${esc(t.name)}</b><small>${esc(t.sgk)}</small></span></label>`).join('')}</div>
@@ -831,7 +835,7 @@
   V.parent = () => {
     if (!S.unlocked) {
       if (!S.gate) { const a = 12 + Math.floor(Math.random() * 30), b = 13 + Math.floor(Math.random() * 40); S.gate = { a, b }; }
-      return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Quay lại</button><form class="card" id="gate-form"><h1>Góc phụ huynh</h1><p>Phần này dành cho ba mẹ. Hãy tính: <b>${S.gate.a} × 3 + ${S.gate.b}</b></p><input id="gate" inputmode="numeric" autocomplete="off" aria-label="Kết quả"><div class="row"><button class="btn" type="submit">Vào</button></div>${S.gateErr ? '<p class="err">Chưa đúng, ba mẹ thử lại nhé.</p>' : ''}</form></main>`;
+      return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Quay lại</button><form class="card" id="gate-form"><img class="gd-pic" src="img/ai/gd/dong-bo.webp" alt="" decoding="async"><h1>Góc phụ huynh</h1><p>Phần này dành cho ba mẹ. Hãy tính: <b>${S.gate.a} × 3 + ${S.gate.b}</b></p><input id="gate" inputmode="numeric" autocomplete="off" aria-label="Kết quả"><div class="row"><button class="btn" type="submit">Vào</button></div>${S.gateErr ? '<p class="err">Chưa đúng, ba mẹ thử lại nhé.</p>' : ''}</form></main>`;
     }
     const st = DB.settings;
     const rows = DB.profiles.map((p) => {
@@ -847,7 +851,7 @@
           <p class="note">${Cloud.user ? 'Bảng xếp hạng công khai: ai vào trang cũng thấy tên gọi ở nhà, con vật, lớp, trường, tỉnh và số múi mít của bé. Không hiện email hay ảnh của ba mẹ. Tắt ô này là tên bé được gỡ khỏi bảng ngay.' : 'Ba mẹ cần đăng nhập Gmail (ở trên) thì mới đưa bé lên bảng xếp hạng được.'}</p></div>
         <div class="row">${S.confirmDel === p.id ? `<span class="err">Xoá hồ sơ ${esc(p.name)} và toàn bộ tiến độ?</span><button class="btn danger" data-act="del-yes" data-id="${p.id}">Xoá hẳn</button><button class="ghost" data-act="del-no">Không xoá</button>` : `<button class="ghost small" data-act="del-ask" data-id="${p.id}">Xoá hồ sơ này</button>`}</div></section>`;
     }).join('');
-    return `${header()}<main class="wrap"><button class="back" data-act="home">← Quay lại</button><h1 class="page-title">Góc phụ huynh</h1>
+    return `${header()}<main class="wrap"><button class="back" data-act="home">← Quay lại</button><img class="gd-pic" src="img/ai/gd/goc-phu-huynh.webp" alt="" decoding="async"><h1 class="page-title">Góc phụ huynh</h1>
       ${acctBox('parent')}
       ${rows || '<p>Chưa có hồ sơ nào.</p>'}
       <section class="card"><h2>Cài đặt</h2>

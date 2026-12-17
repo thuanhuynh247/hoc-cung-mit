@@ -569,3 +569,10 @@ img.cup-pic { display: block; margin: 8px auto; }
 .why-btn { margin-top: 6px; }
 .cup-skills { list-style: none; padding: 0; margin: 8px 0; text-align: left; display: grid; gap: 4px; }
 .feedback .loi { display: block; margin-bottom: 4px; }
+/* Biểu tượng bài học, ảnh giao diện */
+.topic, .exam { position: relative; }
+.topic:has(.t-ico), .exam:has(.t-ico) { padding-right: 74px; min-height: 76px; }
+.t-ico { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; object-fit: contain; pointer-events: none; }
+img.mit-ico { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; }
+img.gd-pic { display: block; width: 100%; max-width: 560px; aspect-ratio: 3 / 1.4; object-fit: cover; border-radius: 14px; margin: 4px auto 0; }
+@media print { img.gd-pic, .t-ico { display: none; } }
