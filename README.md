@@ -43,6 +43,15 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - `js/thu-thach-tv.js`: 31 dạng Tiếng Việt nâng cao (mã y1a-y5g): chính tả khó, thành ngữ, tục ngữ, từ đồng nghĩa, trái nghĩa, nghĩa gốc/chuyển, kết từ, biện pháp so sánh, nhân hoá và bài đọc tự viết với câu hỏi suy luận. Kho chữ tự soạn, cần giáo viên duyệt (danh sách duyệt ở thư mục dự án `nghien-cuu/duyet-thu-thach-tieng-viet.md`).
 - Bài cúp của Mít: 10 câu mức 3 trộn mọi dạng thử thách của một môn; mở khi đạt từ 2 sao ở một nửa số dạng. Lưu ở `profile.cups['cup-<môn>-<lớp>']`.
 
+## Cây mít: học tinh thông và ôn giãn cách (Toán lớp 1-5, áp dụng cho mọi bài luyện)
+- `js/cay-mit.js`: mỗi bài có 5 bậc Hạt → Nảy mầm → Mầm (1 sao) → Ra hoa (2 sao, mở thử thách) → Chín quả (3 sao). Lưu trong `profile.stats[id]`: `lv`, `lvAt`, `due`, `gap`, `peak`; `best` (sao) luôn theo bậc. Hồ sơ cũ tự đổi, giữ nguyên số sao.
+- Luyện một bài: đúng hết ngay từ lần đầu (gợi ý bậc 1 không tính) → Ra hoa; sai đúng 1 câu thì có **câu gỡ**; 70-99% → Mầm; dưới 70% thì tụt về Mầm, dưới 50% tụt khỏi Mầm. Số câu mỗi lượt theo lớp: 5, 6, 7, 8, 8; lượt từ 6 câu trộn 1-2 câu bài cũ.
+- Chín quả chỉ đạt khi ôn (Ôn cùng Mít, trộn chủ đề, đề ôn) đúng cả 2 câu, cách ngày đạt Ra hoa ít nhất 1 ngày. Lịch ôn: Mầm 2 ngày; Ra hoa 1 → 3 ngày; Chín quả 7 → 14 → 30 → 60 ngày. Ôn sai cả 2 câu thì xuống một bậc, Mầm là sàn.
+- **Ôn cùng Mít** (trang chủ): tối đa 3 bài đến hạn × 2 câu. **Kiểm tra đầu vào** (trang Toán, khi chưa học bài nào): mỗi bài 1 câu.
+- Gợi ý 3 bậc cho Toán thường: bậc 1 `js/goi-y-toan.js`, bậc 2 làm mẫu che kết quả (đúng có trợ giúp), bậc 3 lời giải (tính chưa đúng, thêm câu tương tự). Lời nhắc lỗi câu điền số: `CAYMIT.loiSai`. Danh sách duyệt: thư mục dự án `hoc-cung-mit-nghien-cuu/duyet/duyet-cay-mit.md`.
+- Bài cúp: 5 dạng × 2 câu, chấm từng dạng. Bảng vàng tuần xếp theo **điểm chăm** (phút học + 10 × bài lên bậc), cột `mit_tuan` giữ tên cũ.
+- Góc phụ huynh và email tuần: phút học, số bài lên Ra hoa (mục tiêu khoảng 2/tuần), bài đến hạn ôn (`profile.wk`).
+
 ## Trang quản trị
 - `quan-tri.html` + `js/quan-tri.js`: mở `https://<tên-miền>/quan-tri.html`, đăng nhập bằng Gmail quản trị. Xem số gia đình, số bé theo lớp, lượt học 14 ngày, gỡ bé khỏi bảng xếp hạng. Không hiện email hay dữ liệu riêng của từng gia đình.
 - Cài một lần: mở trang, đăng nhập Gmail; trang tự ghép `supabase/quan-tri.sql` + `supabase/email-nhac-bai.sql`, điền sẵn Gmail đang đăng nhập. Bấm Sao chép lệnh cài đặt → Mở Supabase → dán → Run. Thêm admin khác: `insert into public.hcm_admin (email) values ('...');`

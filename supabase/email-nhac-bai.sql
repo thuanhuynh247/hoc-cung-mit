@@ -240,6 +240,15 @@ begin
       || case when so_ngay >= 5 then 'Học <b>' || so_ngay || ' ngày</b> (' || so_luot || ' lượt). Bé giữ nhịp rất đều, ba mẹ khen bé một câu nhé!'
               when so_ngay > 0 then 'Học <b>' || so_ngay || ' ngày</b> (' || so_luot || ' lượt). Thêm một, hai buổi ngắn là bé giữ được nhịp.'
               else 'Tuần này bé chưa học. Chỉ cần 10 phút để bắt đầu lại.' end
+      -- Cây mít (app ghi profile.wk sau mỗi lượt): bài lên Ra hoa, bài đến hạn ôn, phút học trong tuần
+      || case when jsonb_typeof(p -> 'wk') = 'object' and coalesce(p -> 'wk' ->> 'tuan', '') >= to_char(vn - 7, 'YYYY-MM-DD') then
+           '<br><span style="color:#2e7a4b">' || coalesce(p -> 'wk' ->> 'phut', '0') || ' phút học · '
+           || case when coalesce((p -> 'wk' ->> 'len')::int, 0) > 0 then '🌼 ' || (p -> 'wk' ->> 'len') || ' bài lên Ra hoa ('
+                || public.hcm_esc(coalesce((select string_agg(x, ', ') from jsonb_array_elements_text(case when jsonb_typeof(p -> 'wk' -> 'ten') = 'array' then p -> 'wk' -> 'ten' else '[]'::jsonb end) x), '')) || ')'
+                else 'chưa có bài mới lên Ra hoa' end
+           || case when coalesce((p -> 'wk' ->> 'on')::int, 0) > 0 then ' · ' || (p -> 'wk' ->> 'on') || ' bài đến hạn ôn, bé vào mục “Ôn cùng Mít” 5 phút là xong' else '' end
+           || '</span>'
+         else '' end
       || '</td></tr>';
   end loop;
   -- Nhẹ nhàng, không làm phiền: nghỉ học hơn 5 tuần, hoặc chưa học bao giờ mà đã nhắc 4 lần, thì thôi gửi

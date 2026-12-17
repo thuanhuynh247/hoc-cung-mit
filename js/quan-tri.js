@@ -133,7 +133,7 @@
     const { data, error } = await sb.from('hcm_xep_hang').select('id,ten,con_vat,lop,truong,tinh,mit_tuan,mit_tong').eq('khoi', khoi).order('mit_tong', { ascending: false }).limit(100);
     if (error) { el.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
     if (!data.length) { el.innerHTML = '<p class="muted">Chưa có bé nào ở khối này.</p>'; return; }
-    el.innerHTML = `<table><tr><th>Tên</th><th>Lớp</th><th>Trường</th><th>Tỉnh</th><th>Múi tuần</th><th>Tổng</th><th></th></tr>${data.map((r) => `<tr><td>${esc(r.con_vat)} ${esc(r.ten)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.tinh)}</td><td>${fmt(r.mit_tuan)}</td><td>${fmt(r.mit_tong)}</td><td><button class="del" data-id="${esc(r.id)}" data-ten="${esc(r.ten)}">Gỡ</button></td></tr>`).join('')}</table>`;
+    el.innerHTML = `<table><tr><th>Tên</th><th>Lớp</th><th>Trường</th><th>Tỉnh</th><th>Điểm chăm tuần</th><th>Tổng</th><th></th></tr>${data.map((r) => `<tr><td>${esc(r.con_vat)} ${esc(r.ten)}</td><td>${esc(r.lop)}</td><td>${esc(r.truong)}</td><td>${esc(r.tinh)}</td><td>${fmt(r.mit_tuan)}</td><td>${fmt(r.mit_tong)}</td><td><button class="del" data-id="${esc(r.id)}" data-ten="${esc(r.ten)}">Gỡ</button></td></tr>`).join('')}</table>`;
     el.querySelectorAll('.del').forEach((b) => { b.onclick = async () => {
       if (!confirm(`Gỡ bé "${b.dataset.ten}" khỏi bảng xếp hạng?`)) return;
       const { error: e2, count } = await sb.from('hcm_xep_hang').delete({ count: 'exact' }).eq('id', b.dataset.id);

@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
@@ -111,4 +111,31 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   }
   if (e2.length) { console.error(e2.join('\n')); process.exit(1); }
   console.log(`OK: Thử thách Tiếng Việt ${Object.values(CH).flat().length} dạng, đã sinh và tự giải lại ${m} câu.`);
+}
+/* Cây mít (js/cay-mit.js): luật lên, xuống bậc và lịch ôn; gợi ý bậc 1 đủ cho mọi bài Toán; lời nhắc lỗi không gắn vào đáp án đúng */
+{
+  const C = W.CAYMIT, D = 86400000, t0 = Date.parse('2026-12-17T09:00:00'), e3 = [];
+  const ok = (c, m) => { if (!c) e3.push(m); };
+  const s = { n: 0, c: 0, best: 0, runs: 0 }; C.migrate(s, t0); ok(s.lv === 0, 'bài mới phải là Hạt');
+  C.practice(s, 4, 0, 6, false, t0); ok(s.lv === 1, 'dưới 70% lần đầu: Nảy mầm');
+  C.practice(s, 5, 0, 6, false, t0); ok(s.lv === 2 && s.best === 1 && s.gap === 2, '70-99%: Mầm, 1 sao, ôn sau 2 ngày');
+  C.practice(s, 6, 0, 6, true, t0); ok(s.lv === 3 && s.best === 2 && s.gap === 1, 'đúng hết: Ra hoa, 2 sao, ôn sau 1 ngày');
+  C.mixed(s, 2, 2, t0); ok(s.lv === 3, 'cùng ngày không lên Chín quả');
+  C.mixed(s, 2, 2, t0 + D); ok(s.lv === 4 && s.best === 3 && s.gap === 7, 'hôm sau ôn đúng 2/2: Chín quả, ôn sau 7 ngày');
+  C.mixed(s, 2, 2, t0 + 8 * D); ok(s.lv === 4 && s.gap === 14, 'ôn đúng: dãn sang 14 ngày');
+  C.mixed(s, 1, 2, t0 + 22 * D); ok(s.lv === 4 && s.gap === 3, '1 đúng 1 sai: giữ bậc, rút về 3 ngày');
+  C.mixed(s, 0, 2, t0 + 25 * D); ok(s.lv === 3, 'sai cả 2: về Ra hoa');
+  C.mixed(s, 0, 2, t0 + 26 * D); ok(s.lv === 2, 'sai cả 2: về Mầm');
+  C.mixed(s, 0, 2, t0 + 28 * D); ok(s.lv === 2, 'Mầm là sàn khi ôn');
+  C.practice(s, 2, 0, 6, false, t0 + 29 * D); ok(s.lv === 1, 'lượt luyện dưới 50%: tụt khỏi Mầm');
+  const o = { n: 9, c: 9, best: 3, runs: 1 }; C.migrate(o, t0); ok(o.lv === 4 && o.best === 3, 'hồ sơ cũ 3 sao giữ 3 sao');
+  for (const M of [W.TOAN1, W.TOAN, W.TOAN3, W.TOAN4, W.TOAN5]) for (const t of M.topics) ok(W.GOIY_TOAN[t.id], 'thiếu gợi ý bậc 1 cho ' + t.id);
+  let nl = 0;
+  for (const M of [W.TOAN1, W.TOAN, W.TOAN3, W.TOAN4, W.TOAN5]) for (const t of M.topics) for (const g of t.gens) for (let k = 0; k < 200; k++) {
+    const q = g(2); if (q.kind !== 'num') continue;
+    ok(!C.loiSai(q, q.answer), 'lời nhắc lỗi hiện cả khi đúng: ' + q.q);
+    if (C.loiSai(q, q.answer + 10)) nl++;
+  }
+  if (e3.length) { console.error(e3.slice(0, 20).join('\n')); process.exit(1); }
+  console.log(`OK: Cây mít đúng luật; gợi ý bậc 1 đủ cho mọi bài Toán; ${nl} câu thử có lời nhắc lỗi khi lệch 10.`);
 }

@@ -547,3 +547,24 @@ img.cup-pic { display: block; margin: 8px auto; }
 }
 @page giaykhen { size: A4 landscape; margin: 8mm; }
 @media print { .cert { page: giaykhen; } }
+
+/* Cây mít: bậc thành thạo, lịch ôn, tuần học */
+.lv { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.lv.lv2 { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.lv.lv3 { background: var(--hi); color: var(--accent-ink); border-color: var(--warm); }
+.lv.lv4 { background: var(--accent); color: #fff; border-color: transparent; }
+.t-stat { flex-wrap: wrap; }
+.t-stat .due, .due-tag { color: var(--viet); font-weight: 700; }
+.lv-box { text-align: left; background: var(--bg); border-radius: var(--r); padding: 10px 14px; margin: 10px auto; max-width: 560px; }
+.lv-box .first-k { margin: 0 0 6px; }
+.lv-moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lv-moves li.down { color: var(--muted); }
+.week-box { background: var(--bg); border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; }
+.week-box h3 { margin-top: 0; }
+.stat small.sgk { color: var(--muted); }
+.review-card { border: 2px solid var(--warm); }
+.review-card .t-name::before { content: ""; }
+.q-tag { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--hi); color: var(--accent-ink); margin-bottom: 6px; }
+.why-btn { margin-top: 6px; }
+.cup-skills { list-style: none; padding: 0; margin: 8px 0; text-align: left; display: grid; gap: 4px; }
+.feedback .loi { display: block; margin-bottom: 4px; }
