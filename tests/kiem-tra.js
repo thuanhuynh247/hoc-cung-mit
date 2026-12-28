@@ -112,6 +112,30 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   if (e2.length) { console.error(e2.join('\n')); process.exit(1); }
   console.log(`OK: Thử thách Tiếng Việt ${Object.values(CH).flat().length} dạng, đã sinh và tự giải lại ${m} câu.`);
 }
+/* Thử thách Tiếng Anh: từ và mẫu câu học kì 1, mỗi dạng sinh 1 000 câu mỗi mức */
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'thu-thach-ta.js'), 'utf8'), ctx, { filename: 'thu-thach-ta.js' });
+  const CH = W.THUTHACH_TA, D = W.THUTHACH_TA_DICT, e5 = [], add = (m) => { if (e5.length < 40 && !e5.includes(m)) e5.push(m); }; let m = 0;
+  const all = [CH, W.THUTHACH, W.THUTHACH_TV].flatMap((x) => Object.values(x).flat()).map((t) => t.id); if (new Set(all).size !== all.length) add('trùng mã thử thách');
+  for (const [gr, list] of Object.entries(CH)) {
+    const hk1 = new Set(W['TA' + gr].topics.slice(0, gr < 3 ? 8 : 10).map((t) => t.id));
+    for (const t of list) {
+      for (const r of t.req) if (!hk1.has(r)) add(`${t.id}: req ${r} không thuộc học kì 1 lớp ${gr}`);
+      for (const w of Object.values(t.cats || {}).flat()) if (!D[w]) add(`${t.id}: từ “${w}” chưa có trong bài học`);
+      for (const it of t.bank || []) if (it[2].includes(it[1]) || new Set(it[2]).size !== it[2].length) add(`${t.id}: đáp án trùng nhiễu ${it[0]}`);
+      for (let lv = 1; lv <= 3; lv++) for (const gfn of t.gens) for (let k = 0; k < 1000; k++) {
+        const q = gfn(lv); m++;
+        if (/undefined|NaN|null/.test(JSON.stringify(q))) add(`${t.id}: có undefined | ${q.q}`);
+        if (q.kind !== 'mc' || !t.verify(q)) add(`${t.id}: verify không khớp | ${q.q} ${q.options}`);
+        if (!q.hints || q.hints.length !== 3) add(`${t.id}: thiếu 3 bậc gợi ý`);
+        if (q.why[q.options[q.answer]]) add(`${t.id}: lời nhắc lỗi gắn vào đáp án đúng | ${q.q}`);
+        for (const x of (q.visual || '').matchAll(/img\/e\/([a-z]+)\.(svg|webp)/g)) if (!fs.existsSync(path.join(__dirname, '..', 'img', 'e', x[1] + '.' + x[2]))) add(`${t.id}: thiếu hình ${x[1]}`);
+      }
+    }
+  }
+  if (e5.length) { console.error(e5.join('\n')); process.exit(1); }
+  console.log(`OK: Thử thách Tiếng Anh ${Object.values(CH).flat().length} dạng, đã sinh ${m} câu.`);
+}
 /* Cây mít (js/cay-mit.js): luật lên, xuống bậc và lịch ôn; gợi ý bậc 1 đủ cho mọi bài Toán; lời nhắc lỗi không gắn vào đáp án đúng */
 {
   const C = W.CAYMIT, D = 86400000, t0 = Date.parse('2026-12-17T09:00:00'), e3 = [];

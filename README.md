@@ -35,12 +35,14 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - `js/pwa.js`: đăng ký `sw.js`, nút "Cài đặt" (Chrome, Edge, Android) và hướng dẫn "Thêm vào MH chính" cho iPhone, iPad.
 - Sau khi thêm hoặc sửa tệp trong `js/`, `img/`, chạy `node tools/cap-nhat-sw.js` để cập nhật danh sách lưu sẵn (`node tests/kiem-tra.js` sẽ báo nếu quên).
 
-## Thử thách của Mít (bài nâng cao Toán và Tiếng Việt)
-- `js/thu-thach.js`: 44 dạng bài nâng cao cho lớp 1-5 (5 dạng có hình: đếm tam giác, cân thăng bằng, đếm hình vuông, đếm hình chữ nhật, diện tích phần tô màu), trong phạm vi học kì 1 (Mức 3 Thông tư 27/2020, không dạy trước).
+## Thử thách của Mít (bài nâng cao Toán, Tiếng Việt, Tiếng Anh)
+- `js/thu-thach.js`: 87 dạng bài nâng cao cho lớp 1-5 (5 dạng có hình: đếm tam giác, cân thăng bằng, đếm hình vuông, đếm hình chữ nhật, diện tích phần tô màu), trong phạm vi học kì 1 (Mức 3 Thông tư 27/2020, không dạy trước).
 - Mỗi dạng mở khi bé đạt 2 sao ở bài liên quan (`req`), hoặc ba mẹ bấm "Mở hết thử thách". Mỗi lượt 8 câu, có 3 bậc gợi ý, lời nhắc theo lỗi hay gặp.
 - Không tính múi mít, không lên bảng xếp hạng; bé nhận cúp đồng, bạc, vàng theo số sao (lưu ở `profile.cups`).
 - Mỗi dạng có hàm `verify` tự giải lại; `node tests/kiem-tra.js` sinh 175 500 câu để kiểm tra.
-- `js/thu-thach-tv.js`: 31 dạng Tiếng Việt nâng cao (mã y1a-y5g): chính tả khó, thành ngữ, tục ngữ, từ đồng nghĩa, trái nghĩa, nghĩa gốc/chuyển, kết từ, biện pháp so sánh, nhân hoá và bài đọc tự viết với câu hỏi suy luận. Kho chữ tự soạn, cần giáo viên duyệt (danh sách duyệt ở thư mục dự án `nghien-cuu/duyet-thu-thach-tieng-viet.md`).
+- `js/thu-thach-tv.js`: 45 dạng Tiếng Việt nâng cao (mã y1a-y5j): chính tả khó, thành ngữ, tục ngữ, từ đồng nghĩa, trái nghĩa, nghĩa gốc/chuyển, kết từ, biện pháp so sánh, nhân hoá và bài đọc tự viết với câu hỏi suy luận. Kho chữ tự soạn, cần giáo viên duyệt (danh sách duyệt ở thư mục dự án `nghien-cuu/duyet-thu-thach-tieng-viet.md`).
+- `js/thu-thach-ta.js`: 27 dạng Tiếng Anh nâng cao (mã z1a-z5f), chỉ dùng từ và mẫu câu Unit học kì 1; nạp sau `tienganh1-5.js`.
+- Đề theo mức độ (`matrix: true` trong `GRADES[].exams`, mã `mt-*`): 50% mức 1, 30% mức 2, 20% mức 3 lấy từ thử thách; câu mức 3 không tính vào cây mít.
 - Bài cúp của Mít: 10 câu mức 3 trộn mọi dạng thử thách của một môn; mở khi đạt từ 2 sao ở một nửa số dạng. Lưu ở `profile.cups['cup-<môn>-<lớp>']`.
 
 ## Cây mít: học tinh thông và ôn giãn cách (Toán lớp 1-5, áp dụng cho mọi bài luyện)

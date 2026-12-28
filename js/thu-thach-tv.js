@@ -430,6 +430,129 @@
     readingType('y5g', 'Đọc hiểu: thông điệp và vận dụng', ['k11', 'k12'], DOC5)
   ];
 
+  /* ============================== DẠNG BỔ SUNG (2026-12-28) ==============================
+     Các bài học kì 1 còn thiếu theo báo cáo rà soát và dạng câu hay gặp trong đề cuối kì.
+     Kho: [đề, đúng, [sai…], giải thích] */
+  const more = (L, id, name, req, BANK, hints, keep) => L.push({ id, name, req, bank: BANK,
+    gens: [() => { const it = pick(BANK); const o = mc(it[0], it[1], it[2], Object.assign({ explain: it[3], p: { right: it[1] } }, keep ? { keepOrder: keep } : {})); o.hints = hints; o.why = {}; if (L !== L1) o.noPic = true; return o; }],
+    verify: (q) => checkRight(q) && q.options.length >= 3 });
+  /* Từ khác nhóm: [tên nhóm, [từ cùng nhóm…], [từ lạc, vì sao]] */
+  const oddTV = (L, id, name, req, BANK, hints) => L.push({ id, name, req, bank: BANK,
+    gens: [(lv) => { const [ten, cung, lac] = pick(BANK), [w, vs] = pick(lac), as = shuffle(cung).slice(0, 3);
+      const o = mc('Từ nào không cùng nhóm với các từ còn lại?', w, as, { explain: `${as.join(', ')} đều là ${ten}; “${w}” ${vs}.`, p: { right: w, as, ten }, noPic: true });
+      o.hints = hints; o.why = {}; as.forEach((x) => { o.why[x] = `“${x}” là ${ten}, giống hai từ khác.`; }); return o; }],
+    verify: (q) => { const b = BANK.find((x) => x[0] === q.p.ten); return checkRight(q) && q.options.length === 4 && !b[1].includes(q.p.right) && q.p.as.every((x) => b[1].includes(x)); } });
+
+  /* ----- Lớp 1 ----- */
+  const DCH = ['dấu chấm (.)', 'dấu chấm hỏi (?)', 'dấu phẩy (,)'];
+  more(L1, 'y1g', 'Dấu chấm hay dấu chấm hỏi', ['b8', 'b9'], [
+    ['Bạn tên là gì', 1], ['Nhà bạn ở đâu', 1], ['Ai đưa em đi học', 1], ['Vì sao bé khóc', 1], ['Con gì kêu meo meo', 1], ['Mấy giờ lớp em tan học', 1], ['Bạn có thích vẽ không', 1],
+    ['Em tên là Hà', 0], ['Nhà em có vườn rau', 0], ['Bố đưa em đi học', 0], ['Mèo con nằm trên ghế', 0], ['Lớp em có hai mươi bạn', 0], ['Bà kể chuyện cho bé nghe', 0]
+  ].map(([s, k]) => [`Điền dấu gì vào cuối câu: “${s} …”`, DCH[k], DCH.filter((_, i) => i !== k), k ? 'Câu này dùng để hỏi, cuối câu đặt dấu chấm hỏi.' : 'Câu này kể một việc, cuối câu đặt dấu chấm.']),
+  ['Đọc to câu lên. Câu đó hỏi hay kể?', 'Câu hỏi thường có: ai, gì, đâu, mấy, vì sao, có … không.', 'Câu hỏi thì dùng dấu chấm hỏi, câu kể thì dùng dấu chấm. Dấu phẩy không đứng cuối câu.'], DCH);
+  const HOA1 = [['Bé Lan đi học', 'Lan'], ['Bạn Minh đá bóng', 'Minh'], ['Chị Hoa tưới cây', 'Hoa'], ['Cô Mai dạy em hát', 'Mai'], ['Em Tú vẽ con cá', 'Tú'], ['Bà cho bé Na quả cam', 'Na'], ['Chú Nam lái xe', 'Nam']];
+  more(L1, 'y1h', 'Viết hoa đầu câu và tên riêng', ['b8', 'b9'], HOA1.map(([s, n]) => { const low = (x) => x[0].toLowerCase() + x.slice(1);
+    return ['Câu nào viết hoa đúng?', s + '.', [low(s) + '.', s.replace(n, low(n)) + '.', low(s).replace(n, low(n)) + '.'], `Viết hoa chữ đầu câu và tên riêng “${n}”.`]; }),
+  ['Chữ đầu tiên của câu phải viết hoa.', 'Tên của người cũng phải viết hoa.', 'Câu đúng phải có đủ cả hai: đầu câu viết hoa và tên người viết hoa.']);
+
+  /* ----- Lớp 2 ----- */
+  more(L2, 'y2g', 'Đáp lời mời, lời đề nghị, lời chia tay', ['t15'], [
+    ['Bạn mời: “Chiều nay cậu sang nhà tớ chơi nhé!” Em bận học đàn. Em đáp thế nào cho lịch sự?', 'Cảm ơn cậu, chiều nay tớ bận học đàn, hẹn cậu hôm khác nhé!', ['Không đi đâu!', 'Cậu rủ người khác đi!'], 'Từ chối lịch sự: cảm ơn, nói lí do và hẹn dịp khác.'],
+    ['Bạn nhờ: “Cậu cho tớ mượn cục tẩy nhé!” Em đồng ý. Em đáp thế nào?', 'Ừ, cậu cứ dùng đi!', ['Sao cậu không tự mua?', 'Tớ cảm ơn cậu!'], 'Đồng ý thì đáp vui vẻ, sẵn lòng. Người mượn mới là người nói cảm ơn.'],
+    ['Bà về quê, bà nói: “Bà về nhé, cháu ở lại ngoan!” Em đáp thế nào?', 'Dạ, cháu chào bà ạ! Bà đi đường cẩn thận nhé!', ['Bà về đi!', 'Cháu chúc mừng bà ạ!'], 'Chia tay người lớn: chào có dạ, ạ và dặn dò.'],
+    ['Cô giáo nói: “Em giúp cô phát vở cho các bạn nhé!” Em đáp thế nào?', 'Vâng ạ, em làm ngay ạ!', ['Để bạn khác làm!', 'Em xin lỗi cô ạ!'], 'Nhận lời người lớn nhờ: có vâng, ạ.'],
+    ['Bạn chuyển trường nói: “Tạm biệt cậu, tớ sẽ nhớ cậu lắm!” Em đáp thế nào?', 'Tạm biệt cậu, nhớ viết thư cho tớ nhé!', ['Cậu đi thì kệ cậu!', 'Chúc mừng sinh nhật cậu!'], 'Đáp lời chia tay: chào tạm biệt và nói điều mình mong.'],
+    ['Bạn mời: “Cậu ăn bánh với tớ nhé!” Em muốn ăn. Em đáp thế nào?', 'Tớ cảm ơn cậu nhé!', ['Sao bánh bé thế?', 'Tớ xin lỗi cậu!'], 'Nhận lời mời thì cảm ơn bạn.'],
+    ['Em đi học về muộn nên mẹ lo. Em nói với mẹ thế nào?', 'Con xin lỗi mẹ, lần sau con sẽ về đúng giờ ạ!', ['Con về rồi đây thôi!', 'Con cảm ơn mẹ ạ!'], 'Làm người khác lo thì xin lỗi và hứa sửa.']
+  ], ['Đọc kĩ: ai nói với em, và em đồng ý hay không?', 'Lời đáp lịch sự có cảm ơn, xin lỗi, hoặc dạ, vâng, ạ với người lớn.', 'Loại lời cộc lốc và lời không hợp với tình huống.']);
+  const PHAY = [['Lan', ' Hoa và Mai đang nhảy dây.'], ['Em thích đọc sách', ' vẽ tranh.'], ['Mẹ mua cam', ' táo và chuối.'], ['Bạn Nam chăm chỉ', ' ngoan ngoãn.'], ['Trong vườn có hoa hồng', ' hoa cúc.'], ['Bút', ' thước và vở nằm trên bàn.'], ['Bố quét sân', ' tưới cây.']];
+  more(L2, 'y2h', 'Đặt dấu phẩy đúng chỗ', ['t4'], PHAY.map(([a, b]) => { const wa = a.split(' '), wb = b.trim().split(' ');
+    const right = `${a},${b}`, w1 = `${a} ${wb[0]}, ${wb.slice(1).join(' ')}`, w2 = wa.length > 1 ? `${wa[0]}, ${wa.slice(1).join(' ')}${b}` : `${a} ${wb.slice(0, 2).join(' ')}, ${wb.slice(2).join(' ')}`;
+    return ['Câu nào đặt dấu phẩy đúng chỗ?', right, [w1, w2], `Dấu phẩy ngăn cách các từ ngữ cùng loại đứng cạnh nhau: ${right}`]; }),
+  ['Tìm các từ ngữ cùng loại đứng cạnh nhau: cùng chỉ vật, cùng chỉ việc làm hoặc cùng chỉ đặc điểm.', 'Đọc to, nghỉ hơi ở chỗ có dấu phẩy, xem câu có bị ngắt vụn không.', 'Dấu phẩy phải đứng giữa hai từ ngữ cùng loại.']);
+  oddTV(L2, 'y2i', 'Tìm từ khác nhóm', ['t2', 't9'], [
+    ['từ chỉ đồ dùng học tập', ['bút chì', 'thước kẻ', 'cục tẩy', 'quyển vở'], [['cái chảo', 'là đồ dùng nấu ăn'], ['cái chổi', 'là đồ dùng quét nhà']]],
+    ['từ chỉ hoạt động', ['chạy', 'nhảy', 'viết', 'đọc'], [['cao', 'chỉ đặc điểm'], ['bàn ghế', 'chỉ đồ vật']]],
+    ['từ chỉ đặc điểm', ['xinh xắn', 'chăm chỉ', 'cao lớn', 'hiền lành'], [['nấu cơm', 'chỉ hoạt động'], ['cô giáo', 'chỉ người']]],
+    ['từ chỉ người trong gia đình', ['ông', 'bà', 'bố', 'mẹ'], [['bác sĩ', 'chỉ người làm một nghề'], ['bạn cùng lớp', 'chỉ người ở trường']]],
+    ['từ chỉ đồ chơi', ['búp bê', 'con quay', 'chong chóng', 'đèn ông sao'], [['cái nồi', 'là đồ dùng nấu ăn'], ['cái tủ', 'là đồ dùng trong nhà']]],
+    ['từ chỉ tình cảm', ['yêu thương', 'quý mến', 'kính trọng', 'thương nhớ'], [['quét dọn', 'chỉ việc nhà'], ['chạy nhảy', 'chỉ hoạt động vui chơi']]]
+  ], ['Xem mỗi từ chỉ gì: người, vật, hoạt động hay đặc điểm.', 'Tìm ba từ chỉ cùng một loại.', 'Từ còn lại là từ khác nhóm.']);
+
+  /* ----- Lớp 3 ----- */
+  more(L3, 'y3g', 'Chuyển câu kể thành câu cảm, câu khiến, câu hỏi', ['e3'], [
+    ['Bầu trời đêm nay đẹp.', 'Ôi, bầu trời đêm nay đẹp quá!'], ['Bông hoa này thơm.', 'Bông hoa này thơm quá!'], ['Con đường này dài.', 'Con đường này dài thật!'], ['Bức tranh của em rực rỡ.', 'Chà, bức tranh của em rực rỡ quá!']
+  ].map(([s, r]) => { const b = s.slice(0, -1); return [`Chuyển câu kể “${s}” thành câu cảm.`, r, [`${b} không?`, `${b} lắm.`], 'Câu cảm bộc lộ cảm xúc, thường có ôi, chà, quá, thật và kết thúc bằng dấu chấm than.']; }).concat([
+    ['Nam đọc sách.', 'Nam hãy đọc sách đi!'], ['Các em xếp hàng.', 'Các em hãy xếp hàng nào!'], ['Lan mở cửa sổ.', 'Lan mở cửa sổ giúp tớ nhé!'], ['Cả lớp trật tự.', 'Cả lớp trật tự nào!']
+  ].map(([s, r]) => { const b = s.slice(0, -1); return [`Chuyển câu kể “${s}” thành câu khiến.`, r, [`${b} chưa?`, `${b} rồi.`], 'Câu khiến nêu yêu cầu, đề nghị, thường có hãy, đi, nào, nhé và kết thúc bằng dấu chấm than.']; }), [
+    ['Mẹ đi chợ.', 'Mẹ đi chợ chưa?', 'Mẹ đi chợ rồi.', 'Mẹ hãy đi chợ đi!'], ['Hà thích học vẽ.', 'Hà có thích học vẽ không?', 'Hà thích học vẽ lắm.', 'Hà hãy học vẽ đi!'], ['Đàn chim bay về tổ.', 'Đàn chim bay về tổ chưa?', 'Đàn chim đang bay về tổ.', 'Đàn chim bay đẹp quá!']
+  ].map(([s, r, a, b]) => [`Chuyển câu kể “${s}” thành câu hỏi.`, r, [a, b], 'Câu hỏi có từ để hỏi như chưa, không, à và kết thúc bằng dấu chấm hỏi.'])),
+  ['Câu cảm: bộc lộ cảm xúc. Câu khiến: yêu cầu, đề nghị. Câu hỏi: để hỏi.', 'Tìm từ đặc biệt: quá, ôi (cảm); hãy, đi, nhé (khiến); không, chưa (hỏi).', 'Kiểm tra cả dấu cuối câu.']);
+  const CD3 = ['Báo hiệu phần liệt kê', 'Báo hiệu lời nói của nhân vật', 'Kết thúc câu hỏi'];
+  more(L3, 'y3h', 'Dấu hai chấm dùng để làm gì', ['e4'], [
+    ['Trong cặp em có: sách, vở, bút và thước.', 0], ['Vườn nhà bà trồng nhiều cây: cam, bưởi, chanh.', 0], ['Lớp em chuẩn bị ba tiết mục: hát, múa, kể chuyện.', 0], ['Chợ quê bán đủ thứ: rau, cá, bánh, trái cây.', 0],
+    ['Mẹ dặn: “Con nhớ mang áo mưa nhé!”', 1], ['Thỏ con reo lên: “Mẹ đã về!”', 1], ['Cô giáo hỏi: “Hôm nay ai trực nhật?”', 1], ['Bà cười, bảo em: “Cháu của bà ngoan lắm.”', 1]
+  ].map(([s, k]) => [`Dấu hai chấm trong câu sau dùng để làm gì? ${s}`, CD3[k], CD3.filter((_, i) => i !== k), k ? 'Sau dấu hai chấm là lời nói của nhân vật, đặt trong ngoặc kép.' : 'Sau dấu hai chấm là các sự vật, sự việc được kể ra lần lượt: phần liệt kê.']),
+  ['Đọc phần đứng SAU dấu hai chấm.', 'Đó là lời của ai nói, hay là nhiều thứ được kể ra?', 'Có dấu ngoặc kép là lời nói; có nhiều thứ cách nhau bằng dấu phẩy là liệt kê.'], CD3);
+  oddTV(L3, 'y3i', 'Tìm từ khác nhóm', ['e1', 'e7'], [
+    ['từ chỉ người trong trường học', ['thầy giáo', 'cô giáo', 'học sinh', 'cô thủ thư'], [['thợ xây', 'chỉ người làm việc ở công trường'], ['ngư dân', 'chỉ người đánh cá']]],
+    ['từ chỉ hoạt động', ['trò chuyện', 'leo núi', 'khám phá', 'cắm trại'], [['thú vị', 'chỉ đặc điểm'], ['chiếc lều', 'chỉ sự vật']]],
+    ['từ chỉ đặc điểm', ['rộng rãi', 'ấm áp', 'gọn gàng', 'sạch sẽ'], [['quét dọn', 'chỉ hoạt động'], ['căn nhà', 'chỉ sự vật']]],
+    ['từ chỉ đồ dùng trong nhà', ['tủ lạnh', 'nồi cơm', 'cái quạt', 'bộ ấm chén'], [['cây cầu', 'là công trình ở ngoài đường'], ['dòng suối', 'là cảnh thiên nhiên']]],
+    ['từ chỉ nghề nghiệp', ['bác sĩ', 'thợ may', 'nông dân', 'lính cứu hoả'], [['hàng xóm', 'chỉ người sống gần nhà'], ['em gái', 'chỉ người trong gia đình']]],
+    ['từ chỉ âm thanh', ['rì rào', 'ríu rít', 'róc rách', 'ào ào'], [['lung linh', 'tả hình ảnh, ánh sáng'], ['cao vút', 'tả hình dáng']]]
+  ], ['Xem mỗi từ chỉ gì: sự vật, hoạt động hay đặc điểm.', 'Gọi tên nhóm của ba từ giống nhau.', 'Từ không nằm trong nhóm đó là đáp án.']);
+
+  /* ----- Lớp 4 ----- */
+  const GN = ['Đánh dấu lời nói trực tiếp', 'Đánh dấu các ý liệt kê', 'Nối các từ ngữ trong một liên danh'];
+  more(L4, 'y4g', 'Công dụng của dấu gạch ngang', ['h7'], [
+    ['Minh chạy ào vào nhà, gọi to: – Mẹ ơi, con được điểm mười!', 0], ['Ông xoa đầu cháu: – Cháu giỏi lắm!', 0], ['Thấy tôi loay hoay, chị hỏi: – Em cần chị giúp không?', 0], ['Cậu bé lễ phép: – Cháu cảm ơn bác ạ!', 0],
+    ['Khi đi bơi, em cần nhớ: – Khởi động kĩ. – Không bơi một mình. – Lên bờ khi thấy mệt.', 1], ['Đồ dùng cần mang: – Mũ. – Bình nước. – Áo mưa.', 1], ['Việc của tổ Một: – Lau bảng. – Quét lớp. – Tưới cây.', 1],
+    ['Tàu Hà Nội – Hải Phòng khởi hành lúc 6 giờ.', 2], ['Tuyến xe Huế – Đà Nẵng rất đông khách.', 2], ['Chuyến bay Cần Thơ – Hà Nội hạ cánh đúng giờ.', 2]
+  ].map(([s, k]) => [`Dấu gạch ngang trong đoạn sau dùng để làm gì? ${s}`, GN[k], GN.filter((_, i) => i !== k), ['Sau dấu gạch ngang là lời nói của nhân vật.', 'Mỗi dấu gạch ngang mở đầu một ý được liệt kê.', 'Dấu gạch ngang nối hai địa danh trong tên một tuyến đường.'][k]]),
+  ['Dấu gạch ngang đứng ở đâu: đầu lời nói, đầu mỗi ý, hay giữa hai tên?', 'Đứng giữa hai tên thì là nối; đứng đầu nhiều ý thì là liệt kê.', 'Phần sau dấu gạch ngang có phải lời ai đó nói ra không?'], GN);
+  oddTV(L4, 'y4h', 'Tìm từ khác loại', ['h1', 'h4'], [
+    ['danh từ chung', ['dòng sông', 'ngọn núi', 'thành phố', 'học sinh'], [['Cửu Long', 'là danh từ riêng'], ['chảy xiết', 'không phải danh từ']]],
+    ['danh từ riêng', ['Hà Nội', 'Trần Hưng Đạo', 'Hồng Hà', 'Phú Quốc'], [['thủ đô', 'là danh từ chung'], ['hòn đảo', 'là danh từ chung']]],
+    ['động từ', ['suy nghĩ', 'chế tạo', 'bay lượn', 'quan sát'], [['nhà phát minh', 'là danh từ'], ['thông minh', 'là tính từ']]],
+    ['tính từ', ['xanh mướt', 'tí hon', 'dũng cảm', 'mát rượi'], [['bay nhảy', 'là động từ'], ['cánh đồng', 'là danh từ']]],
+    ['danh từ chỉ thời gian', ['buổi sáng', 'mùa hè', 'tháng Năm', 'hoàng hôn'], [['cơn mưa', 'là danh từ chỉ hiện tượng tự nhiên'], ['cái bàn', 'là danh từ chỉ vật']]],
+    ['danh từ chỉ hiện tượng tự nhiên', ['sấm', 'gió', 'bão', 'sương mù'], [['bác sĩ', 'là danh từ chỉ người'], ['buổi trưa', 'là danh từ chỉ thời gian']]]
+  ], ['Xác định từ loại từng từ: danh từ, động từ hay tính từ.', 'Nếu đều là danh từ, xem đó là danh từ chung hay riêng, chỉ người, vật hay thời gian.', 'Ba từ cùng loại, từ còn lại là đáp án.']);
+  const KB = ['Kết bài mở rộng', 'Kết bài không mở rộng'];
+  L4.push({ id: 'y4i', name: 'Kết bài mở rộng hay không mở rộng', req: ['h9'], gens: [() => {
+    const M = [['Từ câu chuyện của Rùa, em hiểu rằng kiên trì thì việc khó cũng làm được. Em sẽ chăm luyện chữ mỗi ngày.', 'Thế là Rùa về đích trước Thỏ.', 'cuộc thi chạy của Rùa và Thỏ'], ['Câu chuyện nhắc em biết chia sẻ với bạn bè. Giá như ai cũng làm như hai anh em thì cuộc sống sẽ ấm áp biết bao.', 'Hai anh em ôm nhau mừng rỡ, cùng gánh lúa về nhà.', 'hai anh em nhường lúa cho nhau'],
+      ['Em rất khâm phục cậu bé. Câu chuyện giúp em tự tin nói lên ước mơ của mình.', 'Cuối cùng, cậu bé đã làm được chiếc diều bay cao.', 'cậu bé làm diều'], ['Đọc xong, em tự nhủ phải trung thực như bạn nhỏ, vì trung thực đem lại niềm tin cho mọi người.', 'Bạn nhỏ trả lại chiếc ví rồi vui vẻ về nhà.', 'bạn nhỏ trả lại chiếc ví']];
+    const it = pick(M), ask2 = Math.random() < 0.5;
+    const start = `Hôm nay, em xin kể câu chuyện về ${it[2]}.`;
+    const right = ask2 ? it[0] : it[1], o = mc(`Đoạn nào là ${KB[ask2 ? 0 : 1].toLowerCase()} cho bài văn kể chuyện về ${it[2]}?`, right, [ask2 ? it[1] : it[0], start], { explain: 'Kết bài không mở rộng chỉ nêu kết thúc câu chuyện. Kết bài mở rộng nêu thêm suy nghĩ, cảm xúc, bài học hoặc liên hệ bản thân.', p: { right } });
+    o.hints = ['Kết bài nằm ở cuối, không phải lời mở đầu câu chuyện.', 'Mở rộng: có thêm suy nghĩ, bài học, liên hệ. Không mở rộng: chỉ kể việc kết thúc ra sao.', 'Tìm các từ như em hiểu rằng, em sẽ, câu chuyện nhắc em.']; o.why = { [start]: 'Đây là lời mở bài, chưa phải kết bài.' }; return o; }],
+    verify: (q) => checkRight(q) && q.options.length === 3 });
+
+  /* ----- Lớp 5 ----- */
+  const NN = ['Lu-i Pa-xtơ', 'Tô-mát Ê-đi-xơn', 'Vích-to Huy-gô', 'An-phrét Nô-ben', 'Ma-ri Quy-ri', 'Lốt An-giơ-lét', 'Mát-xcơ-va', 'Tô-ki-ô', 'Bra-xin', 'I-ta-li-a'];
+  L5.push({ id: 'y5h', name: 'Viết tên người, tên địa lí nước ngoài', req: ['k14'], gens: [() => {
+    const right = pick(NN), up = right.replace(/-(\p{Ll})/gu, (_, c) => '-' + c.toUpperCase()), wr = [up, right.replace(/-/g, ' '), right.toLowerCase()];
+    const o = mc('Tên nước ngoài nào được viết đúng?', right, wr, { explain: `Viết hoa chữ cái đầu mỗi bộ phận của tên; giữa các tiếng trong một bộ phận có dấu gạch nối: ${right}.`, p: { right } });
+    o.hints = ['Viết hoa chữ cái đầu của mỗi bộ phận tạo thành tên.', 'Các tiếng trong cùng một bộ phận nối với nhau bằng dấu gạch nối.', 'Sau dấu gạch nối thì không viết hoa.'];
+    o.why = { [wr[0]]: 'Chỉ viết hoa chữ đầu của mỗi bộ phận, không viết hoa sau dấu gạch nối.', [wr[1]]: 'Thiếu dấu gạch nối giữa các tiếng trong một bộ phận.', [wr[2]]: 'Tên riêng phải viết hoa.' }; return o; }],
+    verify: (q) => checkRight(q) && q.options.length === 4 && NN.includes(optVal(q)) });
+  more(L5, 'y5i', 'Điệp từ, điệp ngữ', ['k7'], [
+    ['Sóng gọi thuyền ra khơi, sóng ru thuyền ngủ, sóng đưa thuyền về bến.', 'sóng', ['bến', 'khơi', 'ngủ'], 'nhấn mạnh sự gắn bó của sóng với thuyền'], ['Em yêu góc sân, em yêu hàng cau, em yêu tiếng gà mỗi sáng.', 'em yêu', ['góc sân', 'hàng cau', 'mỗi sáng'], 'nhấn mạnh tình yêu của bạn nhỏ với quê nhà'],
+    ['Còn hạt giống là còn mùa vàng, còn bàn tay là còn hi vọng.', 'còn', ['mùa vàng', 'bàn tay', 'hi vọng'], 'nhấn mạnh niềm tin vào ngày mai'], ['Mưa trên mái lá, mưa trên sân gạch, mưa trên những luống rau xanh.', 'mưa trên', ['mái lá', 'sân gạch', 'rau xanh'], 'gợi tả mưa rơi khắp mọi nơi'],
+    ['Mẹ dậy sớm nhóm bếp, mẹ dậy sớm giặt áo, mẹ dậy sớm cho kịp chợ phiên.', 'mẹ dậy sớm', ['nhóm bếp', 'giặt áo', 'chợ phiên'], 'nhấn mạnh sự tần tảo của mẹ'], ['Đâu cũng thấy hoa, đâu cũng thấy cờ, đâu cũng thấy những nụ cười.', 'đâu cũng thấy', ['hoa', 'cờ', 'nụ cười'], 'nhấn mạnh không khí vui tươi ở khắp nơi']
+  ].flatMap(([s, r, w, td]) => [[`Từ ngữ nào được lặp lại để tạo điệp từ, điệp ngữ trong câu: “${s}”`, r, w, `“${r}” được lặp lại nhiều lần, ${td}.`],
+    [`Trong câu “${s}”, việc lặp lại “${r}” có tác dụng gì?`, td[0].toUpperCase() + td.slice(1), ['Giúp câu văn ngắn gọn hơn', 'So sánh hai sự vật với nhau'], `Lặp lại “${r}” để ${td}.`]]),
+  ['Điệp từ, điệp ngữ là từ ngữ được lặp lại có chủ ý.', 'Đếm xem từ ngữ nào xuất hiện nhiều lần trong câu.', 'Lặp lại thường để nhấn mạnh, gợi tả hoặc tạo nhịp điệu.']);
+  more(L5, 'y5j', 'Câu nào dùng kết từ đúng', ['k8'], [
+    ['Tuy trời mưa to nhưng các bạn vẫn đến lớp đúng giờ.', ['Vì trời mưa to nhưng các bạn vẫn đến lớp đúng giờ.', 'Tuy trời mưa to nên các bạn vẫn đến lớp đúng giờ.'], 'Hai vế trái ngược nhau: tuy … nhưng.'],
+    ['Vì chăm luyện tập nên đội bóng lớp em đã thắng.', ['Tuy chăm luyện tập nên đội bóng lớp em đã thắng.', 'Vì chăm luyện tập nhưng đội bóng lớp em đã thắng.'], 'Vế đầu là nguyên nhân, vế sau là kết quả: vì … nên.'],
+    ['Nếu ngày mai nắng đẹp thì lớp em sẽ đi cắm trại.', ['Tuy ngày mai nắng đẹp thì lớp em sẽ đi cắm trại.', 'Nếu ngày mai nắng đẹp nhưng lớp em sẽ đi cắm trại.'], 'Vế đầu là điều kiện, vế sau là kết quả: nếu … thì.'],
+    ['Lan không những học giỏi mà còn hát hay.', ['Lan không những học giỏi nên còn hát hay.', 'Lan vì học giỏi mà còn hát hay.'], 'Vế sau bổ sung thêm cho vế trước: không những … mà còn.'],
+    ['Quyển sách của Nam nằm trên giá.', ['Quyển sách nhưng Nam nằm trên giá.', 'Quyển sách nếu Nam nằm trên giá.'], '“của” chỉ quan hệ sở hữu.'],
+    ['Bé Na nhỏ tuổi nhưng rất dũng cảm.', ['Bé Na nhỏ tuổi của rất dũng cảm.', 'Bé Na nhỏ tuổi nếu rất dũng cảm.'], '“nhưng” nối hai ý trái ngược.']
+  ].map(([r, w, e]) => ['Câu nào dùng kết từ đúng?', r, w, e]), ['Xem hai phần của câu có quan hệ gì: nguyên nhân, điều kiện, trái ngược hay thêm vào?', 'Nhớ các cặp: vì … nên; nếu … thì; tuy … nhưng; không những … mà còn.', 'Đọc cả câu, kiểm tra cả hai kết từ có đi đúng cặp không.']);
+
   const LIST = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5 };
   Object.values(LIST).forEach((arr) => arr.forEach((t) => { t.chu = 'Thử thách của Mít'; t.sgk = 'Bài nâng cao'; t.challenge = true; }));
   g.THUTHACH_TV = LIST;

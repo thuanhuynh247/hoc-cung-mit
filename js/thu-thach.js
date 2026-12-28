@@ -1321,6 +1321,82 @@
       verify: (q) => { const p = q.p; let k = 0; while ((k + 1) * p.c100 <= p.T100) k++; return q.answer === (p.up ? k + 1 : k); } }
   ];
 
+  /* ============================== DẠNG BỔ SUNG (2026-12-28) ============================== */
+  const HINH = { '▲': 'hình tam giác', '●': 'hình tròn', '■': 'hình vuông', '▬': 'hình chữ nhật' };
+  const shapeSvg = (seq, gap) => SV(20 + seq.length * 34, 50, seq.map((s, i) => { const x = 27 + i * 34, c = 'fill="#cfe7d5" stroke="#2e7a4b" stroke-width="2"';
+    if (i === gap) return `<rect x="${x - 14}" y="10" width="28" height="30" rx="5" fill="none" stroke="#e8a521" stroke-width="2" stroke-dasharray="4 3"/><text x="${x}" y="31" font-size="17" font-weight="700" text-anchor="middle" fill="currentColor">?</text>`;
+    return s === '▲' ? `<path d="M${x} 13 L${x + 13} 37 H${x - 13} Z" ${c}/>` : s === '●' ? `<circle cx="${x}" cy="25" r="12" ${c}/>` : s === '■' ? `<rect x="${x - 11}" y="14" width="22" height="22" ${c}/>` : `<rect x="${x - 14}" y="18" width="28" height="14" ${c}/>`; }).join(''), 'Dãy hình xếp theo quy luật');
+  L1.push({ id: 'x1m', name: 'Tìm quy luật dãy hình', req: ['a5'],
+    gens: [(lv) => {
+      const [a, b, c] = shuffle(Object.keys(HINH)), unit = lv === 1 ? [a, b] : lv === 2 ? pick([[a, a, b], [a, b, b]]) : pick([[a, b, c], [a, a, b, b]]);
+      const n = unit.length * 2 + (unit.length === 2 ? 3 : 2), seq = Array.from({ length: n }, (_, i) => unit[i % unit.length]), gap = lv === 1 ? n - 1 : rnd(unit.length, n - 1), ans = seq[gap];
+      const u = unit.map((s) => HINH[s]).join(', ');
+      return mcw('Các hình xếp theo quy luật. Dấu ? là hình nào?', HINH[ans], Object.keys(HINH).filter((s) => s !== ans).map((s) => [HINH[s], 'Em đọc tên từng hình từ trái sang phải, xem nhóm nào lặp lại nhé.']), { visual: shapeSvg(seq, gap), p: { seq, gap, k: unit.length },
+        explain: `Nhóm lặp lại là: ${u}. Vậy dấu ? là ${HINH[ans]}.`, hints: ['Đọc tên các hình từ trái sang phải.', `Tìm nhóm hình lặp đi lặp lại. Nhóm này có ${unit.length} hình.`, `Nhóm lặp lại bắt đầu bằng ${HINH[unit[0]]}. Đọc tiếp nhóm đó tới dấu ?.`] });
+    }],
+    verify: (q) => { const { seq, gap } = q.p, ok = []; for (const s of Object.keys(HINH)) for (let k = 2; k <= 4; k++) { const t = seq.slice(); t[gap] = s; if (t.every((x, i) => i < k || x === t[i - k]) && !ok.includes(s)) ok.push(s); } return ok.length === 1 && HINH[ok[0]] === optVal(q); } });
+  const cubes = (hs) => SV(40 + hs.length * 40, 40 + Math.max(...hs) * 30, hs.map((h, i) => Array.from({ length: h }, (_, j) => { const x = 14 + i * 40, y = 26 + (Math.max(...hs) - 1 - j) * 30, c = 'stroke="#2e7a4b" stroke-width="1.5" stroke-linejoin="round"';
+    return `<rect x="${x}" y="${y}" width="28" height="28" fill="#cfe7d5" ${c}/><path d="M${x} ${y} l8 -8 h28 l-8 8 Z" fill="#e6f4e9" ${c}/><path d="M${x + 28} ${y} l8 -8 v28 l-8 8 Z" fill="#9fcbb0" ${c}/>`; }).join('')).join(''), 'Các cột khối lập phương');
+  L1.push({ id: 'x1n', name: 'Đếm khối lập phương', req: ['a9'],
+    gens: [(lv) => {
+      let hs; do { hs = Array.from({ length: lv === 1 ? 2 : 3 }, () => rnd(1, 4)); } while (hs.reduce((a, b) => a + b, 0) > 10 || new Set(hs).size === 1);
+      const sum = hs.reduce((a, b) => a + b, 0), mx = Math.max(...hs), ch = hs.length * mx - sum, more = lv === 3 || (lv === 2 && Math.random() < 0.4);
+      if (!more) return numw('Có tất cả bao nhiêu khối lập phương?', sum, [[sum - 1, 'Em đếm thiếu một khối, đếm lại từng cột nhé.'], [sum + 1, 'Em đếm dư một khối rồi.'], [hs.length, 'Đó là số cột. Đề hỏi số khối.']], { digits: 2, visual: cubes(hs), p: { hs, more }, explain: `Các cột có ${hs.join(', ')} khối. Tất cả: ${hs.join(' + ')} = ${sum} (khối).`, hints: ['Đếm số khối ở từng cột.', `Cột thứ nhất có ${hs[0]} khối.`, `${hs.join(' + ')} = ?`] });
+      return numw('Cần thêm ít nhất bao nhiêu khối lập phương để các cột cao bằng nhau?', ch, [[sum, 'Đó là số khối đang có. Đề hỏi cần THÊM bao nhiêu.'], [mx, 'Đó là số khối của cột cao nhất.']], { digits: 2, visual: cubes(hs), p: { hs, more }, explain: `Cột cao nhất có ${mx} khối. Các cột cần thêm: ${hs.map((h) => mx - h).join(' + ')} = ${ch} (khối).`, hints: ['Tìm cột cao nhất.', `Cột cao nhất có ${mx} khối. Mỗi cột thấp hơn cần thêm mấy khối?`, `${hs.map((h) => mx - h).join(' + ')} = ?`] });
+    }],
+    verify: (q) => { let n = 0; const m = Math.max(...q.p.hs); q.p.hs.forEach((h) => { for (let j = 0; j < m; j++) if (q.p.more ? j >= h : j < h) n++; }); return n === q.answer && n <= 10 && n > 0; } });
+
+  const tableSvg = (T) => SV(210, 160, T.map((r, i) => r.map((v, j) => { const x = 15 + j * 62, y = 12 + i * 46, tot = i === 2 || j === 2; if (i === 2 && j === 2) return ''; return `<rect x="${x}" y="${y}" width="56" height="40" rx="5" fill="${v === '?' ? '#fff2c8' : tot ? 'none' : '#cfe7d5'}" stroke="${tot ? '#8a8f98' : '#2e7a4b'}" stroke-width="1.5" ${tot ? 'stroke-dasharray="4 3"' : ''}/><text x="${x + 28}" y="${y + 27}" font-size="18" font-weight="700" text-anchor="middle" fill="${tot ? 'currentColor' : '#1d2a1b'}">${v}</text>`; }).join('')).join(''), 'Bảng số có tổng mỗi hàng, mỗi cột');
+  L2.push({ id: 'x2y', name: 'Bảng số bí ẩn', req: ['m12', 'm13'],
+    gens: [(lv) => {
+      const R = lv === 1 ? [5, 20] : [11, 45]; let a, b, c, d; do { [a, b, c, d] = [0, 0, 0, 0].map(() => rnd(...R)); } while (Math.max(a + b, c + d, a + c) > 99 || a === d || b === c);
+      const T = lv === 3 ? [['', b, a + b], ['', '?', c + d], [a + c, '', '']] : [['', b, a + b], ['?', d, ''], [a + c, '', '']], ans = lv === 3 ? d : c;
+      const s1 = `Hàng trên: ${a + b} − ${b} = ${a}`, s2 = `cột trái: ${a + c} − ${a} = ${c}`, s3 = `hàng dưới: ${c + d} − ${c} = ${d}`;
+      return numw('Ô nét đứt cuối mỗi hàng, mỗi cột là tổng của hai ô màu xanh trong hàng, cột đó. Tìm số ở ô có dấu ?.', ans, [[a, 'Đó là số ở ô trên bên trái. Còn phải tính tiếp.'], [lv === 3 ? c : a + c, lv === 3 ? 'Đó là số ở ô dưới bên trái. Còn một bước nữa.' : 'Đó là tổng của cả cột.']], { digits: 2, visual: tableSvg(T), p: { b, r1: a + b, c1: a + c, r2: c + d, three: lv === 3 },
+        explain: `${s1}; ${s2}${lv === 3 ? `; ${s3}` : ''}. Số cần tìm là ${ans}.`, hints: ['Bắt đầu từ hàng đã biết tổng và biết một ô.', `Hàng trên: ? + ${b} = ${a + b}. Tìm ô trên bên trái trước.`, `${s1}. Dùng số này cho cột trái: ${a + c} − ${a} = ?${lv === 3 ? ' Rồi tính hàng dưới.' : ''}`] });
+    }],
+    verify: (q) => { const p = q.p, sol = []; for (let a = 0; a < 100; a++) for (let c = 0; c < 100; c++) if (a + p.b === p.r1 && a + c === p.c1) sol.push(p.three ? p.r2 - c : c); return sol.length === 1 && sol[0] === q.answer; } });
+
+  L3.push({ id: 'x3r', name: 'Tìm chữ số bị xoá trong phép tính', req: ['c2'],
+    gens: [(lv) => {
+      const plus = Math.random() < 0.5; let x, y; do { x = rnd(120, 890); y = rnd(105, 780); } while (plus ? x + y > 999 : x - y < 100);
+      const z = plus ? x + y : x - y, X = [...String(x)], Y = [...String(y)], i = lv === 1 ? 2 : lv === 2 ? 1 : rnd(0, 1), j = 2;
+      const ans = lv === 3 ? Number(X[i]) + Number(Y[j]) : Number(X[i]);
+      const XX = X.map((d, k) => (k === i ? '☐' : d)).join(''), YY = Y.map((d, k) => (lv === 3 && k === j ? '☐' : d)).join(''), op = plus ? '+' : '−';
+      return numw(lv === 3 ? 'Hai chữ số trong phép tính bị xoá. Tổng của hai chữ số bị xoá là bao nhiêu?' : 'Một chữ số trong phép tính bị xoá. Chữ số đó là số nào?', ans, lv === 3 ? [[Number(X[i]), 'Đó mới là một chữ số. Đề hỏi tổng của hai chữ số.']] : [[ans - 1, 'Em kiểm tra lại phần nhớ.'], [ans + 1, 'Em kiểm tra lại phần nhớ.']].filter((t) => t[0] < 10), { digits: 2, visual: g.U.column(XX, op, YY).replace('</span></div>', `</span><span></span><span>${z}</span></div>`), p: { XX, YY, z, plus, two: lv === 3 },
+        explain: `Phép tính đúng: ${x} ${op} ${y} = ${z}. ${lv === 3 ? `Hai chữ số bị xoá là ${X[i]} và ${Y[j]}, tổng là ${ans}.` : `Chữ số bị xoá là ${ans}.`}`, hints: ['Tính từ hàng đơn vị sang hàng chục, rồi hàng trăm.', 'Ở mỗi hàng, hỏi: số nào cộng (hoặc trừ) thì ra chữ số ở kết quả? Nhớ phần nhớ của hàng trước.', `Thử lại: thay chữ số tìm được vào, tính xem có ra ${z} không.`] });
+    }],
+    verify: (q) => { const p = q.p, sol = []; for (let a = 0; a < 10; a++) for (let b = 0; b < (p.two ? 10 : 1); b++) { if (p.XX[0] === '☐' && !a) continue; const x = +p.XX.replace('☐', a), y = +p.YY.replace('☐', b); if ((p.plus ? x + y : x - y) === p.z) sol.push(p.two ? a + b : a); } return sol.length === 1 && sol[0] === q.answer; } });
+
+  L4.push({ id: 'x4n', name: 'Tính nhanh dãy cộng trừ xen kẽ', req: ['f13'],
+    gens: [(lv) => {
+      const d = lv === 1 ? 1 : lv === 2 ? pick([2, 5]) : pick([3, 4, 10]), k = lv === 1 ? rnd(4, 5) : rnd(6, 12), start = d * (2 * k - 1) + rnd(0, 9) * (lv === 1 ? 1 : d), n = 2 * k;
+      const v = Array.from({ length: n }, (_, i) => start - i * d), S = k * d, long = n > 8, show = long ? [...v.slice(0, 4).map((x, i) => (i ? (i % 2 ? ' − ' : ' + ') : '') + fmt(x)), ' + … + ', `${fmt(v[n - 2])} − ${fmt(v[n - 1])}`].join('') : v.map((x, i) => (i ? (i % 2 ? ' − ' : ' + ') : '') + fmt(x)).join('');
+      return numw(`Tính nhanh: ${show}`, S, [[d, 'Đó mới là kết quả của một cặp.'], [n * d, 'Đó là em nhân với số số hạng. Phải nhân với số CẶP (chia đôi).'], [S - d, 'Em đếm thiếu một cặp.'], [S + d, 'Em đếm dư một cặp.']], { digits: 4, p: { start, d, n }, explain: `Ghép từng cặp: ${v[0]} − ${v[1]} = ${d}. Dãy có ${n} số nên có ${n} : 2 = ${k} cặp. Kết quả: ${k} × ${d} = ${S}.`,
+        hints: ['Đừng tính từ trái sang phải. Ghép hai số cạnh nhau thành một cặp.', `Mỗi cặp bằng ${d}. Dãy có bao nhiêu cặp?${long ? ` Số số hạng = (${v[0]} − ${v[n - 1]}) : ${d} + 1 = ${n}.` : ''}`, `Có ${k} cặp, mỗi cặp bằng ${d}: ${k} × ${d} = ?`] });
+    }],
+    verify: (q) => { let s = 0; for (let i = 0; i < q.p.n; i++) s += (i % 2 ? -1 : 1) * (q.p.start - i * q.p.d); return s === q.answer && q.p.start - (q.p.n - 1) * q.p.d >= 0; } });
+  const EXT = {};
+  const extreme = (n, big, par) => { const key = n + '|' + big + '|' + par; if (EXT[key]) return EXT[key]; const lo = 10 ** (n - 1), hi = 10 ** n - 1; for (let x = big ? hi : lo; ; x += big ? -1 : 1) if (new Set(String(x)).size === n && (par === null || x % 2 === par)) return (EXT[key] = x); };
+  L4.push({ id: 'x4o', name: 'Số lớn nhất, bé nhất theo điều kiện', req: ['f3', 'f7'],
+    gens: [(lv) => {
+      const n = lv === 1 ? 5 : pick([5, 6]), big = Math.random() < 0.5, par = lv === 1 ? null : pick([0, 1]), W5 = { 5: 'năm', 6: 'sáu' }[n], ten = (b) => `${par === null ? '' : par ? ' lẻ' : ' chẵn'} ${b ? 'lớn nhất' : 'bé nhất'} có ${W5} chữ số khác nhau`;
+      const A = extreme(n, true, par), B = extreme(n, false, par), diff = lv === 3, ans = diff ? A - B : big ? A : B, plain = par === null ? (big ? 10 ** n - 1 : 10 ** (n - 1)) : big ? 10 ** n - (par ? 1 : 2) : 10 ** (n - 1) + par;
+      return numw(diff ? `Tính hiệu của số${ten(true)} và số${ten(false)}.` : `Viết số${ten(big)}.`, ans, diff ? [[A, 'Đó là số lớn nhất. Còn phải trừ đi số bé nhất.']] : [[plain, 'Các chữ số phải KHÁC NHAU.'], [big ? B : A, big ? 'Đó là số bé nhất.' : 'Đó là số lớn nhất.']], { digits: 6, p: { n, big, par, diff },
+        explain: diff ? `Số lớn nhất: ${fmt(A)}. Số bé nhất: ${fmt(B)}. Hiệu: ${fmt(A)} − ${fmt(B)} = ${fmt(ans)}.` : `Chọn chữ số ${big ? 'lớn' : 'bé'} nhất có thể từ hàng cao nhất sang phải, không lặp lại${big ? '' : ', chữ số đầu khác 0'}${par === null ? '' : par ? ', chữ số cuối là số lẻ' : ', chữ số cuối là số chẵn'}: ${fmt(ans)}.`,
+        hints: ['Chọn chữ số cho hàng cao nhất trước, rồi lần lượt sang phải.', `Muốn số lớn nhất thì chọn 9, 8, 7…; muốn bé nhất thì chọn 1, 0, 2, 3…${par === null ? '' : ' Chú ý chữ số hàng đơn vị phải ' + (par ? 'lẻ.' : 'chẵn.')}`, diff ? `Số lớn nhất là ${fmt(A)}, số bé nhất là ${fmt(B)}. Lấy số lớn trừ số bé.` : `Bốn chữ số đầu là ${fmt(String(ans).slice(0, 4)).replace(' ', '')}. Tìm tiếp các chữ số còn lại.`] });
+    }],
+    verify: (q) => { const p = q.p, fits = (x) => new Set(String(x)).size === p.n && (p.par === null || x % 2 === p.par); const f = (big) => { let ds = [], used = {}; const go = (k) => { if (k === p.n) return fits(+ds.join('')); for (let i = 0; i < 10; i++) { const d = big ? 9 - i : i; if (used[d] || (!k && !d)) continue; used[d] = 1; ds.push(d); if (go(k + 1)) return true; ds.pop(); used[d] = 0; } return false; }; go(0); return +ds.join(''); }; return q.answer === (p.diff ? f(true) - f(false) : f(p.big)); } });
+
+  L5.push({ id: 'x5o', name: 'Số dư trong phép chia số thập phân', req: ['i11'],
+    gens: [(lv) => {
+      const dp = lv === 1 ? 1 : 2, m = 10 ** dp; let b, A; do { b = lv === 3 ? rnd(12, 45) : rnd(3, 9); A = rnd(b * m, b * m * (lv === 3 ? 4 : 9)); } while (A % b === 0 || A % 10 === 0);
+      const q0 = Math.floor(A / b), r = A % b, ans = r / m, wn = dp === 1 ? 'một chữ số' : 'hai chữ số';
+      return numw(`Thực hiện phép chia ${vd(A / m)} : ${b}, thương chỉ lấy đến ${wn} ở phần thập phân. Số dư của phép chia là bao nhiêu?`, ans, [[r, `Chữ số cuối của số bị chia ở hàng ${dp === 1 ? 'phần mười' : 'phần trăm'}, nên số dư là ${vd(ans)}, không phải ${r}.`], [r / (m * 10), 'Em dóng lại dấu phẩy của số bị chia xuống số dư nhé.']], { dec: true, digits: 5, p: { A, b, m },
+        explain: `${vd(A / m)} : ${b} = ${vd(q0 / m)} (dư ${vd(ans)}). Thử lại: ${vd(q0 / m)} × ${b} + ${vd(ans)} = ${vd(A / m)}.`, hints: ['Đặt tính chia như bình thường. Số dư phải dóng theo dấu phẩy của số bị chia.', `Thương là ${vd(q0 / m)}.`, `Số dư = số bị chia − thương × số chia = ${vd(A / m)} − ${vd(q0 / m)} × ${b} = ?`] });
+    }],
+    verify: (q) => { const { A, b, m } = q.p; let r = A; while (r >= b) r -= b; return Math.abs(r / m - q.answer) < 1e-9 && r > 0; } });
+
   const LIST = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5 };
   Object.values(LIST).forEach((arr) => arr.forEach((t) => { t.chu = 'Thử thách của Mít'; t.sgk = 'Bài nâng cao'; t.challenge = true; }));
   g.THUTHACH = LIST;
