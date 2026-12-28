@@ -70,7 +70,7 @@
   const step = (lines) => '<ol class="hint-steps">' + lines.map((l) => `<li>${l}</li>`).join('') + '</ol>';
   const ask = (cho, hoi) => `Đề cho biết: ${cho}. Đề hỏi: ${hoi}.`;
 
-  const NAMES = ['An', 'Bình', 'Lan', 'Hoa', 'Minh', 'Nam', 'Mai', 'Tú', 'Hà', 'Khoa'];
+  const NAMES = ['An', 'Bình', 'Lan', 'Hoa', 'Minh', 'Mai'];   /* ít tên để đủ tệp giọng thu sẵn (tools/xuat-cau-thu-thach.js) */
   const two = () => { const a = pick(NAMES); let b; do { b = pick(NAMES); } while (b === a); return [a, b]; };
   const THU = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
   const ROMAN = (n) => [['X', 10], ['IX', 9], ['V', 5], ['IV', 4], ['I', 1]].reduce((a, [r, v]) => { while (n >= v) { a.s += r; n -= v; } return a; }, { s: '' }).s;
@@ -761,7 +761,7 @@
     /* ---- Bổ sung 2026-12-11 theo đề cuối học kì 1 thật (bộ Kết nối tri thức) và báo cáo "Nâng cao Toán 3 theo đề thật". Câu tự soạn. ---- */
     { id: 'x3j', name: 'Gấp lên, giảm đi rồi tính cả hai', req: ['c11', 'c12'],
       gens: [(lv) => {
-        const [A, B] = two(), it = pick(['viên bi', 'quyển truyện', 'bông hoa', 'cái kẹo', 'con tem']);
+        const [A, B] = pick([['An', 'Bình'], ['Lan', 'Minh'], ['Hoa', 'Mai']]), it = pick(['viên bi', 'bông hoa', 'con tem']);
         const up = Math.random() < 0.5, ak = lv === 1 ? 'one' : lv === 2 ? 'sum' : 'diff';
         let a, k, o;
         do { k = rnd(2, lv === 1 ? 5 : 9); a = up ? rnd(lv === 3 ? 100 : 12, lv === 1 ? 50 : lv === 2 ? 99 : 300) : k * rnd(lv === 1 ? 3 : 6, lv === 3 ? 120 : 30); o = up ? a * k : a / k; }

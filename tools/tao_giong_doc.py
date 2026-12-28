@@ -89,8 +89,11 @@ def main():
             print(f"{i + 1}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
 
 def write_index():
-    hs = sorted(f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3"))
-    json.dump(hs, open(os.path.join(ROOT, "index.json"), "w"), separators=(",", ":"))
+    # gộp với danh sách cũ: bản tải về có thể không kèm tệp mp3 (sparse checkout), không được làm mất câu đã thu
+    p = os.path.join(ROOT, "index.json")
+    cu = json.load(open(p)) if os.path.exists(p) else []
+    hs = sorted(set(cu) | {f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3")})
+    json.dump(hs, open(p, "w"), separators=(",", ":"))
 
 if __name__ == "__main__":
     main()

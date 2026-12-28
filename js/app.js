@@ -699,7 +699,7 @@
       ${weak.length ? `<section class="tip"><b>Mít gợi ý ôn lại:</b> ${weak.map((w) => `<button class="link" data-act="start" data-t="${w.t.id}">${esc(w.t.name)}</button>`).join(' · ')}</section>` : ''}
       ${yard(p)}
       <section class="block" id="exams"><h2>Ôn thi học kì 1 · ${G.name}</h2><p class="sub">Đề mới mỗi lần làm, câu hỏi trộn từ nhiều bài, chấm điểm thang 10.</p>
-        <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><img class="t-ico" src="img/ai/bai/de-${e.id.replace(/^l\d-/, '').replace(/^mt-/, 'ck-').replace('gk-ta', 'ck-ta')}.webp" width="56" height="56" alt="" loading="lazy" onerror="this.remove()"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${e.matrix ? ' · 5 phần cơ bản, 3 phần hiểu bài, 2 phần nâng cao' : ''}${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div></section>
+        <div class="exam-grid">${EXAMS.map((e) => { const h = (p.history || []).filter((x) => x.exam === e.id); const best = h.length ? Math.max(...h.map((x) => x.mark)) : null; return `<button class="exam ${SUBJECTS[e.subj].color}" data-act="exam" data-e="${e.id}"><img class="t-ico" src="img/ai/bai/de-${e.id.replace(/^l\d-/, '').replace(/^mt-/, 'ck-').replace('gk-ta', 'ck-ta')}.webp" width="56" height="56" alt="" loading="lazy" onerror="this.remove()"><b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${e.matrix ? ' · 5 phần cơ bản, 3 phần hiểu bài, 2 phần nâng cao' : ''}${best !== null ? ` · cao nhất ${best} điểm` : ''}</small></button>`; }).join('')}</div>${tlCards(p)}</section>
       <section class="block stickers" id="stickers"><h2>Bộ sưu tập nhãn dán <small>${(p.stickers || []).length}/${STICKERS.length}</small></h2><p class="sub">Mỗi lượt đúng từ 7/10 câu trở lên, em nhận một nhãn dán mới.</p>
         <div class="sticker-grid">${(p.stickers || []).map((k) => `<span class="st on">${stImg(k)}</span>`).join('')}${'<span class="st"></span>'.repeat(Math.min(6, STICKERS.length - (p.stickers || []).length))}</div></section>
       ${badgeBox(p)}
@@ -834,6 +834,7 @@
       ${R.cert !== undefined ? `<div class="cert-offer"><img src="img/ai/huy/phuong.webp" width="64" height="64" alt=""><p><b>Em được Mít trao giấy khen!</b><br><small>Đạt ${R.mark} điểm đề ôn cuối kì. Ba mẹ có thể in ra để khen em.</small></p><button class="btn" data-act="cert" data-i="${R.cert}">Xem giấy khen</button></div>` : ''}
       ${friendsCheer(R.score * 7 + R.total, R.score / R.total < 0.7)}
       ${R.sticker ? `<div class="new-sticker">${stImg(R.sticker, 'Nhãn dán mới')}<p><b>Em nhận được một nhãn dán mới!</b><br><small>Xem bộ sưu tập ở trang chủ.</small></p></div>` : ''}
+      ${exam && /(^|-)(ck|mt)-/.test(R.again.extra.examId || '') ? `<div class="tip"><b>✍️ Còn phần viết và tự luận.</b> Đề thi thật ở trường có cả phần này. <button class="btn small" data-act="tl-mo" data-s="${R.subj}">Làm phần tự luận</button></div>` : ''}
       <div class="row center"><button class="btn" data-act="again">${exam ? 'Làm đề khác' : 'Làm lượt mới'}</button><button class="ghost" data-act="${R.subj ? 'subject' : 'home'}" data-s="${R.subj || ''}">Chọn bài khác</button></div></section>
       ${wrong.length ? `<section class="block"><h2>Xem lại câu sai</h2><ol class="review">${wrong.map((w) => `<li><div class="rq">${esc(w.q.q)}</div>${w.q.passage ? `<div class="rp">Bài đọc: ${esc(w.q.passage.title)}</div>` : ''}${w.q.visual ? `<div class="visual small">${w.q.visual}</div>` : ''}<div>Em chọn: <span class="bad-t">${w.given === undefined || w.given === null ? '(bỏ trống)' : esc(w.given)}</span> · Đáp án: <span class="good-t">${showAns(w.q)}</span></div><div class="rx">${esc(w.q.explain || '')}</div></li>`).join('')}</ol></section>` : ''}
     </main>`;
@@ -848,6 +849,79 @@
         <div class="cert-why">Đã đạt <b>${c.mark} điểm</b> (loại ${rank}) trong<br>${esc(c.title)}</div>
         <div class="cert-date">Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}</div></div></section>
       <p class="sub noprint">Mẹo: khi in, chọn khổ giấy A4 nằm ngang, bật “In hình nền”.</p></main>`; };
+  /* ---------- Phần viết và tự luận (js/tu-luan.js) ----------
+     S.tl = đề đang làm: { gr, subj, name, phut, tasks, bai, dap, giay, xem, diem, mark }. Bài đang viết dở được giữ trên máy theo từng bé, lớp, môn. */
+  const TL = window.TULUAN;
+  const tlKey = (gr, subj) => `hcm-tl-${(me() || {}).id}-${gr}-${subj}`;
+  const tlGiu = () => { const t = S.tl; if (t && !t.mark && t.mark !== 0) try { localStorage.setItem(tlKey(t.gr, t.subj), JSON.stringify(t)); } catch (e) { } };
+  const tlBo = (t) => { try { localStorage.removeItem(tlKey(t.gr, t.subj)); } catch (e) { } };
+  const tlMoi = (subj) => { const t = TL.make(G.id, subj); return Object.assign(t, { bai: t.tasks.map((x) => (x.kind === 'tu' ? x.sents.map(() => '') : '')), dap: t.tasks.map(() => ''), diem: t.tasks.map((x) => x.tieu.map(() => null)), giay: false, xem: false }); };
+  const tlMo = (subj, moi) => {
+    if (overLimit()) return go('home', { limitMsg: true });
+    let t = null; if (!moi) try { t = JSON.parse(localStorage.getItem(tlKey(G.id, subj)) || 'null'); } catch (e) { }
+    return go('tuluan', { tl: t && t.tasks && t.gr === G.id ? t : tlMoi(subj) });
+  };
+  const tlBest = (p, subj) => { const h = (p.tl || []).filter((x) => x.g === G.id && x.s === subj); return h.length ? Math.max(...h.map((x) => x.m)) : null; };
+  const tlCards = (p) => `<h3 class="tl-h">Phần viết và tự luận</h3><p class="sub">Bài giải Toán, chính tả, đoạn văn, bài văn và viết câu Tiếng Anh. Có bài mẫu và bảng chấm điểm cho ba mẹ.</p>
+        <div class="exam-grid">${Object.keys(SUBJECTS).map((k) => { const best = tlBest(p, k); return `<button class="exam ${SUBJECTS[k].color}" data-act="tl-mo" data-s="${k}"><img class="t-ico" src="img/ai/bai/de-ck-${k}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><b>Tự luận · ${SUBJECTS[k].name}</b><small>${{ toan: 'Trình bày bài giải', tv: G.id === 1 ? 'Chép câu, nghe viết từ, viết câu' : G.id <= 3 ? 'Chính tả và viết đoạn văn' : 'Viết đoạn văn, bài văn', ta: G.id === 1 ? 'Nghe viết từ, viết câu' : 'Nghe viết và viết đoạn ngắn' }[k]}</small><small>${best === null ? 'Chưa làm' : 'Điểm cao nhất: ' + best}</small></button>`; }).join('')}</div>`;
+  /* Điểm một tiêu chí: máy chấm (khi bé gõ trên máy), hoặc mức người lớn chọn 0 / 0,5 / 1 */
+  const tlMay = (t, k, j) => !t.giay && t.tasks[k].tieu[j][2] === 'may';
+  const tlDiem = (t, k, j) => (tlMay(t, k, j) ? TL.mayCham(t.tasks[k], t.bai[k], t.dap[k]) : (t.diem[k][j] || 0) * t.tasks[k].tieu[j][1]);
+  const tlThieu = (t) => t.tasks.reduce((n, x, k) => n + x.tieu.filter((_, j) => !tlMay(t, k, j) && t.diem[k][j] === null).length, 0);
+  const tlTong = (t) => { let d = 0, m = 0; t.tasks.forEach((x, k) => x.tieu.forEach((c, j) => { d += tlDiem(t, k, j); m += c[1]; })); return Math.round(d / m * 20) / 2; };
+  const soVN = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  const doanVan = (x) => String(x).split(/\n+/).filter((y) => y.trim()).map((y) => `<p>${esc(y)}</p>`).join('');
+  const WRITE = 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"';
+  const tlNghe = (x, k) => `<div class="tl-nghe">${x.sents.map((_, i) => `<button class="chip" data-act="tl-nghe" data-k="${k}" data-i="${i}">🔊 ${x.kind === 'tu' ? 'Từ' : 'Câu'} ${i + 1}</button>`).join('')}${x.en ? `<button class="chip" data-act="tl-cham">🐢 ${S.tl.cham ? 'Đang đọc chậm' : 'Đọc chậm'}</button>` : ''}</div>`;
+  const tlLam = (t, x, k) => {
+    const area = (rows, ph) => `<textarea class="tl-bai" data-tl="${k}" rows="${rows}" ${WRITE} lang="${x.en ? 'en' : 'vi'}" placeholder="${ph}" aria-label="Bài làm phần ${k + 1}">${esc(t.bai[k])}</textarea>`;
+    let h = `<p class="tl-de">${esc(x.de)} <button class="link" data-act="tl-doc" data-k="${k}">🔊 Đọc đề</button></p>`;
+    if (x.visual) h += `<div class="visual">${x.visual}</div>`;
+    if (x.kind === 'chep') h += `<div class="tl-chep">${x.sents.map((y) => `<p>${esc(y)}</p>`).join('')}</div>`;
+    if (x.kind === 'ct' || x.kind === 'tu') h += tlNghe(x, k);
+    if (x.goiy) h += `<details class="tl-goiy"><summary>💡 Gợi ý cho em</summary><ul>${x.goiy.map((y) => `<li${x.en ? ' lang="en"' : ''}>${esc(y)}</li>`).join('')}</ul></details>`;
+    if (t.giay) return h;
+    if (x.kind === 'tu') return h + `<div class="tl-tu">${x.sents.map((_, i) => `<label>${i + 1}. <input data-tl="${k}" data-i="${i}" value="${esc(t.bai[k][i])}" ${WRITE}></label>`).join('')}</div>`;
+    if (x.kind === 'toan') return h + (x.phep ? `<div class="tl-dap"><label>Phép tính: <input data-tl="${k}" value="${esc(t.bai[k])}" ${WRITE} placeholder="Em viết phép tính"></label></div>` : area(5, 'Bài giải: viết câu lời giải rồi viết phép tính ở dòng dưới')) + `<div class="tl-dap"><label>${x.phep ? 'Kết quả' : 'Đáp số'}: <input class="so" data-tl-dap="${k}" inputmode="decimal" value="${esc(t.dap[k])}" ${WRITE}></label> ${esc(x.unit)}</div>`;
+    return h + area(x.bai ? 14 : x.kind === 'viet' ? 6 : 4, x.kind === 'viet' ? 'Em viết ở đây' : 'Em viết lại ở đây') + (x.kind === 'viet' ? `<p class="note tl-dem" data-dem="${k}">${tlDem(x, t.bai[k])}</p>` : '');
+  };
+  const tlDem = (x, bai) => { const r = TL.soiViet(x, bai); return `${r.n} câu · ${r.chu} ${x.en ? 'từ' : 'chữ'} <small>(đề cần ${x.max > x.min ? `${x.min} đến ${x.max}` : x.max ? x.min : `ít nhất ${x.min}`} câu)</small>`; };
+  const tlXem = (t, x, k) => {
+    let h = `<p class="tl-de">${esc(x.de)}</p>`;
+    if (x.visual) h += `<div class="visual">${x.visual}</div>`;
+    if (!t.giay && x.kind === 'tu') h += `<ul class="tl-soat">${x.sents.map((w, i) => { const ok = TL.nfc(t.bai[k][i]).toLowerCase() === TL.nfc(w).toLowerCase(); return `<li>${ok ? '✅' : '❌'} <b>${esc(w)}</b>${ok ? '' : ` <span class="bad-t">${esc(t.bai[k][i] || '(bỏ trống)')}</span>`}</li>`; }).join('')}</ul>`;
+    else if (!t.giay && (x.kind === 'ct' || x.kind === 'chep')) { const r = TL.soCT(TL.deCT(x)[0], t.bai[k]);
+      h += `<h4>Bài của em</h4><div class="tl-cua">${doanVan(t.bai[k]) || '<p class="note">(chưa viết)</p>'}</div><h4>Bài đúng ${r.loi ? `<small>${[r.sai ? `${r.sai} chỗ tô đỏ em viết sai hoặc thiếu` : '', r.thua ? `em viết thừa ${r.thua} từ` : ''].filter(Boolean).join(', ')}</small>` : '<small>em viết đúng hết!</small>'}</h4><p class="tl-mau">${r.tu.map((y, i) => `${i && !/^[.,!?;:]$/.test(y.w) ? ' ' : ''}${y.ok ? esc(y.w) : `<mark>${esc(y.w)}</mark>`}`).join('')}</p>`; }
+    else if (!t.giay) h += `<h4>Bài của em</h4><div class="tl-cua">${doanVan(t.bai[k]) || '<p class="note">(chưa viết)</p>'}${x.kind === 'toan' ? `<p>${x.phep ? 'Kết quả' : 'Đáp số'}: <b>${esc(t.dap[k] || '…')}</b> ${/\p{L}/u.test(t.dap[k]) ? '' : esc(x.unit)} ${TL.dapDung(x, t.dap[k]) ? '✅' : '❌'}</p>` : ''}</div>`;
+    if (x.kind === 'viet' && !t.giay) { const r = TL.soiViet(x, t.bai[k]); h += `<p class="note">${r.n} câu · ${r.chu} ${x.en ? 'từ' : 'chữ'}${r.nhac.length ? '' : r.n ? ' · Mít không thấy lỗi viết hoa hay dấu câu.' : ''}</p>${r.nhac.length ? `<ul class="tl-nhac">${r.nhac.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>` : ''}`; }
+    if (t.giay && x.sents) h += `<h4>Bài đúng</h4><p class="tl-mau">${x.kind === 'tu' ? x.sents.map(esc).join(' · ') : esc(x.sents.join(' '))}</p>`;
+    if (x.kind === 'toan') h += `<h4>${x.phep ? 'Phép tính đúng' : 'Bài giải mẫu'}</h4><div class="tl-mau giai">${x.giai.map(([l, p]) => `${l ? `<p>${esc(l)}:</p>` : ''}<p class="pt">${esc(p)}</p>`).join('')}<p class="ds">${x.phep ? 'Kết quả' : 'Đáp số'}: ${esc(x.dapso)}</p></div>`;
+    if (x.mau) h += `<details class="tl-goiy"><summary>📖 Xem bài mẫu</summary><div class="tl-mau">${doanVan(x.mau)}</div>${x.en ? `<button class="chip" data-act="tl-mau" data-k="${k}">🔊 Nghe bài mẫu</button>` : ''}<p class="note">Bài mẫu để tham khảo cách viết, em không cần viết giống.</p></details>`;
+    h += `<h4>Chấm điểm</h4><ul class="tl-tieu">${x.tieu.map((c, j) => `<li><span>${esc(c[0])} <small>(${soVN(c[1])} điểm)</small></span>${tlMay(t, k, j) ? `<b class="tl-may">Mít chấm: ${soVN(tlDiem(t, k, j))}</b>` : `<span class="seg">${[[0, 'Chưa'], [0.5, 'Gần được'], [1, 'Tốt']].map(([v, n]) => `<button class="${t.diem[k][j] === v ? 'on' : ''}" aria-pressed="${t.diem[k][j] === v}" data-act="tl-cham-diem" data-k="${k}" data-j="${j}" data-v="${v}" ${t.mark !== undefined ? 'disabled' : ''}>${n}</button>`).join('')}</span>`}</li>`).join('')}</ul>`;
+    return h;
+  };
+  V.tuluan = () => {
+    const t = S.tl, thieu = t.xem ? tlThieu(t) : 0;
+    if (S.tlIn) return tlSheet(t);
+    return `${header()}<main class="wrap tl"><button class="back" data-act="home">← Về trang chủ</button><h1 class="page-title ${SUBJECTS[t.subj].color}">${esc(t.name)}</h1>
+      ${t.mark !== undefined ? `<section class="result card">${mascot(t.mark >= 7 ? 'cheer' : 'calm', 100)}<h1>${soVN(t.mark)} điểm</h1><p>${t.mark >= 9 ? 'Bài viết rất tốt!' : t.mark >= 7 ? 'Em làm tốt lắm!' : 'Em xem lại bài mẫu rồi thử đề mới nhé.'} Điểm phần viết được ghi riêng, không cộng vào điểm trắc nghiệm.</p><div class="row center"><button class="btn" data-act="tl-moi">Làm đề khác</button><button class="ghost" data-act="home">Về trang chủ</button></div></section>`
+        : t.xem ? '<p class="sub">Ba mẹ cùng em so với bài mẫu rồi chọn mức cho từng tiêu chí. Phần có đáp án thì Mít đã chấm sẵn.</p>'
+          : `<p class="sub">Khoảng ${t.phut} phút, em cứ làm từ từ. Bài viết dở được giữ trên máy này.</p>
+      <div class="row"><span class="seg"><button class="${t.giay ? '' : 'on'}" data-act="tl-giay" data-v="0">⌨️ Gõ trên máy</button><button class="${t.giay ? 'on' : ''}" data-act="tl-giay" data-v="1">✏️ Viết ra giấy</button></span><button class="ghost small" data-act="tl-in">🖨️ In đề</button><button class="ghost small" data-act="tl-moi">Đổi đề khác</button></div>`}
+      ${t.tasks.map((x, k) => `<section class="card tl-phan"><h2>${t.tasks.length > 1 ? `Bài ${k + 1}` : 'Đề bài'}${x.title && t.xem ? ` · ${esc(x.title)}` : ''}</h2>${t.xem ? tlXem(t, x, k) : tlLam(t, x, k)}</section>`).join('')}
+      ${t.mark !== undefined ? '' : t.xem ? `<div class="row center"><button class="btn" data-act="tl-luu" ${thieu ? 'disabled' : ''}>Lưu điểm</button>${thieu ? `<span class="note">Còn ${thieu} tiêu chí chưa chọn mức.</span>` : ''}<button class="ghost" data-act="tl-sua">← Sửa bài</button></div>`
+        : `<div class="row center"><button class="btn" data-act="tl-nop">${t.giay ? 'Em viết xong, xem bài mẫu' : 'Nộp bài'}</button></div>`}
+    </main>`;
+  };
+  /* Bản in: đề và dòng kẻ để viết tay; trang cuối là đáp án, bài mẫu, bảng chấm. Chính tả in ở trang cuối để ba mẹ đọc cho bé viết */
+  const tlSheet = (t) => {
+    const ke = (n) => `<div class="ke">${'<i></i>'.repeat(n)}</div>`, dong = (x) => (x.kind === 'toan' ? (x.phep ? 2 : 6) : x.kind === 'viet' ? (x.bai ? 26 : x.max <= 2 ? 3 : Math.min(16, x.max * 2)) : x.kind === 'tu' ? 2 : 2 + Math.ceil(x.sents.join(' ').length / 45));
+    return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="tl-in-dong">← Quay lại bài</button><button class="btn" data-act="print">In phiếu</button></div>
+      <article class="sheet tl-sheet"><header class="sheet-head"><div><b>${esc(t.name.toUpperCase())}</b><br><span>Thời gian: khoảng ${t.phut} phút</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${t.gr}…… &nbsp; Ngày: ……/……/……</div></header>
+      <ol class="sheet-q">${t.tasks.map((x) => `<li class="pq"><div class="q">${esc(x.kind === 'ct' || x.kind === 'tu' ? 'Nghe đọc và viết lại.' : x.de)}</div>${x.visual ? `<div class="visual">${x.visual}</div>` : ''}${x.kind === 'chep' ? `<p>${esc(x.sents.join(' '))}</p>` : ''}${x.goiy ? `<ul class="tl-gy">${x.goiy.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>` : ''}${ke(dong(x))}</li>`).join('')}</ol>
+      <section class="answers"><h3>Dành cho ba mẹ</h3><ol>${t.tasks.map((x) => `<li>${x.sents && x.kind !== 'chep' ? `<b>Đọc cho bé viết:</b> ${esc(x.sents.join(x.kind === 'tu' ? ', ' : ' '))}` : ''}${x.kind === 'toan' ? x.giai.map(([l, p]) => `${l ? esc(l) + ': ' : ''}${esc(p)}`).join('<br>') + `<br><b>Đáp số: ${esc(x.dapso)}</b>` : ''}${x.mau ? `<b>Bài mẫu:</b> ${doanVan(x.mau)}` : ''}${x.tieu.map((c) => `<div>☐ ${esc(c[0])} (${soVN(c[1])} điểm)</div>`).join('')}</li>`).join('')}</ol><p>Cộng điểm các ô, chia cho ${soVN(t.tasks.reduce((a, x) => a + x.tieu.reduce((b, c) => b + c[1], 0), 0))} rồi nhân 10 để ra điểm thang 10.</p></section></article></main>`;
+  };
+
   V.worksheet = () => {
     const W = S.ws || { subj: 'toan', picked: [], n: 10 };
     const sub = SUBJECTS[W.subj];
@@ -901,7 +975,8 @@
       return `<section class="card kid"><header><span class="big-av">${avImg(p.avatar)}</span><div><h2>${esc(p.name)}</h2><small>${tot.n} câu đã làm · ${tot.n ? Math.round(tot.c / tot.n * 100) : 0}% đúng · hôm nay học ${usedMin(p)} phút · ${streak(p)} ngày liên tiếp · ${p.mit || 0} múi mít · ${Object.values(p.cups || {}).filter((c) => c.best).length} cúp thử thách</small><label class="kid-grade">Đang học <select data-act="kid-grade" data-id="${p.id}">${READY.map((x) => `<option value="${x.id}" ${gradeOf(p).id === x.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label></div></header>
         <div class="kid-grid"><div>${weekBox(p)}<h3>Theo chủ đề</h3><table class="stat"><thead><tr><th>Bài</th><th>Đúng</th><th>Bậc</th><th>Ôn</th></tr></thead><tbody>${EVERY.map((t) => { const s = topicStat(p, t.id); return s.n ? `<tr><td>${({ toan: 'Toán', tv: 'Tiếng Việt', ta: 'Tiếng Anh' })[t.subj]} ${t.grade}: ${esc(t.name)}<small class="sgk"> · ${esc(t.sgk || '')}</small></td><td class="num">${Math.round(s.c / s.n * 100)}%</td><td>${lvTag(s.lv)}</td><td class="num">${s.due ? (CM.isDue(s, Date.now()) ? '<b>đến hạn</b>' : new Date(s.due + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })) : ''}</td></tr>` : ''; }).join('') || '<tr><td colspan="4">Bé chưa làm bài nào.</td></tr>'}</tbody></table></div>
         <div><h3>Cần ôn thêm</h3>${weak.filter((w) => w.s.c / w.s.n < 0.8).map((w) => `<p>• ${esc(w.t.name)} <small>(${Math.round(w.s.c / w.s.n * 100)}% đúng)</small></p>`).join('') || '<p class="note">Chưa có chủ đề nào yếu (cần ít nhất 5 câu mỗi chủ đề để đánh giá).</p>'}
-        <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}</div></div>
+        <h3>Lượt gần đây</h3>${hist.map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${esc(h.title)} · <b>${h.exam ? h.mark + ' điểm' : h.score + '/' + h.total}</b></p>`).join('') || '<p class="note">Chưa có.</p>'}
+        ${(p.tl || []).length ? `<h3>Phần viết và tự luận</h3>${p.tl.slice(-6).reverse().map((h) => `<p class="h">${new Date(h.t).toLocaleDateString('vi-VN')} · ${({ toan: 'Toán', tv: 'Tiếng Việt', ta: 'Tiếng Anh' })[h.s]} ${h.g} · <b>${soVN(h.m)} điểm</b></p>`).join('')}` : ''}</div></div>
         ${quaParent(p)}
         <div class="kid-school"><h3>Lớp, trường và bảng xếp hạng</h3>${schoolFields(p, p.id)}
           <label class="ck"><input type="checkbox" data-act="kid-rank" data-id="${p.id}" ${p.rank ? 'checked' : ''} ${Cloud.user ? '' : 'disabled'}> Cho ${esc(p.name)} có tên trên bảng xếp hạng ${gradeOf(p).name.toLowerCase()}</label>
@@ -1196,6 +1271,19 @@
         render(); return window.scrollTo(0, 0);
       }
       case 'ws-back': S.ws.sheet = null; return render();
+      case 'tl-mo': return tlMo(b.dataset.s);
+      case 'tl-moi': { const t = S.tl, viet = t.mark === undefined && !t.xem && (t.bai.flat().some(Boolean) || t.dap.some(Boolean)); if (viet && !confirm('Đổi đề thì bài đang viết sẽ mất. Em có chắc không?')) return; tlBo(t); return tlMo(t.subj, true); }
+      case 'tl-giay': S.tl.giay = b.dataset.v === '1'; tlGiu(); return render();
+      case 'tl-in': stopRead(); S.tlIn = true; render(); window.scrollTo(0, 0); return;
+      case 'tl-in-dong': S.tlIn = false; return render();
+      case 'tl-cham': S.tl.cham = !S.tl.cham; b.textContent = `🐢 ${S.tl.cham ? 'Đang đọc chậm' : 'Đọc chậm'}`; return;
+      case 'tl-nghe': { const x = S.tl.tasks[+b.dataset.k], y = x.sents[+b.dataset.i]; stopRead(); return x.en ? speakEn(y, S.tl.cham) : speak(y); }
+      case 'tl-doc': stopRead(); return speak(S.tl.tasks[+b.dataset.k].de);
+      case 'tl-mau': stopRead(); return speakEn(S.tl.tasks[+b.dataset.k].mau);
+      case 'tl-nop': { const t = S.tl; if (!t.giay && !t.bai.flat().some((x) => x.trim()) && !t.dap.some((x) => x.trim())) { toast('Em viết bài trước đã nhé. Nếu viết ra giấy thì chọn “Viết ra giấy”.', 3500); return; } stopRead(); t.xem = true; tlGiu(); render(); window.scrollTo(0, 0); return; }
+      case 'tl-sua': S.tl.xem = false; tlGiu(); render(); window.scrollTo(0, 0); return;
+      case 'tl-cham-diem': { const y = window.scrollY; S.tl.diem[+b.dataset.k][+b.dataset.j] = +b.dataset.v; tlGiu(); const mo = [...document.querySelectorAll('.tl details')].map((d) => d.open); render(); document.querySelectorAll('.tl details').forEach((d, i) => { d.open = mo[i]; }); window.scrollTo(0, y); return; }
+      case 'tl-luu': { const t = S.tl, p = me(); if (tlThieu(t)) return; t.mark = tlTong(t); p.tl = (p.tl || []).concat({ t: Date.now(), g: t.gr, s: t.subj, m: t.mark }).slice(-60); p.updatedAt = Date.now(); save(); tlBo(t); render(); window.scrollTo(0, 0); if (t.mark >= 7) { sfx('ok'); confetti(); } return; }
       case 'print': try { window.print(); } catch (err) { } return;
       case 'signin': Cloud.signIn(); return;
       case 'signout': Cloud.signOut().then(() => { syncState = ''; remind = null; render(); }); return;
@@ -1239,6 +1327,15 @@
     if (act === 'set-sound') { DB.settings.sound = t.checked; save(); if (t.checked) sfx('ok'); return; }
     if (act === 'set-vfb') { DB.settings.voiceFb = t.checked; save(); if (t.checked) say(L.praise[2]); return; }
     if (act === 'set-fx') { DB.settings.effects = t.checked; save(); return render(); }
+  });
+
+  /* Phần tự luận: ghi lại chữ bé gõ, không vẽ lại trang để khỏi mất con trỏ */
+  app.addEventListener('input', (e) => {
+    const x = e.target, t = S.tl; if (!t || S.view !== 'tuluan') return;
+    if (x.dataset.tlDap !== undefined) t.dap[+x.dataset.tlDap] = x.value;
+    else if (x.dataset.tl !== undefined) { const k = +x.dataset.tl; if (x.dataset.i !== undefined) t.bai[k][+x.dataset.i] = x.value; else t.bai[k] = x.value; const d = app.querySelector(`[data-dem="${k}"]`); if (d) d.innerHTML = tlDem(t.tasks[k], x.value); }
+    else return;
+    tlGiu();
   });
 
   app.addEventListener('submit', (e) => {

@@ -187,3 +187,27 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   if (e4.length) { console.error('Hũ quà:\n' + e4.join('\n')); process.exit(1); }
   console.log('OK: Hũ quà, kiểm 15 tình huống.');
 }
+/* Phần viết và tự luận (js/tu-luan.js): tính lại mọi phép tính trong bài giải mẫu; bài mẫu đạt đúng yêu cầu số câu; chấm chính tả */
+{
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'tu-luan.js'), 'utf8'), ctx, { filename: 'tu-luan.js' });
+  const T = W.TULUAN, e6 = [], ok = (c, m) => { if (!c && e6.length < 20) e6.push(m); }; let m = 0;
+  const so = (s) => s.replace(/(\d) (?=\d{3}(\D|$))/g, '$1').replace(/(\d) (?=\d{3}(\D|$))/g, '$1').replace(/,/g, '.');
+  const tinh = (s) => { const x = so(s).replace(/×/g, '*').replace(/−/g, '-').replace(/:/g, '/'); return /^[\d.+\-*/() ]+$/.test(x) ? vm.runInNewContext(x) : NaN; };
+  const MAX = { 1: 10, 2: 100, 3: 1000 };
+  for (const [g, L] of Object.entries(T.TOAN)) for (const f of L) for (let k = 0; k < 800; k++) {
+    const t = f(); m++;
+    ok(t.dap > 0 && t.dap <= (MAX[g] || 1e9), `lớp ${g}: đáp số ${t.dap} | ${t.de}`);
+    t.giai.forEach(([, p]) => { if (/tấn|dư/.test(p)) return; const [a, b] = p.replace(/\s*\(\p{L}+[²³]?\)$/u, '').split(' = '); ok(Math.abs(tinh(a) - tinh(b)) < 1e-6, `phép tính sai: ${p}`); });
+    ok(T.dapDung(t, t.dapso) && !T.dapDung(t, String(t.dap + 1)), `chấm đáp số: ${t.dapso}`);
+    ok(so(t.giai[t.giai.length - 1][1]).split(' = ')[1].startsWith(so(t.dapso).split(' ')[0]), `đáp số lệch bài giải: ${t.de}`);
+  }
+  for (const D of [T.DOANS, T.EN]) for (const d of Object.values(D).flat()) { const r = T.soiViet(d, d.mau); ok(r.du && !r.nhac.length, `bài mẫu chưa đạt: ${d.de} ${r.n} câu ${r.nhac}`); }
+  const c = { kind: 'ct', sents: ['Bé Hà giúp mẹ nhặt rau.', 'Mẹ khen bé ngoan.'], tieu: [['', 4, 'may']] };
+  ok(T.mayCham(c, 'Bé Hà giúp mẹ nhặt rau. Mẹ khen bé ngoan.') === 4 && T.mayCham(c, 'Bé Hà giúp mẹ nhặt rau. Mẹ khen bé ngoang.') === 3.75 && T.mayCham(c, 'Bé Hà giúp mẹ nhặt rau.') < 2.75 && T.mayCham(c, '') === 0, 'điểm chính tả');
+  const r = T.soCT('Bé Hà giúp mẹ nhặt rau.', 'bé Hà giup mẹ rất nhặt rau'); ok(r.sai === 3 && r.thua === 1, `so chính tả ${JSON.stringify(r)}`);
+  ok(T.soCT('Bé Hà.', 'Bé Hà.'.normalize('NFD')).loi === 0, 'chữ gõ kiểu tổ hợp dấu phải được nhận');
+  ok(T.dapDung({ dap: 1250 }, '1.250 kg') && T.dapDung({ dap: 1250 }, '1 250') && T.dapDung({ dap: 3.5 }, '3,5') && !T.dapDung({ dap: 3.5 }, '35'), 'đọc số');
+  for (let g = 1; g <= 5; g++) for (const s of ['toan', 'tv', 'ta']) for (let k = 0; k < 40; k++) { const d = T.make(g, s); ok(d.tasks.length && d.tasks.every((t) => t.tieu.length && t.de), `ra đề ${g} ${s}`); }
+  if (e6.length) { console.error('Tự luận:\n' + e6.join('\n')); process.exit(1); }
+  console.log(`OK: Phần viết và tự luận, tính lại ${m} bài giải, ${[T.DOANS, T.EN].flatMap((D) => Object.values(D).flat()).length} đề viết có bài mẫu đạt yêu cầu.`);
+}

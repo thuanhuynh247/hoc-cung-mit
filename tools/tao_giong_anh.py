@@ -29,8 +29,10 @@ def main():
         except Exception as e:
             print("LỖI", x["h"], x["t"][:60], e, flush=True)
         if i % 50 == 0 or i == len(todo) - 1:
-            hs = sorted(f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3"))
-            json.dump(hs, open(os.path.join(ROOT, "index.json"), "w"), separators=(",", ":"))
+            p = os.path.join(ROOT, "index.json")   # gộp với danh sách cũ, vì bản tải về có thể không kèm tệp mp3
+            cu = json.load(open(p)) if os.path.exists(p) else []
+            hs = sorted(set(cu) | {f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3")})
+            json.dump(hs, open(p, "w"), separators=(",", ":"))
             print(f"{i + 1}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
 
 if __name__ == "__main__":

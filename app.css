@@ -601,3 +601,25 @@ img.gd-pic { display: block; width: 100%; max-width: 560px; aspect-ratio: 3 / 1.
 .jar-sug .chip small { color: var(--accent); margin-left: 4px; }
 .kid-jars { margin-top: 12px; }
 .qua-got { margin: 10px 0; }
+
+/* Phần viết và tự luận */
+.tl-h { margin: 18px 0 0; }
+.tl-phan { margin: 0; } .tl-phan h2 { margin-top: 0; } .tl-phan h4 { margin: 14px 0 4px; }
+.tl-de { font-family: var(--read); font-size: 1.12rem; line-height: 1.6; margin: 0 0 8px; }
+.tl .visual { display: flex; flex-wrap: wrap; gap: 14px; }
+.tl textarea.tl-bai { font-family: var(--read); font-size: 1.12rem; line-height: 2; min-height: 6em; padding: 6px 12px; background: var(--card) repeating-linear-gradient(transparent 0 calc(2em - 1px), var(--line) calc(2em - 1px) 2em); background-attachment: local; background-position-y: 6px; resize: vertical; }
+.tl-nghe { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .tl-nghe .chip { min-height: 44px; }
+.tl-chep, .tl-mau, .tl-cua { font-family: var(--read); font-size: 1.1rem; line-height: 1.7; border-radius: 12px; padding: 8px 14px; background: var(--hi); }
+.tl-cua { background: var(--bg); border: 1px dashed var(--line); } .tl-chep p, .tl-mau p, .tl-cua p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.tl-mau mark { background: none; color: var(--bad); font-weight: 700; text-decoration: underline; }
+.tl-mau.giai { text-align: center; } .tl-mau .pt { font-weight: 700; } .tl-mau .ds { text-align: right; font-weight: 700; }
+.tl-goiy { margin: 8px 0; } .tl-goiy summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; } .tl-goiy ul { margin: 0; padding-left: 1.3em; line-height: 1.7; }
+.tl-dap, .tl-tu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0; font-weight: 700; }
+.tl-dap input, .tl-tu input { font-family: var(--read); font-size: 1.1rem; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; width: 11em; max-width: 60vw; background: var(--card); color: var(--ink); } .tl-dap input.so { width: 7em; }
+.tl-tieu, .tl-soat { list-style: none; padding: 0; margin: 0; }
+.tl-tieu li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tl-tieu .seg button { padding: .4em .8em; font-size: .9rem; } .tl-may { color: var(--accent); }
+.tl-soat li { padding: 4px 0; font-family: var(--read); font-size: 1.1rem; } .tl-nhac { margin: 4px 0; padding-left: 1.3em; color: var(--bad); }
+.ke { margin-top: 6px; } .ke i { display: block; height: 30px; border-bottom: 1px dotted #888; } .tl-gy { margin: 6px 0; padding-left: 1.2em; font-size: .92em; }
+.tl-sheet .q { font-size: 1.05rem; font-weight: 600; } .tl-sheet .answers ol { columns: auto; } .tl-sheet .answers li { margin-bottom: 14px; }
+@media print { .tl-sheet .answers { break-before: page; border-top: 0; } }
