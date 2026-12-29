@@ -8,7 +8,7 @@ window.SoanEmail = function (root, o) {
   const SITE = 'https://hoc.huynhanhthuan.com', KEY = 'hcm-soan-nhap-v2';
   const F = "font-family:'Be Vietnam Pro',Arial,Helvetica,sans-serif;";
   const ANH = [['', '(chọn ảnh có sẵn)'], ['mit-chao', 'Mít vẫy chào'], ['mit-vui', 'Mít vui'], ['mit-cup', 'Mít cầm cúp'], ['mit-doc-sach', 'Mít đọc sách'], ['mit-dong-vien', 'Mít động viên'],
-    ['bia-toan', 'Bìa Toán'], ['bia-tieng-viet', 'Bìa Tiếng Việt'], ['bia-tieng-anh', 'Bìa Tiếng Anh'], ['bia-thu-thach', 'Bìa Thử thách'], ['san-ngay-ngang', 'Sân trường']];
+    ['bia-toan', 'Bìa Toán'], ['bia-tieng-viet', 'Bìa Tiếng Việt'], ['bia-tieng-anh', 'Bìa Tiếng Anh'], ['bia-thu-thach', 'Bìa Thử thách'], ['san-ngay-ngang', 'Sân trường'], ['email-chao-mung', 'Chào mừng gia đình mới'], ['email-nhac-tuan', 'Nhắc học tuần'], ['email-moi-quay-lai', 'Mời quay lại'], ['email-bao-cao-tuan', 'Báo cáo tuần']];
   const KHOI = { h: 'Tiêu đề', p: 'Đoạn văn', img: 'Ảnh', btn: 'Nút', list: 'Danh sách', note: 'Hộp ghi chú', hr: 'Đường kẻ', space: 'Khoảng trống' };
   const blank = (t) => ({ h: { t, v: '' }, p: { t, v: '' }, img: { t, src: '', alt: '', link: '', nho: false }, btn: { t, chu: 'Vào học cùng Mít', link: SITE + '/' },
     list: { t, v: '' }, note: { t, v: '' }, hr: { t }, space: { t } })[t];
@@ -33,7 +33,7 @@ window.SoanEmail = function (root, o) {
       { t: 'list', v: 'Mỗi ngày một đề ngắn, khoảng 15 phút\nCuối tuần in một phiếu cho bé làm trên giấy\nKhen bé khi bé cố gắng, không chỉ khi bé được điểm cao' },
       { t: 'btn', chu: 'Mở đề ôn tập', link: SITE + '/' }] },
     quay: { tieu: 'Mít nhớ bé lắm!', pre: 'Chỉ cần 10 phút để bắt đầu lại', blocks: [
-      { t: 'img', src: SITE + '/img/email/mit-chao.jpg', alt: 'Mít vẫy chào', link: '', nho: true },
+      { t: 'img', src: SITE + '/img/email/email-moi-quay-lai.jpg', alt: 'Mít và các bạn mời bé quay lại', link: SITE + '/' },
       { t: 'h', v: 'Lâu rồi bé chưa ghé Học cùng Mít' },
       { t: 'p', v: 'Chào {ten}, không sao cả, chỉ cần <b>10 phút</b> để bắt đầu lại.' },
       { t: 'note', v: 'Ba mẹ thử hỏi bé: “Hôm nay con muốn học Toán, Tiếng Việt hay Tiếng Anh?”. Được tự chọn, bé sẽ hào hứng hơn.' },

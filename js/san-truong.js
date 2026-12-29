@@ -266,7 +266,7 @@
   }
   function applySky() {
     const d = new Date(), h = g.SanTruong.hour != null ? g.SanTruong.hour : d.getHours() + d.getMinutes() / 60, s = skyFor(h), THREE = W.THREE;
-    if (!W.skyTex) { W.skyTex = {}; ['ngay', 'dem'].forEach((k) => new THREE.TextureLoader().load(`img/ai/sky-${k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; W.skyTex[k] = t; applySky(); })); }
+    if (!W.skyTex) { W.skyTex = {}; const md = (d.getMonth() + 1) * 100 + d.getDate(), sk = md >= 115 && md <= 228 ? 'tet' : md >= 916 && md <= 1015 ? 'trung-thu' : (md >= 501 && md <= 531) || (md >= 1016 && md <= 1104) ? 'mua' : 'ngay'; ['ngay', 'dem'].forEach((k) => new THREE.TextureLoader().load(`img/ai/sky-${k === 'ngay' ? sk : k}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; W.skyTex[k] = t; applySky(); })); }
     W.scene.background = (s.night ? W.skyTex.dem : !s.sunset && W.skyTex.ngay) || new THREE.Color(s.sky); W.scene.fog = new THREE.Fog(s.fog, 45, 110);
     W.hemi.intensity = s.hemi; W.sun.intensity = s.sun; W.sun.color.set(s.sunset ? '#ffc58a' : s.night ? '#a9b8ff' : '#fff3dd');
     W.stars.visible = W.moon.visible = s.night === 1; W.sunBall.visible = s.night !== 1;

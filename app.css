@@ -623,3 +623,15 @@ img.gd-pic { display: block; width: 100%; max-width: 560px; aspect-ratio: 3 / 1.
 .ke { margin-top: 6px; } .ke i { display: block; height: 30px; border-bottom: 1px dotted #888; } .tl-gy { margin: 6px 0; padding-left: 1.2em; font-size: .92em; }
 .tl-sheet .q { font-size: 1.05rem; font-weight: 600; } .tl-sheet .answers ol { columns: auto; } .tl-sheet .answers li { margin-bottom: 14px; }
 @media print { .tl-sheet .answers { break-before: page; border-top: 0; } }
+/* Ảnh đợt 6-10: lời chào theo mùa, bậc cây mít, hướng dẫn phụ huynh */
+.chao { position: relative; max-width: 760px; margin: 6px auto 10px; border-radius: 16px; overflow: hidden; }
+.chao img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.chao b { position: absolute; left: 4%; top: 50%; transform: translateY(-50%); width: 36%; font-size: clamp(16px, 3.4vw, 30px); line-height: 1.25; color: #8a3b12; text-shadow: 0 1px 0 #fff8; }
+img.home-pic { margin-bottom: 8px; }
+.lv-ico { width: 22px; height: 22px; vertical-align: -5px; object-fit: contain; }
+.huong-dan summary { cursor: pointer; }
+.buoc { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.buoc li { display: flex; gap: 10px; align-items: center; }
+.buoc img { width: 140px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; flex: none; }
+@media (max-width: 480px) { .buoc img { width: 110px; } }
+@media print { .chao, img.home-pic { display: none; } }

@@ -77,14 +77,14 @@
   /* Khối lớp của bé đang học quyết định môn, chủ đề và đề ôn hiển thị */
   let G = READY[1], SUBJECTS = G.subjects, EXAMS = G.exams, ALL_TOPICS = topicsOf(G);
   const useGrade = () => { G = gradeOf(me()); SUBJECTS = G.subjects; EXAMS = G.exams; ALL_TOPICS = topicsOf(G); };
-  const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨', '🐘', '🦒', '🦁', '🐿️', '🦔', '🦦', '🐃', '🦜', '🐳'];
+  const AVATARS = ['🐰', '🐱', '🐶', '🐻', '🐼', '🦊', '🐯', '🐸', '🐵', '🐧', '🦄', '🐢', '🐬', '🦉', '🐥', '🐨', '🐘', '🦒', '🦁', '🐿️', '🦔', '🦦', '🐃', '🦜', '🐳', '🦌', '🦘', '🦓', '🦛', '🦀', '🐙', '🐝', '🐞', '🦚', '🐈', '🐕', '🐷', '🐮', '🐐', '🐓', '🐭', '🐌', '🦕'];
   /* Hình con vật vẽ sẵn (Fluent Emoji, MIT) để mọi máy hiển thị giống nhau; hồ sơ vẫn lưu ký tự emoji như cũ */
-  const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala', '🐘': 'elephant', '🦒': 'giraffe', '🦁': 'lion', '🐿️': 'squirrel', '🦔': 'hedgehog', '🦦': 'otter', '🐃': 'buffalo', '🦜': 'parrot', '🐳': 'whale' };
+  const AV_IMG = { '🐰': 'rabbit', '🐱': 'cat', '🐶': 'dog', '🐻': 'bear', '🐼': 'panda', '🦊': 'fox', '🐯': 'tiger', '🐸': 'frog', '🐵': 'monkey', '🐧': 'penguin', '🦄': 'unicorn', '🐢': 'turtle', '🐬': 'dolphin', '🦉': 'owl', '🐥': 'chick', '🐨': 'koala', '🐘': 'elephant', '🦒': 'giraffe', '🦁': 'lion', '🐿️': 'squirrel', '🦔': 'hedgehog', '🦦': 'otter', '🐃': 'buffalo', '🦜': 'parrot', '🐳': 'whale', '🦌': 'deer', '🦘': 'kangaroo', '🦓': 'zebra', '🦛': 'hippo', '🦀': 'crab', '🐙': 'octopus', '🐝': 'bee', '🐞': 'ladybug', '🦚': 'peacock', '🐈': 'cat2', '🐕': 'dog2', '🐷': 'pig', '🐮': 'cow', '🐐': 'goat', '🐓': 'rooster', '🐭': 'mouse', '🐌': 'snail', '🦕': 'dinosaur' };
   const avPath = (n) => `img/ai/av/${n}.webp`;
   const avImg = (a) => (AV_IMG[a] ? `<img class="av-img" src="${avPath(AV_IMG[a])}" alt="" width="64" height="64" loading="lazy" draggable="false">` : esc(a || ''));
   const stImg = (k, alt = '') => `<img class="sticker-img" src="img/ai/nhan/${k}.webp" alt="${esc(alt)}" width="64" height="64" loading="lazy" draggable="false">`;
   /* Nhãn dán: bé nhận một nhãn sau mỗi lượt làm tốt (thưởng theo cả bài, không thưởng từng cú bấm) */
-  const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl', 'lantern', 'carplantern', 'mooncake', 'banhchung', 'lixi', 'apricot', 'nonla', 'dragonfly', 'spintop', 'pho', 'banhmi', 'sugarcane', 'dragonfruit', 'rambutan', 'lychee', 'puppet', 'paperboat'];
+  const STICKERS = ['apple', 'mango', 'watermelon', 'pineapple', 'strawberry', 'grapes', 'banana', 'coconut', 'cherries', 'peach', 'ball', 'kite', 'teddy', 'balloon', 'gift', 'cupcake', 'lollipop', 'candy', 'butterfly', 'bee', 'duck', 'fish', 'buffalo', 'lotus', 'sunflower', 'tulip', 'rainbow', 'sun', 'moon', 'star', 'party', 'trophy', 'medal', 'bicycle', 'boat', 'bus', 'school', 'books', 'crayon', 'owl', 'lantern', 'carplantern', 'mooncake', 'banhchung', 'lixi', 'apricot', 'nonla', 'dragonfly', 'spintop', 'pho', 'banhmi', 'sugarcane', 'dragonfruit', 'rambutan', 'lychee', 'puppet', 'paperboat', 'peachblossom', 'kumquat', 'firework', 'dragonboat', 'kite2', 'drum', 'bookbag', 'xmas', 'snowman', 'icecream', 'sandcastle', 'shell', 'watermelon2', 'rainboot', 'umbrella2', 'leaf', 'acorn', 'sun2'];
 
   /* ---------- Lưu trữ ---------- */
   const KEY = 'hoc-cung-mit.v1';
@@ -137,7 +137,9 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const streak = (p) => { let n = 0; const d = new Date(); for (;;) { const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (p.days && p.days[k]) { n++; d.setDate(d.getDate() - 1); } else break; } return n; };
   const topicStat = (p, id) => (p.stats && p.stats[id]) || { n: 0, c: 0, best: 0, runs: 0 };
-  const lvTag = (lv) => `<span class="lv lv${lv || 0}" title="${CM.LV[lv || 0].y}">${CM.LV[lv || 0].ic} ${CM.LV[lv || 0].ten}</span>`;
+  const CM_IMG = ['hat', 'nay-mam', 'mam', 'ra-hoa', 'chin-qua'];
+  const lvIc = (lv) => `<img class="lv-ico" src="img/ai/cm/${CM_IMG[lv || 0]}.webp" width="22" height="22" alt="${CM.LV[lv || 0].ic}">`;
+  const lvTag = (lv) => `<span class="lv lv${lv || 0}" title="${CM.LV[lv || 0].y}">${lvIc(lv)} ${CM.LV[lv || 0].ten}</span>`;
   /* Tuần này (từ thứ Hai): các bài lên bậc, số phút học; lưu tóm tắt vào profile.wk để email tuần đọc */
   const weekUps = (p) => { const t0 = mondayOf().getTime(), m = new Map(); (p.lvLog || []).filter((x) => x.t >= t0 && x.to > x.from).forEach((x) => m.set(x.id, Math.max(m.get(x.id) || 0, x.to))); return m; };
   const weekMin = (p) => { const k0 = ymd(mondayOf()); return Math.floor(Object.entries(p.secs || {}).filter(([k]) => k >= k0).reduce((a, [, v]) => a + (+v || 0), 0) / 60); };
@@ -400,7 +402,7 @@
       <img class="map-mit" src="img/ai/mit/chay.webp" width="64" height="64" alt="Mít" style="left:${MAP_STOPS[pos][0]}%;top:${MAP_STOPS[pos][1]}%"></div>
       <p class="sub">${pos === 11 ? '🏆 Em đã lên tới đỉnh đồi: đạt 2 sao Bài cúp của Mít!' : k >= 10 ? 'Em đã đi hết 10 chặng, Bài cúp của Mít đã mở! Đạt 2 sao để lên đỉnh đồi nhận cúp.' : `Chặng ${k}/10. Mỗi khi đạt 2 sao ở thêm một dạng thử thách, Mít tiến thêm trên đường. Đi hết 10 chặng là mở Bài cúp.`}</p></div>`; };
   /* Mít nhiều tư thế (img/ai/mit) và các bạn cùng lớp (img/ai/ban) */
-  const POSES = new Set(['vay-chao', 'nhay', 'doc-sach', 'chi-tay', 'cup', 'but-chi', 'om-vo', 'ngon-cai', 'suy-nghi', 'ngac-nhien', 'ngu-gat', 'vo-tay', 'bang-trang', 'kinh-lup', 'tai-nghe', 'chay', 'gio-tay', 'viet', 'tam-biet', 'cay-non', 'mua', 'dem-ngon', 'dap-tay', 'gau-bong', 'trong', 'mat-mang', 'hoan-thanh', 'nghi-mat']);
+  const POSES = new Set(['vay-chao', 'nhay', 'doc-sach', 'chi-tay', 'cup', 'but-chi', 'om-vo', 'ngon-cai', 'suy-nghi', 'ngac-nhien', 'ngu-gat', 'vo-tay', 'bang-trang', 'kinh-lup', 'tai-nghe', 'chay', 'gio-tay', 'viet', 'tam-biet', 'cay-non', 'mua', 'dem-ngon', 'dap-tay', 'gau-bong', 'trong', 'mat-mang', 'hoan-thanh', 'nghi-mat', 'mit-tet', 'mit-trung-thu', 'mit-khai-giang', 'mit-20-11', 'mit-noel', 'mit-he', 'mit-mua', 'mit-ngu']);
   const seedPick = (arr, n) => arr[Math.abs(n | 0) % arr.length];
   const CHEER = ['vo-tay', 'nhay', 'dap-tay', 'mua', 'ngon-cai'];
   const FRIENDS = [['ti', 'Tí'], ['na', 'Na'], ['bin', 'Bin'], ['su', 'Su']];
@@ -540,7 +542,7 @@
     const av = AV_IMG[p.avatar];
     return `<section class="yard" id="yard-host" aria-label="Sân trường. Bấm vào một ngôi nhà để vào.">
       <svg viewBox="0 0 400 304" class="yard-svg">
-        <image href="img/ai/san2d-nen.webp" x="0" y="0" width="400" height="304" preserveAspectRatio="xMidYMid slice"/>
+        <image href="img/ai/${yardBg()}.webp" x="0" y="0" width="400" height="304" preserveAspectRatio="xMidYMid slice"/>
         <path d="M0 196 Q200 176 400 196 L400 304 L0 304 Z" fill="#e9d8ab" opacity=".55"/>
         ${row4()}
         <g class="yb" data-act="yard-go" data-to="rank" role="button" tabindex="0" aria-label="bảng vàng ${G.name.toLowerCase()}">
@@ -683,12 +685,21 @@
   const startReview = () => { const p = me(), ids = dueIds(p).slice(0, 3); if (!ids.length) return go('home');
     const lv = Math.min(3, Math.max(2, ...ids.map((id) => (topicStat(p, id).lv || 2) - 1)));
     return startQuiz(ids, 'Ôn cùng Mít', 'practice', { n: ids.length * 2, level: lv, review: true }); };
+  const yardBg = (d = new Date()) => { const k = { tet: 'tet', 'trung-thu': 'trung-thu', 'mua-mua': 'mua', he: 'he' }[season(d)]; return k ? 'san2d-' + k : 'san2d-nen'; };
+  const CHAO = { tet: 'Chúc mừng năm mới!', 'trung-thu': 'Vui Tết Trung thu!', '20-11': 'Mừng ngày Nhà giáo Việt Nam 20/11', 'khai-giang': 'Chào năm học mới!' };
+  const homePose = (d = new Date()) => { const h = d.getHours(), md = (d.getMonth() + 1) * 100 + d.getDate(), s = season(d);
+    if (h >= 21 || h < 5) return 'mit-ngu'; if (md >= 1215) return 'mit-noel';
+    if (s) return 'mit-' + (s === 'mua-mua' ? 'mua' : s); return seedPick(['vay-chao', 'chi-tay', 'gio-tay', 'chay', 'om-vo', 'but-chi', 'kinh-lup'], d.getDay()); };
+  const homeBanner = (p, d = new Date()) => { const s = season(d), h = d.getHours();
+    if (CHAO[s]) return `<div class="chao"><img src="img/ai/chao/${s}.webp" alt="" decoding="async" onerror="this.parentNode.remove()"><b>${CHAO[s]}</b></div>`;
+    const k = h >= 20 || h < 5 ? 'chuc-ngu-ngon' : !(p.history || []).length ? 'ngay-dau-tien' : [0, 6].includes(d.getDay()) ? 'on-tap-cuoi-tuan' : '';
+    return k ? `<img class="gd-pic home-pic" src="img/ai/gd/${k}.webp" alt="" decoding="async" onerror="this.remove()">` : ''; };
   V.home = () => {
     const p = me();
     const todayN = (p.days && p.days[today()]) || 0;
     const weak = ALL_TOPICS.map((t) => ({ t, s: topicStat(p, t.id) })).filter((x) => x.s.n >= 5 && x.s.c / x.s.n < 0.7).sort((a, b) => a.s.c / a.s.n - b.s.c / b.s.n).slice(0, 2);
-    return `${header()}<main class="wrap">
-      <section class="hello">${mascot(seedPick(['vay-chao', 'chi-tay', 'gio-tay', 'chay', 'om-vo', 'but-chi', 'kinh-lup'], new Date().getDay()), 96)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
+    return `${header()}<main class="wrap">${homeBanner(p)}
+      <section class="hello">${mascot(homePose(), 96)}<div><h1>Chào ${esc(p.name)}! Hôm nay mình học gì nào?</h1>
         <p>Hôm nay em đã học <b>${todayN}</b> lượt${todayN >= 3 ? ', giỏi quá!' : `. Cố gắng đủ <b>3 lượt</b> nhé.`} ${streak(p) > 1 ? `Em đã học <b>${streak(p)} ngày liền</b>.` : ''}</p>
         <div class="goal" aria-label="Mục tiêu hôm nay">${[0, 1, 2].map((i) => `<span class="${i < todayN ? 'on' : ''}">${mitIcon()}</span>`).join('')}</div></div></section>
       ${goldCard(p)}
@@ -738,8 +749,8 @@
     return `<section class="topic-group challenge-group" id="thu-thach"><img class="ch-cover" src="img/ai/bia-thu-thach.webp" width="720" height="540" alt="" loading="lazy" decoding="async"><h2>🏆 Thử thách của Mít</h2>${chMap(p)}
       <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao. Làm vững một nửa số dạng thì mở được Bài cúp của Mít.</p>
       <div class="topics">${chList().map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
-        return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
-          : `<button class="topic challenge locked" disabled><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}${cupCard(p)}</div>
+        return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
+          : `<button class="topic challenge locked" disabled><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}${cupCard(p)}</div>
       ${locked ? '<div class="row"><button class="ghost small" data-act="ch-open-all">Mở hết thử thách (cho bé đã học vững)</button></div>' : ''}</section>`;
   };
 
@@ -843,7 +854,7 @@
   V.cert = () => { const p = me(), c = (p.certs || [])[S.i]; if (!c) return V.home();
     const d = new Date(c.t), rank = c.mark >= 10 ? 'Xuất sắc' : c.mark >= 9 ? 'Giỏi' : 'Tốt';
     return `${header()}<main class="wrap"><div class="row noprint"><button class="back" data-act="home">← Về trang chủ</button><button class="btn" data-act="print">🖨️ In giấy khen</button></div>
-      <section class="cert"><img src="img/ai/giay-khen.webp" width="1152" height="864" alt=""><div class="cert-text">
+      <section class="cert"><img src="img/ai/giay-khen${/kì 2|kỳ 2|hk2/i.test(c.title || '') ? '-hk2' : ''}.webp" width="1152" height="864" alt=""><div class="cert-text">
         <div class="cert-h">GIẤY KHEN</div><div class="cert-by">Học cùng Mít khen tặng em</div>
         <div class="cert-name">${esc(p.name)}</div><div class="cert-cls">${esc(c.grade || G.name)}${p.cls ? ' · ' + esc(p.cls) : ''}${p.school ? ' · ' + esc(p.school) : ''}</div>
         <div class="cert-why">Đã đạt <b>${c.mark} điểm</b> (loại ${rank}) trong<br>${esc(c.title)}</div>
@@ -959,9 +970,9 @@
   const weekBox = (p) => { const w = wkSummary(p), goal = WEEK_GOAL[gradeOf(p).id] || 60, ups = [...weekUps(p).entries()], due = dueIds(p);
     return `<div class="week-box"><h3>Tuần này (từ thứ Hai)</h3>
       <p><b>${w.phut}</b>/${goal} phút học <small>(mục tiêu tuần của ${gradeOf(p).name.toLowerCase()})</small> · <b>${w.len}</b> bài lên Ra hoa 🌼 <small>(nên khoảng 2 bài/tuần)</small> · <b>${due.length}</b> bài đến hạn ôn</p>
-      ${ups.length ? `<p class="h">Lên bậc: ${ups.map(([id, lv]) => `${CM.LV[lv].ic} ${esc((topicById(id) || {}).name || id)}`).join(' · ')}</p>` : ''}
+      ${ups.length ? `<p class="h">Lên bậc: ${ups.map(([id, lv]) => `${lvIc(lv)} ${esc((topicById(id) || {}).name || id)}`).join(' · ')}</p>` : ''}
       ${due.length ? `<p class="h">Cần ôn: ${due.slice(0, 5).map((id) => esc((topicById(id) || {}).name || id)).join(' · ')}${due.length > 5 ? '…' : ''}</p>` : ''}
-      <p class="note">Bậc cây mít: ${CM.LV.map((l) => `${l.ic} ${l.ten} (${l.y})`).join(' → ')}. Ra hoa = làm đúng hết một lượt ngay từ lần đầu; Chín quả = ít nhất một ngày sau vẫn làm đúng khi ôn. Bài có thể tụt bậc khi ôn sai, đó là tín hiệu để ôn lại, không phải điểm phạt. “Chín quả” gần với mức Hoàn thành tốt nhưng không phải kết quả đánh giá chính thức của nhà trường.</p></div>`; };
+      <p class="note">Bậc cây mít: ${CM.LV.map((l, i) => `${lvIc(i)} ${l.ten} (${l.y})`).join(' → ')}. Ra hoa = làm đúng hết một lượt ngay từ lần đầu; Chín quả = ít nhất một ngày sau vẫn làm đúng khi ôn. Bài có thể tụt bậc khi ôn sai, đó là tín hiệu để ôn lại, không phải điểm phạt. “Chín quả” gần với mức Hoàn thành tốt nhưng không phải kết quả đánh giá chính thức của nhà trường.</p></div>`; };
   V.parent = () => {
     if (!S.unlocked) {
       if (!S.gate) { const a = 12 + Math.floor(Math.random() * 30), b = 13 + Math.floor(Math.random() * 40); S.gate = { a, b }; }
@@ -985,6 +996,7 @@
     }).join('');
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Quay lại</button><img class="gd-pic" src="img/ai/gd/goc-phu-huynh.webp" alt="" decoding="async"><h1 class="page-title">Góc phụ huynh</h1>
       ${acctBox('parent')}
+      <details class="card huong-dan"><summary><b>Hướng dẫn nhanh 5 bước</b></summary><ol class="buoc">${['Mở Học cùng Mít trên điện thoại hoặc máy tính bảng, bấm Cài để dùng như ứng dụng.', 'Tạo hồ sơ cho bé: nhập tên, chọn lớp và con vật bé thích.', 'Bé vào sân trường, chọn nhà Toán, Tiếng Việt hoặc Tiếng Anh để học. Mỗi ngày 3 lượt là đủ.', 'Ba mẹ xem sao, cây mít và bài bé còn yếu ngay trong trang này.', 'Cuối tuần in phiếu bài tập để bé làm trên giấy.'].map((t, i) => `<li><img src="img/ai/gd/buoc-${i + 1}.webp" alt="" loading="lazy" onerror="this.remove()"><span>${t}</span></li>`).join('')}</ol></details>
       ${rows || '<p>Chưa có hồ sơ nào.</p>'}
       <section class="card"><h2>Cài đặt</h2>
         <div class="row"><label for="eye">Nhắc bé nghỉ mắt sau</label><select id="eye" data-act="set-eye">${[[10, '10 phút'], [15, '15 phút'], [20, '20 phút'], [30, '30 phút'], [0, 'Không nhắc']].map(([v, l]) => `<option value="${v}" ${st.eyeMin === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
