@@ -1,4 +1,4 @@
-/* Giọng đọc thu sẵn: các câu cố định được đọc trước bằng VieNeu-TTS (giấy phép Apache 2.0) và lưu thành tệp MP3 trong audio/v/.
+/* Giọng đọc thu sẵn: các câu cố định được đọc trước bằng VieNeu-TTS (giấy phép Apache 2.0) và lưu dạng MP3, gộp thành gói trong audio/v/goi/.
    Câu nào có tệp thì phát tệp (giọng tự nhiên, giống nhau trên mọi máy); câu nào chưa có (ví dụ câu Toán có số ngẫu nhiên)
    thì dùng giọng tiếng Việt có sẵn trên máy. Tên tệp là mã băm của câu, để trang tự tìm được tệp đúng. */
 (function (g) {
@@ -122,19 +122,52 @@
   };
   G.can = (t) => !!G.urls(t);
   G.stop = () => { seq++; if (cur) { try { cur.pause(); } catch (e) { } cur = null; } };
+  /* Các clip nằm trong gói audio/<v|en>/goi/<đầu mã>.bin (tools/gop-giong.js tạo). G.tai đổi đường dẫn clip lẻ thành địa chỉ blob cắt từ gói */
+  G.PRE = { v: 3, en: 2 };
+  const goi = new Map();
+  const docGoi = (b) => {
+    const v = new DataView(b), n = v.getUint32(0, true), m = new Map(); let o = 4 + n * 8;
+    for (let i = 0; i < n; i++) { const L = v.getUint32(8 + i * 8, true); m.set(v.getUint32(4 + i * 8, true).toString(16).padStart(8, '0'), new Blob([new Uint8Array(b, o, L)], { type: 'audio/mpeg' })); o += L; }
+    return m;
+  };
+  const layGoi = (p, moi) => {
+    if (!moi && goi.has(p)) return goi.get(p);
+    const x = fetch(p, moi ? { cache: 'reload' } : {}).then((r) => { if (!r.ok) throw new Error(p); return r.arrayBuffer(); }).then(docGoi);
+    goi.delete(p); goi.set(p, x); x.catch(() => { if (goi.get(p) === x) goi.delete(p); });
+    if (goi.size > 60) goi.delete(goi.keys().next().value);
+    return x;
+  };
+  G.tai = (u) => {
+    const [, d, h] = u.match(/audio\/(v|en)\/([0-9a-f]{8})/), p = `audio/${d}/goi/${h.slice(0, G.PRE[d])}.bin`;
+    /* gói lưu trên máy có thể cũ hơn index.json: thiếu clip thì tải lại gói; vẫn không được thì thử tệp lẻ (bản lưu cũ khi mất mạng) */
+    return layGoi(p).then((m) => (m.has(h) ? m : layGoi(p, true))).then((m) => (m.has(h) ? URL.createObjectURL(m.get(h)) : u)).catch(() => u);
+  };
+  /* Một thẻ âm thanh dùng chung, được "mở khoá" ở lần chạm đầu tiên: iPhone chỉ cho phát sau khi tải xong gói nếu thẻ đã từng phát trong lúc chạm */
+  let the = null, daMo = false;
+  const loa = () => the || (the = new Audio());
+  const moKhoa = () => {
+    if (daMo || cur) return; daMo = true;
+    try { const a = loa(); a.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA=='; const p = a.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+  };
+  if (g.document && g.document.addEventListener) ['touchend', 'click', 'keydown'].forEach((k) => g.document.addEventListener(k, moKhoa, { capture: true, passive: true }));
+  const phat = (u, rate, my, next) => {
+    const bo = () => { if (/^blob:/.test(u)) URL.revokeObjectURL(u); };
+    if (my !== seq) return bo();
+    const a = cur = loa(); let het = false;
+    const xong = () => { if (het) return; het = true; bo(); if (my === seq) next(); };
+    a.onended = a.onerror = xong; a.src = u; a.defaultPlaybackRate = a.playbackRate = rate;
+    try { const p = a.play(); if (p && p.catch) p.catch(xong); } catch (e) { xong(); }
+  };
   /* Phát nối tiếp các tệp của câu t, xong thì gọi done; trả về false nếu chưa có tệp để nơi gọi dùng giọng máy */
   G.play = (t, done) => {
     const us = G.urls(t);
     if (!us) return false;
     G.stop();
-    const my = seq, list = us.map((u) => { const a = new Audio(u); a.preload = 'auto'; return a; });
+    const my = seq, list = us.map(G.tai);   /* tải trước mọi gói cần dùng */
     const step = (i) => {
       if (my !== seq) return;
       if (i >= list.length) { cur = null; if (done) done(); return; }
-      cur = list[i];
-      cur.onended = () => step(i + 1);
-      cur.onerror = () => step(i + 1);
-      try { const p = cur.play(); if (p && p.catch) p.catch(() => step(i + 1)); } catch (e) { step(i + 1); }
+      list[i].then((u) => phat(u, 1, my, () => step(i + 1)));
     };
     step(0);
     return true;
@@ -147,11 +180,7 @@
   G.playEn = (t, slow, done) => {
     if (!G.hasEn(t)) return false;
     G.stop(); const my = seq;
-    try {
-      cur = new Audio('audio/en/' + G.hash(t) + '.mp3'); cur.playbackRate = slow ? 0.7 : 1;
-      cur.onended = () => { if (my === seq) { cur = null; if (done) done(); } };
-      const p = cur.play(); if (p && p.catch) p.catch(() => { });
-    } catch (e) { return false; }
+    G.tai('audio/en/' + G.hash(t) + '.mp3').then((u) => phat(u, slow ? 0.7 : 1, my, () => { cur = null; if (done) done(); }));
     return true;
   };
   g.GIONG = G;

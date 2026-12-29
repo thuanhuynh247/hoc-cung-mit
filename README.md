@@ -44,7 +44,7 @@ Trang tĩnh, không cần build. Đăng bằng Cloudflare Pages (thư mục gố
 - `js/thu-thach-ta.js`: 27 dạng Tiếng Anh nâng cao (mã z1a-z5f), chỉ dùng từ và mẫu câu Unit học kì 1; nạp sau `tienganh1-5.js`.
 - Đề theo mức độ (`matrix: true` trong `GRADES[].exams`, mã `mt-*`): 50% mức 1, 30% mức 2, 20% mức 3 lấy từ thử thách; câu mức 3 không tính vào cây mít.
 - Phần viết và tự luận (`js/tu-luan.js`, `V.tuluan` trong `app.js`): bài giải Toán, chính tả, đoạn văn, bài văn, viết câu Tiếng Anh. Máy chấm đáp số, chính tả, số câu; tiêu chí khác ba mẹ chọn mức theo bài mẫu. Điểm riêng ở `profile.tl`; bài viết dở chỉ nằm trong `localStorage` (`hcm-tl-*`), không đồng bộ. In được phiếu có dòng kẻ.
-- Giọng cho thử thách và tự luận: `node tools/xuat-cau-thu-thach.js <thư mục>` xuất câu còn thiếu, rồi chạy `tao_giong_doc.py`, `tao_giong_anh.py`. Cloudflare Pages giới hạn 20.000 tệp: thêm giọng nữa thì phải gộp tệp trước.
+- Giọng cho thử thách và tự luận: `node tools/xuat-cau-thu-thach.js <thư mục>` xuất câu còn thiếu, rồi chạy `tao_giong_doc.py`, `tao_giong_anh.py`. Thu xong PHẢI chạy `node tools/gop-giong.js` để gộp tệp lẻ vào gói `audio/v/goi`, `audio/en/goi` (Cloudflare Pages giới hạn 20.000 tệp; ứng dụng chỉ đọc từ gói).
 - Bài cúp của Mít: 10 câu mức 3 trộn mọi dạng thử thách của một môn; mở khi đạt từ 2 sao ở một nửa số dạng. Lưu ở `profile.cups['cup-<môn>-<lớp>']`.
 
 ## Cây mít: học tinh thông và ôn giãn cách (Toán lớp 1-5, áp dụng cho mọi bài luyện)
