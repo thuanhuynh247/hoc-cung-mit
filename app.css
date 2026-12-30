@@ -635,3 +635,20 @@ img.home-pic { margin-bottom: 8px; }
 .buoc img { width: 140px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; flex: none; }
 @media (max-width: 480px) { .buoc img { width: 110px; } }
 @media print { .chao, img.home-pic { display: none; } }
+/* Ôn thi học kì 1 */
+.ot-home { background: var(--card); border: 2px solid var(--warm); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.ot-home h2 { margin: 0; } .ot-home > .link { align-self: flex-start; min-height: 40px; }
+.ot-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.ot-sub { display: grid; grid-template-columns: 52px 1fr; gap: 8px 10px; align-items: center; background: var(--math-bg); border-radius: 14px; padding: 10px 12px; }
+.ot-sub.viet { background: var(--viet-bg); } .ot-sub.eng { background: var(--eng-bg); }
+.ot-sub .t-ico { position: static; transform: none; margin: 0; width: 52px; height: 52px; }
+.ot-name { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; min-height: 44px; }
+.ot-name b { font-family: var(--display); font-size: 1.1rem; } .ot-name small, .ot-head small, .ot-de small { color: var(--muted); }
+.ot-act { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ot-act button { min-height: 44px; padding-inline: .5em; } .ot-act .ghost { background: var(--card); }
+.ot-bar { display: block; width: 100%; height: 8px; border-radius: 8px; background: var(--line); overflow: hidden; margin-top: 4px; } .ot-bar i { display: block; height: 100%; background: var(--accent); }
+.ot-now { display: flex; flex-direction: column; gap: 10px; } .ot-now p { margin: 0; } .ot-now .btn { align-self: flex-start; }
+.ot-chu, .ot-de { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.ot-chu { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; } .ot-head { display: flex; flex-direction: column; }
+.ot-chu .btn { align-self: center; min-height: 44px; } .ot-chu details { grid-column: 1 / -1; } .ot-chu summary { cursor: pointer; font-weight: 700; color: var(--accent-ink); padding: 8px 0; }
+.ot-chu ul { list-style: none; margin: 0; padding: 0; } .ot-chu li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .ot-chu li p { margin: 2px 0 0; } .ot-chu li .link { text-align: left; }
+.ot-de { display: flex; flex-direction: column; gap: 4px; } .ot-de .row { margin-top: 6px; } .ot-de button { min-height: 44px; }
