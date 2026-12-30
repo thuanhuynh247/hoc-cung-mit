@@ -312,10 +312,12 @@
     q.hints = [esc(window.GOIY_TOAN[t.id]), ...(m && m !== q.explain ? [`Làm mẫu: ${esc(m)}`] : []), `Lời giải: ${esc(q.explain)}`]; q.autoHint = true;
     return q;
   };
+  /* Đang dựng đề đánh số thì chỉ dùng dạng gốc, để thêm bài tập mới không làm đổi đề */
+  let deSo = false;
   const makeQuestion = (topicIds, lv, seen) => {
     for (let k = 0; k < 12; k++) {
       const t = topicById(pick(topicIds));
-      const q = addHints(autoPics(pick(t.gens)(lv), t), t);
+      const q = addHints(autoPics(pick(deSo ? t.gens0 || t.gens : t.gens)(lv), t), t);
       const sig = q.q + JSON.stringify(q.options || q.answer) + (q.visual || '').length;
       if (!seen.has(sig) || k === 11) { seen.add(sig); q.topic = t.id; q.level = lv; return q; }
     }
@@ -340,7 +342,7 @@
     return head.map((q) => Object.assign(q, { muc: 2 })).concat(run(easy, 1, 1), run(mid, 2, 2), Array.from({ length: hard }, (_, i) => Object.assign(makeQuestion([chs[(off + i) % chs.length]], 2, seen), { muc: 3 })));
   };
   const makeSet = (topicIds, n, opt = {}) => {
-    if (opt.de) return window.ONTHI.seeded(`de-${G.id}-${opt.subj}-${opt.de}`, () => matrixSet(topicIds, n, opt.subj, opt.reading, opt.de));
+    if (opt.de) { deSo = true; try { return window.ONTHI.seeded(`de-${G.id}-${opt.subj}-${opt.de}`, () => matrixSet(topicIds, n, opt.subj, opt.reading, opt.de)); } finally { deSo = false; } }
     if (opt.matrix) return matrixSet(topicIds, n, opt.subj, opt.reading);
     if (opt.reading) {
       const head = readingBlock(opt.reading === true ? null : opt.reading);
