@@ -52,7 +52,7 @@
       if (k === 0 && co.length > 5) { const i0 = co[0], i1 = co[co.length - 1], s = b[r[i1]].b - b[r[i0]].a; if (s > 1) toc = Math.round((i1 - i0 + 1) * 60 / s); }
     });
     const n = ro.filter(Boolean).length, ti = a.length ? n / a.length : 0;
-    const muc = ti < 0.4 ? 'chua' : ti < 0.75 ? 'mot-phan' : ti < 0.95 ? 'gan-het' : 'het';
+    const muc = ti < 0.4 ? 'chua' : ti < 0.75 ? 'mot-phan' : ti < 1 ? 'gan-het' : 'het';
     return { a, ro, n, ti, nghe, muc, toc: ti >= 0.75 && a.length >= 15 ? toc : 0, so: toc && TD.TOC[lop] ? (toc < TD.TOC[lop][0] ? -1 : toc > TD.TOC[lop][1] ? 1 : 0) : 0 };
   };
   /* Tách câu, giữ dấu câu; thơ thì mỗi dòng là một câu */
@@ -126,7 +126,7 @@ registerProcessor("p",P)`;
     const ds = TD.bai(lop), [a, b] = TD.TOC[lop] || [0, 0];
     return `<button class="back" data-act="subject" data-s="tv">← Về Tiếng Việt</button><h1 class="page-title viet">Tập đọc cùng Mít · Lớp ${lop}</h1>
       <p class="sub">Em chọn một bài rồi đọc thật to. Đọc đúng và rõ trước, nhanh dần sau.</p>
-      ${['cau', 'doan', 'bai', 'tho'].map((m) => { const L = ds.filter((x) => x.muc === m); if (!L.length) return ''; return `<section class="topic-group"><h2>${TEN_MUC[m][0]}</h2>${TEN_MUC[m][1] ? `<p class="sub">${TEN_MUC[m][1]}</p>` : ''}<div class="topics">${L.map((x) => { const k = luuKq(x.id); return `<button class="topic" data-act="td-bai" data-t="${x.id}"><span class="t-name">${A.esc(x.ten)}</span><span class="t-sgk">${x.so} tiếng</span><span class="t-stat"><small>${k ? `Đã đọc ${k.n} lần${k.tot >= 0.95 ? ' · Mít nghe rõ cả bài' : ''}` : 'Chưa đọc'}</small></span></button>`; }).join('')}</div></section>`; }).join('')}
+      ${['cau', 'doan', 'bai', 'tho'].map((m) => { const L = ds.filter((x) => x.muc === m); if (!L.length) return ''; return `<section class="topic-group"><h2>${TEN_MUC[m][0]}</h2>${TEN_MUC[m][1] ? `<p class="sub">${TEN_MUC[m][1]}</p>` : ''}<div class="topics">${L.map((x) => { const k = luuKq(x.id); return `<button class="topic" data-act="td-bai" data-t="${x.id}"><span class="t-name">${A.esc(x.ten)}</span><span class="t-sgk">${x.so} tiếng</span><span class="t-stat"><small>${k ? `Đã đọc ${k.n} lần${k.tot >= 1 ? ' · Mít nghe rõ cả bài' : ''}` : 'Chưa đọc'}</small></span></button>`; }).join('')}</div></section>`; }).join('')}
       <details class="td-ba-me"><summary>Dành cho ba mẹ</summary>
         <p>Chương trình Ngữ văn 2018 đặt mức cuối năm lớp ${lop}: đọc đúng, rõ ràng, khoảng ${a}–${b} tiếng một phút, biết ngắt hơi ở dấu phẩy, dấu kết thúc câu${lop === 1 ? ', cuối dòng thơ' : ', phân biệt lời nhân vật với lời người kể'}. Giữa năm bé đọc chậm hơn là bình thường.</p>
         <p>Giọng của bé được xử lý ngay trên máy này, không gửi lên mạng và không lưu lại. Mít có thể nghe nhầm, nhất là giọng trẻ nhỏ và giọng vùng miền, nên kết quả chỉ để luyện tập, không phải điểm số.</p></details>`;
@@ -188,9 +188,9 @@ registerProcessor("p",P)`;
       let R = TD.cham(text, luot, t.lop);
       if (t.cau >= 0 && t.kq) {   /* đọc lại một câu: gộp vào kết quả cả bài */
         const dau = TD.cau(t.b.text).slice(0, t.cau).reduce((s, c) => s + TD.tieng(c).length, 0), ro = t.kq.ro.slice(); R.ro.forEach((v, i) => { if (v) ro[dau + i] = true; });
-        const ti = ro.filter(Boolean).length / ro.length; R = Object.assign({}, t.kq, { ro, ti, muc: ti < 0.4 ? 'chua' : ti < 0.75 ? 'mot-phan' : ti < 0.95 ? 'gan-het' : 'het' });
+        const ti = ro.filter(Boolean).length / ro.length; R = Object.assign({}, t.kq, { ro, ti, muc: ti < 0.4 ? 'chua' : ti < 0.75 ? 'mot-phan' : ti < 1 ? 'gan-het' : 'het' });
       } else if (R.muc !== 'chua') { const p = A.me(), d = p.doc || (p.doc = {}), k = d[t.b.id] || (d[t.b.id] = { n: 0, tot: 0 }); k.n++; if (R.toc) k.toc = R.toc; k.luc = Date.now(); }
-      if (R.muc !== 'chua') { const k = ((A.me() || {}).doc || {})[t.b.id]; if (k) { k.tot = Math.max(k.tot, Math.round(R.ti * 100) / 100); A.me().updatedAt = Date.now(); A.save(); } }
+      if (R.muc !== 'chua') { const k = ((A.me() || {}).doc || {})[t.b.id]; if (k) { k.tot = Math.max(k.tot, Math.floor(R.ti * 100) / 100); A.me().updatedAt = Date.now(); A.save(); } }
       if (t.nghe) URL.revokeObjectURL(t.nghe.src);
       dat({ tt: 'cho', kq: R, cau: -1, nghe: n > 8000 ? new Audio(URL.createObjectURL(wav(x))) : null });
       const el = document.getElementById('td-khung'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

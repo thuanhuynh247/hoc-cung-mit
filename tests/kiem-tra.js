@@ -239,6 +239,7 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   ok(T.tieng('Lớp 2, 21 và 15').join(' ') === 'lớp hai hai mươi mốt và mười lăm', 'đọc số');
   const bai = 'Một hai ba bốn năm sáu bảy tám chín mười một hai ba bốn năm sáu bảy tám chín mười';
   const c = T.cham(bai, nghe(bai.toLowerCase(), 60 / 65), 2); ok(c.muc === 'het' && Math.abs(c.toc - 65) <= 2 && c.so === 0, 'tốc độ ' + c.toc);
+  ok(T.cham(bai, nghe(bai.toLowerCase().replace(/mười$/, 'xanh')), 2).muc === 'gan-het', 'còn một tiếng chưa rõ thì không được nói nghe rõ hết');
   ok(T.cham(bai, [], 2).muc === 'chua' && T.cham(bai, nghe('xin chào'), 2).muc === 'chua', 'không nghe thấy gì');
   const x = new Float32Array(16000 * 6).map((_, i) => (Math.floor(i / 16000) % 2 ? Math.sin(i / 9) * 0.3 : 0.0005)), g = T.gon(x); ok(g.x.length < 16000 * 3.7 && g.x.length > 16000 * 3 && Math.abs(g.giay(0.1) - 1) < 0.15, 'rút quãng lặng ' + g.x.length / 16000);
   let n = 0;
