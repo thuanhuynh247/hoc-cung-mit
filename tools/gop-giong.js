@@ -26,7 +26,9 @@ for (const d of ['v', 'en']) {
     for (const f of fs1) fs.unlinkSync(path.join(D, f));
   }
   const co = new Set(), goi = fs.readdirSync(Q).filter((f) => f.endsWith('.bin')); goi.forEach((f) => read(path.join(Q, f)).forEach((_, h) => co.add(h)));
-  const ds = JSON.parse(fs.readFileSync(path.join(D, 'index.json'))), thieu = ds.filter((h) => !co.has(h));
+  const I = path.join(D, 'index.json'), cu = JSON.parse(fs.readFileSync(I)), ds = [...new Set([...cu, ...le.map((f) => f.slice(0, 8)), ...co])].sort(); // clip mới có trong gói thì tự vào danh sách
+  if (ds.length !== cu.length) fs.writeFileSync(I, JSON.stringify(ds));
+  const thieu = ds.filter((h) => !co.has(h));
   console.log(`${d}: gộp ${le.length} tệp lẻ; ${goi.length} gói, ${co.size} clip; index.json ${ds.length}, thiếu ${thieu.length}`);
   if (thieu.length) process.exitCode = 1;
 }
