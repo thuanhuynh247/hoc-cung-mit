@@ -18,4 +18,4 @@ Từ 2026-12-10: 336 hình từ vựng (img/e/*.webp), 16 ảnh đại diện (i
 - Giọng Anh-Anh môn Tiếng Anh (audio/en/): Kokoro-82M, giọng bf_emma, giấy phép Apache 2.0 (https://huggingface.co/hexgrad/Kokoro-82M), chạy bằng kokoro-onnx (MIT).
 
 ## Bài giảng video (js/bai-giang.js)
-Video của [Khan Academy](https://www.khanacademy.org) bản tiếng Việt (kênh YouTube Khan Academy Vietnam), giấy phép CC BY-NC-SA, nhúng qua trình phát youtube-nocookie, không lưu bản sao. Toàn bộ nội dung của Khan Academy đều miễn phí tại www.khanacademy.org. Khan Academy không bảo trợ và không liên kết với dự án này. Điều kiện: phi thương mại, không quảng cáo, luôn ghi nguồn.
+Video của [Khan Academy](https://www.khanacademy.org) bản tiếng Việt (kênh YouTube Khan Academy Vietnam), dùng cho Toán lớp 1–5, giấy phép CC BY-NC-SA, nhúng qua trình phát youtube-nocookie, không lưu bản sao. Toàn bộ nội dung của Khan Academy đều miễn phí tại www.khanacademy.org. Khan Academy không bảo trợ và không liên kết với dự án này. Điều kiện: phi thương mại, không quảng cáo, luôn ghi nguồn.

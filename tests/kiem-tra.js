@@ -216,11 +216,11 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
 
 /* Bài giảng video (js/bai-giang.js): bài phải có thật, mã YouTube đúng dạng và không trùng */
 {
-  const B = ctx.window.BAIGIANG, ids = Object.values(B.DS).flat().map((v) => v.id), co = new Set(ctx.window.TOAN.topics.map((t) => t.id)), e7 = [];
-  for (const t of Object.keys(B.DS)) if (!co.has(t)) e7.push('không có bài ' + t);
+  const B = ctx.window.BAIGIANG, ids = Object.values(B.DS).flat().map((v) => v.id), co = new Set(['TOAN1', 'TOAN', 'TOAN3', 'TOAN4', 'TOAN5'].flatMap((k) => ctx.window[k].topics.map((t) => t.id))), e7 = [];
+  for (const t of Object.keys(B.DS)) { if (!co.has(t)) e7.push('không có bài ' + t); if (!B.moc(t)) e7.push('thiếu trang nguồn ' + t); }
   for (const id of ids) if (!/^[\w-]{11}$/.test(id)) e7.push('mã sai ' + id);
   if (new Set(ids).size !== ids.length) e7.push('trùng video');
   const q = { topic: 'm8' }; if (B.soSai({ items: [q, q, q, { topic: 'm6' }], first: [0, 1, undefined, 0], i: 2, tried: true, answered: false }, 'm8') !== 2) e7.push('đếm câu sai');
   if (e7.length) { console.error('Bài giảng:\n' + e7.join('\n')); process.exit(1); }
-  console.log(`OK: Bài giảng video, ${ids.length} video cho ${Object.keys(B.DS).length} bài Toán 2.`);
+  console.log(`OK: Bài giảng video, ${ids.length} video cho ${Object.keys(B.DS).length} bài Toán lớp 1-5.`);
 }
