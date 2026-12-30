@@ -356,7 +356,14 @@
   /* ---------- Trạng thái màn hình ---------- */
   let S = { view: DB.current && me() ? 'home' : 'profiles' };
   const app = document.getElementById('app');
-  const go = (view, extra = {}) => { if (canSpeak) speechSynthesis.cancel(); GI.stop(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
+  /* Bài giảng video (js/bai-giang.js) */
+  const BG = window.BAIGIANG;
+  const bgBtn = (t, cls, chu) => `<button class="${cls}" data-act="bai-giang" data-t="${t.id}">▶ ${chu || 'Xem bài giảng'}</button>`;
+  const bgQuiz = (Q, q) => { const t = Q.mode === 'practice' && !Q.place && BG.co(q.topic) && topicById(q.topic); if (!t) return '';
+    return BG.soSai(Q, q.topic) >= 2 ? `<div class="tip bg-moi"><b>Bài này hơi khó nhỉ?</b> Em xem bài giảng ngắn rồi làm tiếp nhé, bài đang làm vẫn giữ nguyên. ${bgBtn(t, 'btn small')}</div>` : `<div class="bg-nut">${bgBtn(t, 'ghost small')}</div>`; };
+  const bgKq = (R) => { if (R.mode !== 'practice' || R.place) return ''; const ids = [...new Set(R.items.map((q) => q.topic))].filter((id) => BG.co(id) && BG.soSai({ items: R.items, first: R.first, i: -1 }, id) >= 2);
+    return ids.length ? `<div class="tip bg-moi"><b>Xem lại bài giảng rồi làm lượt mới nhé:</b> ${ids.map((id) => bgBtn(topicById(id), 'btn small', esc(topicById(id).name))).join(' ')}</div>` : ''; };
+  const go = (view, extra = {}) => { BG.dong(); if (canSpeak) speechSynthesis.cancel(); GI.stop(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
 
   /* ---------- Nhân vật Mít (quả mít) ---------- */
   /* Bốn nét mặt: happy (vui), cheer (reo mừng), think (đang nghĩ, động viên thử lại), calm (bình tĩnh, khi chưa đúng) */
@@ -777,7 +784,7 @@
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
       <img class="subj-cover" src="img/ai/${{ math: 'bia-toan', viet: 'bia-tieng-viet', eng: 'bia-tieng-anh' }[sub.color] || 'bia-toan'}.webp" width="720" height="540" alt="" decoding="async"><h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt ${perRun()} câu, từ dễ đến khó. Làm đúng hết ngay từ lần đầu là bài <b>Ra hoa</b> 🌼; hôm sau ôn lại vẫn đúng thì bài <b>Chín quả</b> 🍈.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
-      ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${lvTag(st.lv)}${CM.isDue(st, Date.now()) ? '<small class="due">🔔 Đến hạn ôn</small>' : ''}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div></section>`).join('')}
+      ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${lvTag(st.lv)}${CM.isDue(st, Date.now()) ? '<small class="due">🔔 Đến hạn ôn</small>' : ''}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div>${g.items.some((t) => BG.co(t.id)) ? `<div class="bg-hang"><b>Bài giảng video:</b> ${g.items.filter((t) => BG.co(t.id)).map((t) => bgBtn(t, 'ghost small', esc(t.name))).join(' ')}</div>` : ''}</section>`).join('')}
       ${S.s === 'toan' && !sub.topics.some((t) => topicStat(p, t.id).n) ? `<section class="tip"><b>🧭 Kiểm tra đầu vào:</b> ${sub.topics.length} câu, mỗi bài một câu, để Mít biết em đã vững bài nào. Không chấm điểm, không sao nếu sai. <button class="btn" data-act="place" data-s="${S.s}">Làm bài kiểm tra đầu vào</button></section>` : ''}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
       ${chList().length ? challengeBox(p) : ''}
@@ -860,7 +867,7 @@
       ${exam && Q.deadline ? `<div class="timer" id="timer"></div>` : ''}
       <section class="qcard">${q.bonus ? '<span class="q-tag">🌼 Câu gỡ: làm đúng câu này là bài vẫn Ra hoa</span>' : q.sim ? '<span class="q-tag">🔂 Câu tương tự: em thử tự làm nhé</span>' : q.old ? '<span class="q-tag">🔁 Ôn bài cũ</span>' : ''}${renderVisual(q)}
         <div class="qline"><h2 class="q">${esc(q.q)}</h2>${canSpeak || GI.can(docCau(q)) ? `<button class="speak ${GI.can(docCau(q)) ? 'rec' : ''}" data-act="speak" aria-label="Đọc câu hỏi và đáp án">🔊</button>` : ''}</div>
-        ${q.en && (!q.enAfter || answered) ? enBtn(q, answered) : q.enAfter && answered ? enBtn({ en: q.enAfter }, true) : ''}${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}
+        ${q.en && (!q.enAfter || answered) ? enBtn(q, answered) : q.enAfter && answered ? enBtn({ en: q.enAfter }, true) : ''}${body}${q.hints && !exam && !answered ? `<div class="hints">${q.hints.slice(0, Q.hintN || 0).map((h, i) => `<div class="hint-box"><b>Gợi ý ${i + 1}:</b> ${h}</div>`).join('')}${(Q.hintN || 0) < q.hints.length ? `<button class="ghost small" data-act="hint">💡 Gợi ý ${(Q.hintN || 0) + 1}/${q.hints.length}</button>` : ''}</div>` : ''}${fb}${bgQuiz(Q, q)}
         ${answered ? `<div class="row end next-row"><button class="btn" data-act="next" id="next-btn">${last ? (exam ? 'Nộp bài' : 'Xem kết quả') : 'Câu tiếp theo →'}</button></div>` : ''}
         <p class="hint">${q.kind === 'mc' ? `Chọn một đáp án (đổi ý thì bấm đáp án khác), rồi bấm ${exam ? 'Chốt đáp án' : 'Kiểm tra'}.` : q.kind === 'num' ? (q.dec ? `Bấm số; số thập phân thì bấm dấu phẩy (,) giữa phần nguyên và phần thập phân, rồi bấm ${exam ? 'Chốt' : 'Kiểm tra'}.` : `Bấm số trên bàn phím số, rồi bấm ${exam ? 'Chốt' : 'Kiểm tra'} (hoặc Enter).`) : q.kind === 'spell' ? 'Bấm lần lượt các chữ cái; bấm lại chữ ở trên để bỏ.' : 'Bấm từ để xếp câu; bấm lại từ ở trên để bỏ.'}</p>
       </section></main>`;
@@ -896,6 +903,7 @@
       ${R.mode === 'challenge' ? `<p>${starsFor(R.score, R.total) ? `Em nhận được cúp ${['', 'đồng', 'bạc', 'vàng'][starsFor(R.score, R.total)]} 🏆 cho thử thách này.` : 'Thử thách khó mà, em xem lại lời giải rồi thử lượt mới nhé.'}${R.lvMove > 0 ? ' Lượt sau Mít ra đề khó hơn một chút nhé 💪' : R.lvMove < 0 ? ' Lượt sau Mít ra đề nhẹ hơn để em lấy đà nhé 🌱' : ''}</p>` : `<p>Em nhận được ${muiMit(R.earned)} múi mít.</p>`}
       ${exam && R.items.some((q) => q.muc) ? `<div class="lv-box"><p><b>Kết quả theo mức độ</b></p><ul>${[1, 2, 3].map((m) => { const ix = R.items.map((q, i) => i).filter((i) => R.items[i].muc === m); return `<li>${['', 'Mức 1, nhận biết', 'Mức 2, hiểu bài', 'Mức 3, nâng cao'][m]}: đúng <b>${ix.filter((i) => R.results[i] === true).length}/${ix.length}</b> câu</li>`; }).join('')}</ul></div>` : ''}
       ${lvBox(R)}
+      ${bgKq(R)}
       ${exam ? otFix(R) : ''}
       ${(R.qua || []).length ? `<div class="tip qua-got"><b>🎁 Em nhận ${R.qua.length} múi quà</b> (${R.qua.map((x) => ({ 'ra-hoa': 'bài Ra hoa', 'chin-qua': 'bài Chín quả', on: 'ôn xong' })[x.why]).join(', ')}). <button class="btn small" data-act="qua">Chia vào hũ</button></div>` : ''}
       ${R.mode === 'challenge' && starsFor(R.score, R.total) ? `<img class="cup-pic" src="img/ai/huy/${['', 'cup-dong', 'cup-bac', 'cup-vang'][starsFor(R.score, R.total)]}.webp" width="120" height="120" alt="">` : ''}
@@ -1114,7 +1122,7 @@
     if (S.view === 'quiz' && document.visibilityState === 'visible') { activeMs += now - lastTick; const p = me(); if (p) { p.secs = p.secs || {}; const k = today(); p.secs[k] = (p.secs[k] || 0) + Math.round((now - lastTick) / 1000); } }
     lastTick = now;
     goldAlert();
-    if (DB.settings.eyeMin && activeMs > DB.settings.eyeMin * 60000 && !document.getElementById('eye-break')) {
+    if (DB.settings.eyeMin && activeMs > DB.settings.eyeMin * 60000 && !document.getElementById('eye-break') && !BG.dangMo()) {
       activeMs = 0;
       const d = document.createElement('div'); d.id = 'eye-break'; d.className = 'overlay';
       let left = 20;
@@ -1265,7 +1273,7 @@
     if (Q.mode === 'exam' && isFinalExam(Q.examId) && mark >= 8) { p.certs = (p.certs || []).concat({ t: Date.now(), title: Q.title, mark, grade: G.name }).slice(-50); cert = p.certs.length - 1; }
     const had = new Set(p.badges || []), got = earnedBadges(p), newB = got.filter((x) => !had.has(x)); p.badges = [...new Set([...had, ...got])];
     save(); if (p.rank) rankSync();
-    go('result', { result: { mainId: Q.topicIds.length === 1 ? Q.topicIds[0] : null, qua, place: Q.place, review: Q.review, cupSkills, ups, firstK, lvMove: Q.lvMove, sticker, badges: newB, cert, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, de: Q.de, ot: Q.ot, n: Q.n0 || Q.items.length, review: Q.review, place: Q.place, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, matrix: Q.matrix, level: Q.level, cupId: Q.cupId } } } });
+    go('result', { result: { mainId: Q.topicIds.length === 1 ? Q.topicIds[0] : null, qua, first: Q.first, place: Q.place, review: Q.review, cupSkills, ups, firstK, lvMove: Q.lvMove, sticker, badges: newB, cert, items: Q.items, results: Q.results, given: Q.given, score, total, earned, mode: Q.mode, mark, subj: Q.subj, again: { topicIds: Q.topicIds, title: Q.title, mode: Q.mode, extra: { examId: Q.examId, de: Q.de, ot: Q.ot, n: Q.n0 || Q.items.length, review: Q.review, place: Q.place, minutes: Q.minutes, subj: Q.subj, reading: Q.reading, matrix: Q.matrix, level: Q.level, cupId: Q.cupId } } } });
   };
 
   const givenText = (q, Q) => q.kind === 'mc' ? (q.options[Q.choice] && q.options[Q.choice].html ? `hình ${Q.choice + 1}` : q.options[Q.choice]) : q.kind === 'num' ? Q.input : q.kind === 'spell' ? (Q.order || []).map((i) => q.tiles[i]).join('') : (Q.order || []).map((i) => q.parts[i].t).join(' ');
@@ -1296,6 +1304,7 @@
       case 'start-cup': return startCup();
       case 'ch-open-all': { const p = me(); p.chOpen = true; p.updatedAt = Date.now(); save(); return render(); }
       case 'goto-ch': { const el = document.getElementById('thu-thach'); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
+      case 'bai-giang': { stopRead(); if (canSpeak) speechSynthesis.cancel(); GI.stop(); const t = topicById(b.dataset.t); return BG.mo(t.id, t.name); }
       case 'hint': Q.hintN = (Q.hintN || 0) + 1; return render();
       case 'why': Q.loiOpen = true; return render();
       case 'start': { const t = topicById(b.dataset.t); return startQuiz([t.id], t.name, 'practice', { subj: t.subj, n: perRun() }); }
@@ -1436,6 +1445,7 @@
   });
 
   document.addEventListener('keydown', (e) => {
+    if (BG.dangMo()) { if (e.key === 'Escape') BG.dong(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('g[data-act=yard-go]')) { e.preventDefault(); return yardGo(e.target.dataset.to); }
     if (e.target.matches('input, textarea, select')) return;
     if (S.view === 'profiles' && /^[1-9]$/.test(e.key)) { const p = DB.profiles[+e.key - 1]; if (p) { DB.current = p.id; save(); go('home'); } return; }

@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js', 'hu-qua.js', 'on-thi.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js', 'hu-qua.js', 'on-thi.js', 'bai-giang.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
@@ -212,4 +212,15 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   for (let g = 1; g <= 5; g++) for (const s of ['toan', 'tv', 'ta']) for (let k = 0; k < 40; k++) { const d = T.make(g, s); ok(d.tasks.length && d.tasks.every((t) => t.tieu.length && t.de), `ra đề ${g} ${s}`); }
   if (e6.length) { console.error('Tự luận:\n' + e6.join('\n')); process.exit(1); }
   console.log(`OK: Phần viết và tự luận, tính lại ${m} bài giải, ${[T.DOANS, T.EN].flatMap((D) => Object.values(D).flat()).length} đề viết có bài mẫu đạt yêu cầu.`);
+}
+
+/* Bài giảng video (js/bai-giang.js): bài phải có thật, mã YouTube đúng dạng và không trùng */
+{
+  const B = ctx.window.BAIGIANG, ids = Object.values(B.DS).flat().map((v) => v.id), co = new Set(ctx.window.TOAN.topics.map((t) => t.id)), e7 = [];
+  for (const t of Object.keys(B.DS)) if (!co.has(t)) e7.push('không có bài ' + t);
+  for (const id of ids) if (!/^[\w-]{11}$/.test(id)) e7.push('mã sai ' + id);
+  if (new Set(ids).size !== ids.length) e7.push('trùng video');
+  const q = { topic: 'm8' }; if (B.soSai({ items: [q, q, q, { topic: 'm6' }], first: [0, 1, undefined, 0], i: 2, tried: true, answered: false }, 'm8') !== 2) e7.push('đếm câu sai');
+  if (e7.length) { console.error('Bài giảng:\n' + e7.join('\n')); process.exit(1); }
+  console.log(`OK: Bài giảng video, ${ids.length} video cho ${Object.keys(B.DS).length} bài Toán 2.`);
 }

@@ -16,3 +16,6 @@
 Nền sân trường, nhân vật Mít, bìa môn, ảnh chia sẻ và biểu tượng app do anh Huỳnh Anh Thuận tạo bằng Google Gemini (Antigravity) tháng 12/2026, nén WebP. Thuộc dự án Học cùng Mít.
 Từ 2026-12-10: 336 hình từ vựng (img/e/*.webp), 16 ảnh đại diện (img/ai/av), 40 nhãn dán (img/ai/nhan), Mít nhỏ, sân trường 2D và mặt tiền, bầu trời sân 3D cũng do anh Thuận tạo bằng Gemini (Antigravity). 28 hình SVG còn lại trong img/e (vòng màu, mũi tên, cờ, abc/123...) vẫn là Fluent Emoji (MIT) hoặc tự vẽ.
 - Giọng Anh-Anh môn Tiếng Anh (audio/en/): Kokoro-82M, giọng bf_emma, giấy phép Apache 2.0 (https://huggingface.co/hexgrad/Kokoro-82M), chạy bằng kokoro-onnx (MIT).
+
+## Bài giảng video (js/bai-giang.js)
+Video của [Khan Academy](https://www.khanacademy.org) bản tiếng Việt (kênh YouTube Khan Academy Vietnam), giấy phép CC BY-NC-SA, nhúng qua trình phát youtube-nocookie, không lưu bản sao. Toàn bộ nội dung của Khan Academy đều miễn phí tại www.khanacademy.org. Khan Academy không bảo trợ và không liên kết với dự án này. Điều kiện: phi thương mại, không quảng cáo, luôn ghi nguồn.
