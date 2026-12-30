@@ -226,3 +226,27 @@ console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đ
   if (e7.length) { console.error('Bài giảng:\n' + e7.join('\n')); process.exit(1); }
   console.log(`OK: Bài giảng video, ${ids.length} video cho ${Object.keys(B.DS).length} bài Toán lớp 1-5.`);
 }
+
+/* Tập đọc (js/tap-doc.js): so khớp tiếng, giọng vùng miền, tốc độ, rút quãng lặng, tệp bộ nghe */
+{
+  for (const f of ['bai-tap-doc.js', 'tap-doc.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+  const T = ctx.window.TAPDOC, e8 = [], ok = (c, m) => { if (!c) e8.push(m); };
+  const nghe = (s, buoc = 1) => [{ ws: s.split(' ').map((t, i) => ({ text: t, start: i * buoc, end: i * buoc + buoc * 0.8 })) }];
+  const thieu = (a, b) => { const r = T.cham(a, nghe(b), 1); return r.a.filter((_, i) => !r.ro[i]).join(' '); };
+  ok(thieu('Nhà bà ở quê.', 'nhà bà ở quê') === '' && thieu('Nhà bà ở quê.', 'nhà bà ở phố') === 'quê' && thieu('Bé về quê thăm bà.', 'bé quê thăm bà') === 'về', 'so tiếng');
+  for (const [a, b] of [['khoẻ', 'khỏe'], ['trưa', 'chưa'], ['sông', 'xông'], ['rắc', 'dắt'], ['giờ', 'dờ'], ['nghỉ', 'nghĩ'], ['quý', 'quí'], ['về', 'dề'], ['bàn', 'bàng']]) ok(thieu(a, b) === '', `phải nhận ${a}/${b}`);
+  for (const [a, b] of [['bà', 'bá'], ['tay', 'tai'], ['đi', 'di'], ['lá', 'ná'], ['cá', 'gà'], ['bạn', 'bàn'], ['quả', 'cả']]) ok(thieu(a, b) === a, `phải phân biệt ${a}/${b}`);
+  ok(T.tieng('Lớp 2, 21 và 15').join(' ') === 'lớp hai hai mươi mốt và mười lăm', 'đọc số');
+  const bai = 'Một hai ba bốn năm sáu bảy tám chín mười một hai ba bốn năm sáu bảy tám chín mười';
+  const c = T.cham(bai, nghe(bai.toLowerCase(), 60 / 65), 2); ok(c.muc === 'het' && Math.abs(c.toc - 65) <= 2 && c.so === 0, 'tốc độ ' + c.toc);
+  ok(T.cham(bai, [], 2).muc === 'chua' && T.cham(bai, nghe('xin chào'), 2).muc === 'chua', 'không nghe thấy gì');
+  const x = new Float32Array(16000 * 6).map((_, i) => (Math.floor(i / 16000) % 2 ? Math.sin(i / 9) * 0.3 : 0.0005)), g = T.gon(x); ok(g.x.length < 16000 * 3.7 && g.x.length > 16000 * 3 && Math.abs(g.giay(0.1) - 1) < 0.15, 'rút quãng lặng ' + g.x.length / 16000);
+  let n = 0;
+  for (const lop of [1, 2]) { const L = T.bai(lop); n += L.length; ok(new Set(L.map((b) => b.id)).size === L.length, 'trùng tên bài');
+    for (const b of L) { ok(T.cau(b.text).flatMap(T.tieng).join(' ') === T.tieng(b.text).join(' '), 'tách câu ' + b.ten); ok(T.cau(b.text).every((s) => T.tieng(s).length), 'câu rỗng ' + b.ten); } }
+  const D = path.join(__dirname, '..', 'audio', 'nghe', 'v1'); let tong = 0;
+  for (const f of ['vi-0.bin', 'vi-1.bin', 'vad.bin']) { const s = fs.statSync(path.join(D, f)).size; tong += s; ok(s < 25 * 1024 * 1024, 'quá 25 MiB: ' + f); }
+  ok(fs.readFileSync(path.join(__dirname, '..', 'js', 'tap-doc.js'), 'utf8').includes('TONG = ' + tong), 'TONG phải là ' + tong);
+  if (e8.length) { console.error('Tập đọc:\n' + e8.join('\n')); process.exit(1); }
+  console.log(`OK: Tập đọc, ${n} bài lớp 1-2.`);
+}

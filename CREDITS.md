@@ -19,3 +19,6 @@ Từ 2026-12-10: 336 hình từ vựng (img/e/*.webp), 16 ảnh đại diện (i
 
 ## Bài giảng video (js/bai-giang.js)
 Video của [Khan Academy](https://www.khanacademy.org) bản tiếng Việt (kênh YouTube Khan Academy Vietnam), dùng cho Toán lớp 1–5, giấy phép CC BY-NC-SA, nhúng qua trình phát youtube-nocookie, không lưu bản sao. Toàn bộ nội dung của Khan Academy đều miễn phí tại www.khanacademy.org. Khan Academy không bảo trợ và không liên kết với dự án này. Điều kiện: phi thương mại, không quảng cáo, luôn ghi nguồn.
+
+## Nghe giọng đọc (js/tap-doc.js, js/nghe-worker.js, audio/nghe/)
+Nhận dạng tiếng Việt chạy ngay trên máy người dùng bằng [tinyasr](https://github.com/dkaraush/tinyasr), bản 29/12/2026, mã và mô hình tiếng Việt giấy phép Apache 2.0 (audio/nghe/v1/LICENSE-tinyasr.txt); mô hình được cắt đôi để vừa giới hạn 25 MiB mỗi tệp của Cloudflare, nội dung giữ nguyên. Phát hiện tiếng nói: Silero VAD (MIT). Đoạn lấy âm thanh từ micro phỏng theo trang demo của tinyasr. Giọng của bé không gửi đi và không lưu lại. Bài đọc tự soạn.

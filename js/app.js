@@ -365,7 +365,8 @@
     return BG.soSai(Q, q.topic) >= 2 ? `<div class="tip bg-moi"><b>Bài này hơi khó nhỉ?</b> Em xem bài giảng ngắn rồi làm tiếp nhé, bài đang làm vẫn giữ nguyên. ${bgBtn(t, 'btn small')}</div>` : `<div class="bg-nut">${bgBtn(t, 'ghost small')}</div>`; };
   const bgKq = (R) => { if (R.mode !== 'practice' || R.place) return ''; const ids = [...new Set(R.items.map((q) => q.topic))].filter((id) => BG.co(id) && BG.soSai({ items: R.items, first: R.first, i: -1 }, id) >= 2);
     return ids.length ? `<div class="tip bg-moi"><b>Xem lại bài giảng rồi làm lượt mới nhé:</b> ${ids.map((id) => bgBtn(topicById(id), 'btn small', esc(topicById(id).name))).join(' ')}</div>` : ''; };
-  const go = (view, extra = {}) => { BG.dong(); if (canSpeak) speechSynthesis.cancel(); GI.stop(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
+  const TD = window.TAPDOC;
+  const go = (view, extra = {}) => { BG.dong(); TD.dung(); if (canSpeak) speechSynthesis.cancel(); GI.stop(); S = Object.assign({ view }, extra); render(); window.scrollTo(0, 0); };
 
   /* ---------- Nhân vật Mít (quả mít) ---------- */
   /* Bốn nét mặt: happy (vui), cheer (reo mừng), think (đang nghĩ, động viên thử lại), calm (bình tĩnh, khi chưa đúng) */
@@ -780,12 +781,17 @@
     </main>`;
   };
 
+  /* Tập đọc có máy nghe giọng bé, lớp 1-2 (js/tap-doc.js) */
+  TD.gan({ me, save, esc, mascot, speak: (t, q, d) => speak(t, q, d), stopRead: () => stopRead() });
+  V.tapdoc = () => `${header()}<main class="wrap">${S.bai ? TD.trangBai(G.id, S.bai) : TD.trangDs(G.id)}</main>`;
+
   V.subject = () => {
     const p = me(), sub = SUBJECTS[S.s];
     const groups = [];
     sub.topics.forEach((t) => { let g = groups.find((x) => x.chu === t.chu); if (!g) groups.push(g = { chu: t.chu, items: [] }); g.items.push(t); });
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button>
       <img class="subj-cover" src="img/ai/${{ math: 'bia-toan', viet: 'bia-tieng-viet', eng: 'bia-tieng-anh' }[sub.color] || 'bia-toan'}.webp" width="720" height="540" alt="" decoding="async"><h1 class="page-title ${sub.color}">${sub.name} ${G.id} · ${sub.book ? 'Cả năm' : 'Học kì 1'}</h1><p class="sub">${sub.book ? `Theo chủ đề Unit 1–${sub.topics.length} sách ${sub.book.replace('{n}', G.id)}, học kì 1 và học kì 2. Bấm 🔊 Nghe để nghe từ tiếng Anh.` : `Theo mục lục sách giáo khoa ${sub.name} ${G.id}, tập một (Kết nối tri thức với cuộc sống).`} Mỗi lượt ${perRun()} câu, từ dễ đến khó. Làm đúng hết ngay từ lần đầu là bài <b>Ra hoa</b> 🌼; hôm sau ôn lại vẫn đúng thì bài <b>Chín quả</b> 🍈.</p>${chList().length ? '<button class="ghost small ch-jump" data-act="goto-ch">🏆 Đến Thử thách của Mít (bài nâng cao)</button>' : ''}
+      ${S.s === 'tv' ? TD.the(G.id) : ''}
       ${groups.map((g) => `<section class="topic-group"><img class="chu-pic" src="img/ai/chu-diem/${passSlug(g.chu)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"><h2>${esc(g.chu)}</h2><div class="topics">${g.items.map((t) => { const st = topicStat(p, t.id); return `<button class="topic" data-act="start" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-sgk">${esc(t.sgk)}</span><span class="t-stat">${stars(st.best)}${lvTag(st.lv)}${CM.isDue(st, Date.now()) ? '<small class="due">🔔 Đến hạn ôn</small>' : ''}${st.n ? `<small>${Math.round(st.c / st.n * 100)}% đúng · ${st.runs} lượt</small>` : '<small>Chưa học</small>'}</span></button>`; }).join('')}</div>${g.items.some((t) => BG.co(t.id)) ? `<div class="bg-hang"><b>Bài giảng video:</b> ${g.items.filter((t) => BG.co(t.id)).map((t) => bgBtn(t, 'ghost small', esc(t.name))).join(' ')}</div>` : ''}</section>`).join('')}
       ${S.s === 'toan' && !sub.topics.some((t) => topicStat(p, t.id).n) ? `<section class="tip"><b>🧭 Kiểm tra đầu vào:</b> ${sub.topics.length} câu, mỗi bài một câu, để Mít biết em đã vững bài nào. Không chấm điểm, không sao nếu sai. <button class="btn" data-act="place" data-s="${S.s}">Làm bài kiểm tra đầu vào</button></section>` : ''}
       <div class="row"><button class="btn" data-act="mix" data-s="${S.s}">Trộn tất cả chủ đề</button></div>
@@ -1305,6 +1311,9 @@
       case 'start-ch': { const t = topicById(b.dataset.t); return startQuiz([t.id], 'Thử thách: ' + t.name, 'challenge', { subj: t.subj, n: 8 }); }
       case 'start-cup': return startCup();
       case 'ch-open-all': { const p = me(); p.chOpen = true; p.updatedAt = Date.now(); save(); return render(); }
+      case 'tap-doc': return go('tapdoc');
+      case 'td-bai': stopRead(); return go('tapdoc', { bai: b.dataset.t });
+      case 'td-doc': case 'td-tai': case 'td-xong': case 'td-nghe': case 'td-mau': return TD.bam(act, b);
       case 'goto-ch': { const el = document.getElementById('thu-thach'); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
       case 'bai-giang': { stopRead(); if (canSpeak) speechSynthesis.cancel(); GI.stop(); const t = topicById(b.dataset.t); return BG.mo(t.id, t.name); }
       case 'hint': Q.hintN = (Q.hintN || 0) + 1; return render();

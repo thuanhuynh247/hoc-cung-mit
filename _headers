@@ -2,3 +2,5 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Content-Type: application/manifest+json
+/audio/nghe/v1/*
+  Cache-Control: public, max-age=31536000, immutable
