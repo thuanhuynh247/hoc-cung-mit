@@ -8,26 +8,26 @@ window.SoanEmail = function (root, o) {
   const SITE = 'https://hoc.huynhanhthuan.com', KEY = 'hcm-soan-nhap-v2';
   const F = "font-family:'Be Vietnam Pro',Arial,Helvetica,sans-serif;";
   const ANH = [['', '(chọn ảnh có sẵn)'], ['mit-chao', 'Mít vẫy chào'], ['mit-vui', 'Mít vui'], ['mit-cup', 'Mít cầm cúp'], ['mit-doc-sach', 'Mít đọc sách'], ['mit-dong-vien', 'Mít động viên'],
-    ['bia-toan', 'Bìa Toán'], ['bia-tieng-viet', 'Bìa Tiếng Việt'], ['bia-tieng-anh', 'Bìa Tiếng Anh'], ['bia-thu-thach', 'Bìa Thử thách'], ['san-ngay-ngang', 'Sân trường'], ['email-chao-mung', 'Chào mừng gia đình mới'], ['email-nhac-tuan', 'Nhắc học tuần'], ['email-moi-quay-lai', 'Mời quay lại'], ['email-bao-cao-tuan', 'Báo cáo tuần']];
+    ['bia-toan', 'Bìa Toán'], ['bia-tieng-viet', 'Bìa Tiếng Việt'], ['bia-tieng-anh', 'Bìa Tiếng Anh'], ['bia-thu-thach', 'Bìa Thử thách'], ['san-ngay-ngang', 'Sân trường'], ['email-chao-mung', 'Chào mừng gia đình mới'], ['email-nhac-tuan', 'Nhắc học tuần'], ['email-moi-quay-lai', 'Mời quay lại'], ['email-bao-cao-tuan', 'Báo cáo tuần'], ['email-ban-tin-thang', 'Bản tin tháng'], ['email-bai-moi', 'Bài mới'], ['email-on-thi', 'Mùa ôn thi'], ['email-sinh-nhat', 'Chúc mừng sinh nhật']];
   const KHOI = { h: 'Tiêu đề', p: 'Đoạn văn', img: 'Ảnh', btn: 'Nút', list: 'Danh sách', note: 'Hộp ghi chú', hr: 'Đường kẻ', space: 'Khoảng trống' };
   const blank = (t) => ({ h: { t, v: '' }, p: { t, v: '' }, img: { t, src: '', alt: '', link: '', nho: false }, btn: { t, chu: 'Vào học cùng Mít', link: SITE + '/' },
     list: { t, v: '' }, note: { t, v: '' }, hr: { t }, space: { t } })[t];
   const MAU = {
     thang: { tieu: 'Bản tin tháng của Học cùng Mít', pre: 'Những điều mới trong tháng và một gợi ý nhỏ cho ba mẹ', blocks: [
-      { t: 'img', src: SITE + '/img/email/san-ngay-ngang.jpg', alt: 'Sân trường Học cùng Mít', link: SITE + '/' },
+      { t: 'img', src: SITE + '/img/email/email-ban-tin-thang.jpg', alt: 'Bản tin tháng của Học cùng Mít', link: SITE + '/' },
       { t: 'h', v: 'Chào {ten}, tháng này có gì mới?' },
       { t: 'p', v: 'Cảm ơn ba mẹ đã cùng bé học đều trong tháng qua. Dưới đây là vài điều mới trên Học cùng Mít.' },
       { t: 'list', v: 'Điều mới thứ nhất\nĐiều mới thứ hai\nĐiều mới thứ ba' },
       { t: 'note', v: '<b>Gợi ý cho ba mẹ:</b> mỗi ngày 10–15 phút vào một giờ cố định giúp bé học đều mà không mệt.' },
       { t: 'btn', chu: 'Vào học cùng Mít', link: SITE + '/' }] },
     moi: { tieu: 'Học cùng Mít vừa có bài mới', pre: 'Bé mở app là thấy ngay', blocks: [
-      { t: 'img', src: SITE + '/img/email/mit-vui.jpg', alt: 'Mít', link: '', nho: true },
+      { t: 'img', src: SITE + '/img/email/email-bai-moi.jpg', alt: 'Bài mới trên Học cùng Mít', link: SITE + '/' },
       { t: 'h', v: 'Có bài mới cho bé rồi!' },
       { t: 'p', v: 'Chào {ten}, Học cùng Mít vừa thêm: <b>...</b>' },
       { t: 'p', v: 'Ba mẹ mở app, chọn môn của bé là thấy ngay.' },
       { t: 'btn', chu: 'Xem bài mới', link: SITE + '/' }] },
     thi: { tieu: 'Sắp thi học kỳ: ôn cùng bé 15 phút mỗi ngày', pre: 'Đề ôn tập cho từng lớp đã sẵn sàng', blocks: [
-      { t: 'img', src: SITE + '/img/email/bia-thu-thach.jpg', alt: 'Ôn thi học kỳ', link: SITE + '/' },
+      { t: 'img', src: SITE + '/img/email/email-on-thi.jpg', alt: 'Ôn thi học kỳ', link: SITE + '/' },
       { t: 'h', v: 'Còn khoảng hai tuần nữa là thi học kỳ' },
       { t: 'p', v: 'Chào {ten}, trong Học cùng Mít đã có <b>đề ôn tập</b> cho từng lớp. Bé làm xong biết ngay câu nào cần ôn thêm.' },
       { t: 'list', v: 'Mỗi ngày một đề ngắn, khoảng 15 phút\nCuối tuần in một phiếu cho bé làm trên giấy\nKhen bé khi bé cố gắng, không chỉ khi bé được điểm cao' },

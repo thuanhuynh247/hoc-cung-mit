@@ -19,6 +19,7 @@
     gens: [() => {
       const it = pick(BANK);
       const o = mc(it[0], it[1], it[2], { explain: it[3], p: { right: it[1] }, enAfter: it[4] || (/[a-z]/i.test(it[1]) ? it[1] : '') });
+      const tp = hints === TALKH && talkPic(it[0]); if (tp) o.visual = `<div class="pic-hero"><img class="pic big talk-pic" src="img/ai/ht/${tp}.webp" alt="Tranh tình huống"></div>`;
       o.hints = hints; o.why = {}; return o;
     }], verify: checkRight });
 
@@ -74,6 +75,8 @@
       o.hints = ['Đọc câu hỏi trước, tìm từ quan trọng trong câu hỏi.', 'Tìm câu trong đoạn văn có từ đó hoặc nói về người đó.', `Đọc lại câu tìm được, so với từng đáp án. ${it[4] || 'Chú ý ai làm việc gì, ở đâu, khi nào.'}`]; o.why = {}; return o;
     }], verify: checkRight });
 
+  const TALK_PIC = [[/Nice to meet/i, 'nice-to-meet'], [/Good night/i, 'good-night'], [/Excuse me/i, 'excuse-me'], [/May I/i, 'may-i'], [/your name/i, 'whats-your-name'], [/where.*from/i, 'where-from'], [/What time/i, 'what-time'], [/weather/i, 'weather-chat'], [/How much|buy/i, 'shopping'], [/birthday/i, 'birthday'], [/Thank/i, 'thank-you'], [/Sorry/i, 'sorry'], [/Congratulations/i, 'congratulations'], [/help/i, 'help'], [/phone|call/i, 'phone-call'], [/How are you/i, 'how-are-you'], [/\b(Bye|Goodbye)\b/i, 'goodbye'], [/“(Hi|Hello)\b/i, 'hello']];
+  const talkPic = (t) => { const r = TALK_PIC.find(([re]) => re.test(t)); return r ? r[1] : ''; };
   const say = (t) => `Bạn nói: “${t}” Em đáp lại câu nào?`;
   const talk = (rows) => rows.map(([a, r, w]) => [say(a), r, w, `${a} → ${r}`]);
   const RIDH = ['Đọc kĩ lời đố bằng tiếng Việt, đoán xem đó là gì.', 'Nhớ nghĩa tiếng Việt của từng từ trong đáp án.', 'Loại các từ không khớp với lời đố.'];

@@ -689,3 +689,13 @@ img.home-pic { margin-bottom: 8px; }
 .td-lai { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .td-lai li { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; font-family: var(--read); font-size: 1.1rem; }
 .td-ba-me summary { cursor: pointer; font-weight: 700; padding: 8px 0; } .td-ba-me p { margin: 0 0 8px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .td-song i { transition: none; } }
+/* Ảnh đợt 11-20: hũ quà, tranh gợi ý đề viết, tranh giao tiếp, dấu khen */
+img.q-ic { vertical-align: middle; object-fit: contain; }
+.jar-ic img.q-ic { display: block; }
+img.jar-pic { float: left; margin: 0 10px 4px 0; }
+img.tl-ki { width: 40px; height: 40px; vertical-align: middle; margin-right: 8px; object-fit: contain; }
+img.tl-pic { display: block; width: 100%; max-width: 520px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 14px; margin: 6px 0 12px; }
+img.talk-pic { width: 220px; height: 220px; object-fit: contain; }
+.sheet-stamp { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; color: #555; font-size: .9rem; }
+.sheet-stamp img { width: 84px; height: 84px; opacity: .9; }
+@media print { img.tl-pic { max-width: 9cm; } .sheet-stamp { break-inside: avoid; } }

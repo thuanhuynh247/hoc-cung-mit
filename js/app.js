@@ -400,7 +400,16 @@
     ['trai-tim', 'Trái tim bền bỉ', 'Học 7 ngày liền', (x) => x.streak >= 7],
     ['phuong', 'Hoa phượng đỏ', 'Đề ôn đạt 10 điểm', (x) => x.bestMark >= 10],
     ['dia-cau', 'Nhà thám hiểm', 'Nhận cúp vàng ở 10 thử thách', (x) => x.gold >= 10],
-    ['not-nhac', 'Bản nhạc chăm học', 'Học trong 20 ngày khác nhau', (x) => x.days >= 20]];
+    ['not-nhac', 'Bản nhạc chăm học', 'Học trong 20 ngày khác nhau', (x) => x.days >= 20],
+    ['hb-thu-thach-ta', 'Nhà thám hiểm tiếng Anh', 'Nhận cúp ở một thử thách Tiếng Anh', (x) => x.taCup >= 1],
+    ['hb-tu-luan', 'Cây bút nhỏ', 'Làm xong một bài Phần viết', (x) => x.tl >= 1],
+    ['hb-nghe-viet', 'Tai thính, tay chăm', 'Làm xong 5 bài Phần viết', (x) => x.tl >= 5],
+    ['hb-hu-qua', 'Hũ quà đầu tiên', 'Được ba mẹ trao quà từ Hũ quà', (x) => x.jar >= 1],
+    ['hb-ca-nha', 'Cả nhà cùng vui', 'Được trao quà từ Hũ quà 3 lần', (x) => x.jar >= 3],
+    ['hb-chin-qua', 'Mít chín vàng', 'Có 5 bài lên Chín quả', (x) => x.chin >= 5],
+    ['hb-on-7-ngay', 'Lửa bền bỉ', 'Học 14 ngày liền', (x) => x.streak >= 14],
+    ['hb-diem-muoi', 'Ngôi sao điểm 10', 'Ba lần làm đề ôn đạt 10 điểm', (x) => x.ten >= 3],
+    ['hb-doc-nhieu', 'Mọt sách chăm chỉ', 'Học đủ 100 lượt', (x) => x.runs >= 100]];
   const BADGE = Object.fromEntries(BADGES.map((b) => [b[0], b]));
   const badgeImg = (id, off = false) => `<img class="badge${off ? ' off' : ''}" src="img/ai/huy/${id}.webp" width="80" height="80" alt="" loading="lazy">`;
   const isFinalExam = (id) => /(^|-)(ck|hk2|mt|ts)-/.test(id || '');
@@ -410,7 +419,10 @@
     for (const d of ds) { const t = Date.parse(d + 'T00:00:00Z') / 864e5; run = t - prev === 1 ? run + 1 : 1; prev = t; streak = Math.max(streak, run); }
     return { runs: learn.length, star3: st.filter((s) => s.best >= 3).length, exams: ex.length, bestMark: Math.max(0, ...ex.map((x) => x.mark || 0)), perfect: learn.filter((x) => x.total >= 10 && x.score === x.total).length,
       st: (p.stickers || []).length, cups: ck.filter((c) => c.best >= 1).length, gold: ck.filter((c) => c.best >= 3).length, cupBig: Math.max(0, ...Object.entries(cups).filter(([k]) => k.startsWith('cup-')).map(([, v]) => v.best || 0)), mit: p.mit || 0, days: ds.length, streak }; };
-  const earnedBadges = (p) => { const f = badgeFacts(p); return BADGES.filter((b) => b[3](f)).map((b) => b[0]); };
+  const badgeMore = (p) => ({ taCup: Object.entries(p.cups || {}).filter(([k, v]) => /^z/.test(k) && v.best >= 1).length, tl: (p.tl || []).length,
+    jar: ((p.qua && p.qua.jars) || []).filter((j) => j.tt === 'trao').length, chin: Object.values(p.stats || {}).filter((s) => s.lv >= 4).length,
+    ten: (p.history || []).filter((x) => x.exam && x.mark >= 10).length });
+  const earnedBadges = (p) => { const f = Object.assign(badgeFacts(p), badgeMore(p)); return BADGES.filter((b) => b[3](f)).map((b) => b[0]); };
   const badgeBox = (p) => { const own = new Set([...(p.badges || []), ...earnedBadges(p)]), certs = p.certs || [];
     return `<section class="block badges" id="huy-hieu"><h2>Tủ huy hiệu <small>${own.size}/${BADGES.length}</small></h2><p class="sub">Huy hiệu đồng, bạc, vàng. Hàng mờ là huy hiệu em chưa có, đọc dòng nhỏ để biết cách nhận.</p>
       ${own.size ? '' : `<div class="empty">${mascot('trong', 96)}<p>Tủ còn trống. Học xong lượt đầu tiên là em có huy hiệu Ngôi sao!</p></div>`}
@@ -674,11 +686,13 @@
     return `<section class="tip review-card"><b>🔔 Ôn cùng Mít:</b> hôm nay có <b>${due.length}</b> bài đến hạn ôn (${due.slice(0, 3).map((id) => esc((topicById(id) || {}).name || id)).join(', ')}${due.length > 3 ? '…' : ''}). Làm ${Math.min(3, due.length) * 2} câu, khoảng 5 phút, để bài không bị quên. <button class="btn" data-act="review">Ôn ngay</button></section>`; };
 
   /* ---------- Hũ quà: phần thưởng trải nghiệm cùng gia đình (js/hu-qua.js) ---------- */
-  const jarFill = (j) => `<span class="jar-fill" style="--f:${Math.min(100, Math.round(j.co / j.can * 100))}%"><span class="jar-ic">${j.ic}</span></span>`;
+  const HQ_IMG = { '📖': 'hq-doc-truyen', '🎲': 'hq-co-do-vui', '🍲': 'hq-chon-mon', '🎨': 'hq-ve-tranh', '🍳': 'hq-nau-an', '🚲': 'hq-dap-xe', '⚽': 'hq-da-bong', '🎬': 'hq-xem-phim', '🏞️': 'hq-cong-vien', '📚': 'hq-nha-sach', '🏊': 'hq-di-boi', '🦒': 'hq-thao-cam-vien', '🧺': 'hq-da-ngoai', '👵': 'hq-tham-ong-ba' };
+  const qIc = (ic, n = 28) => (HQ_IMG[ic] ? `<img class="q-ic" src="img/ai/hq/${HQ_IMG[ic]}.webp" width="${n}" height="${n}" alt="${ic}" loading="lazy">` : ic);
+  const jarFill = (j) => `<span class="jar-fill" style="--f:${Math.min(100, Math.round(j.co / j.can * 100))}%"><span class="jar-ic">${qIc(j.ic, 34)}</span></span>`;
   const jarMon = (j) => j.mon ? `<small class="jar-mon">Múi môn ${HQ.MON[j.mon]}</small>` : '';
   const freeLine = (p) => { const f = HQ.data(p).free; return Object.keys(HQ.MON).filter((k) => f[k] > 0).map((k) => `${HQ.MON[k]} <b>${f[k]}</b>`).join(' · '); };
   const quaCard = (p) => { const n = HQ.freeOf(p), act = HQ.active(p), full = act.filter((j) => j.tt === 'day').length;
-    if (!act.length && !n) return `<section class="tip jar-card"><b>🎁 Hũ quà:</b> em cùng ba mẹ chọn một điều muốn làm cùng nhau (đi công viên, đọc truyện…). Bài nào lên Ra hoa 🌼 hay Chín quả 🍈 là em có múi quà để bỏ vào hũ. <button class="btn soft" data-act="qua">Xem hũ quà</button></section>`;
+    if (!act.length && !n) return `<section class="tip jar-card"><img class="jar-pic" src="img/ai/hq/hu-day.webp" width="64" height="64" alt="" loading="lazy"><b>🎁 Hũ quà:</b> em cùng ba mẹ chọn một điều muốn làm cùng nhau (đi công viên, đọc truyện…). Bài nào lên Ra hoa 🌼 hay Chín quả 🍈 là em có múi quà để bỏ vào hũ. <button class="btn soft" data-act="qua">Xem hũ quà</button></section>`;
     return `<section class="tip jar-card"><div class="jar-mini">${act.map(jarFill).join('')}</div><div><b>🎁 Hũ quà:</b> ${n ? `em có <b>${n}</b> múi quà chưa chia.` : 'chưa có múi mới.'}${full ? ` <b>${full}</b> hũ đã đầy, chờ ba mẹ trao quà!` : ''} <button class="btn ${n ? '' : 'soft'}" data-act="qua">${n ? 'Chia múi vào hũ' : 'Xem hũ quà'}</button></div></section>`; };
   const jarTile = (p, j, parent) => { const pct = Math.min(100, Math.round(j.co / j.can * 100));
     const kidBtn = j.tt === 'mo' ? `<button class="btn" data-act="qua-put" data-j="${j.id}" ${HQ.freeOf(p, j.mon) ? '' : 'disabled'}>Bỏ 1 múi vào</button>` : j.tt === 'cho' ? '<small>Chờ ba mẹ đồng ý trong Góc phụ huynh</small>' : j.tt === 'day' ? '<small><b>Hũ đầy rồi!</b> Nhắc ba mẹ thực hiện lời hứa nhé.</small>' : '';
@@ -689,31 +703,31 @@
   const quaForm = (p, byKid) => { const F = S.quaFill && S.quaFill.kid === p.id ? HQ.GOI_Y[S.quaFill.i] : null;
     if (!HQ.canNew(p)) return `<p class="note">Đang có ${HQ.MAX_OPEN} hũ chưa trao. Trao quà hoặc xoá bớt một hũ rồi tạo hũ mới nhé (giữ ít hũ để bé tập trung).</p>`;
     return `<form class="jar-form" id="qua-form" data-id="${p.id}" data-by="${byKid ? 'be' : 'bame'}"><p class="note">${byKid ? 'Em chọn một điều muốn làm cùng ba mẹ. Ba mẹ đồng ý thì hũ mới mở.' : 'Gợi ý trải nghiệm cùng bé (bấm để điền sẵn):'}</p>
-      <div class="jar-sug">${HQ.GOI_Y.map((g, i) => `<button type="button" class="chip" data-act="qua-fill" data-id="${p.id}" data-i="${i}">${g.ic} ${esc(g.ten)} <small>${g.can}</small></button>`).join('')}</div>
+      <div class="jar-sug">${HQ.GOI_Y.map((g, i) => `<button type="button" class="chip" data-act="qua-fill" data-id="${p.id}" data-i="${i}">${qIc(g.ic, 24)} ${esc(g.ten)} <small>${g.can}</small></button>`).join('')}</div>
       <div class="row"><select name="ic" aria-label="Hình của hũ">${HQ.ICONS.map((c) => `<option ${F && F.ic === c ? 'selected' : ''}>${c}</option>`).join('')}</select><input name="ten" maxlength="60" placeholder="${byKid ? 'Hoặc em tự viết điều em muốn' : 'Tên hũ, ví dụ: Đi công viên cuối tuần'}" value="${F ? esc(F.ten) : ''}" aria-label="Tên hũ"></div>
       <div class="row"><label>Cần <select name="can">${Array.from({ length: HQ.MAX - HQ.MIN + 1 }, (_, i) => i + HQ.MIN).map((v) => `<option ${v === (F ? F.can : 4) ? 'selected' : ''}>${v}</option>`).join('')}</select> múi</label>
         <label>Nhận múi <select name="mon"><option value="">mọi môn</option>${Object.entries(HQ.MON).map(([k, v]) => `<option value="${k}">môn ${v}</option>`).join('')}</select></label>
         <button class="btn" type="submit">${byKid ? 'Gửi ba mẹ' : 'Tạo hũ'}</button></div></form>`; };
   V.qua = () => { const p = me(), act = HQ.active(p), done = HQ.data(p).jars.filter((j) => j.tt === 'trao').slice(-4).reverse(), n = HQ.freeOf(p);
     return `${header()}<main class="wrap narrow"><button class="back" data-act="home">← Về trang chủ</button><h1 class="page-title">🎁 Hũ quà của ${esc(p.name)}</h1>
-      <section class="card jar-free">${mascot(n ? 'chi-tay' : 'suy-nghi', 72)}<div><p class="big">Múi quà chưa chia: <b>${n}</b></p>${n ? `<p>${freeLine(p)}</p>` : ''}<p class="note">Mỗi bài lần đầu lên Ra hoa 🌼 được 1 múi, lên Chín quả 🍈 thêm 1 múi, ôn xong Ôn cùng Mít được 1 múi (mỗi ngày một lần). Em tự chọn bỏ múi vào hũ nào.</p></div></section>
+      <section class="card jar-free">${mascot(n ? 'chi-tay' : 'suy-nghi', 72)}<div><p class="big"><img class="q-ic" src="img/ai/hq/mui-qua.webp" width="32" height="32" alt=""> Múi quà chưa chia: <b>${n}</b></p>${n ? `<p>${freeLine(p)}</p>` : ''}<p class="note">Mỗi bài lần đầu lên Ra hoa 🌼 được 1 múi, lên Chín quả 🍈 thêm 1 múi, ôn xong Ôn cùng Mít được 1 múi (mỗi ngày một lần). Em tự chọn bỏ múi vào hũ nào.</p></div></section>
       <section class="jars">${act.map((j) => jarTile(p, j, false)).join('') || '<p class="note">Em chưa có hũ nào. Cùng ba mẹ tạo một hũ nhé!</p>'}</section>
       <section class="card"><h2>Em muốn một hũ mới</h2>${S.quaNew ? quaForm(p, true) : HQ.canNew(p) ? '<button class="btn soft" data-act="qua-new">Tạo hũ cùng ba mẹ</button>' : quaForm(p, true)}</section>
-      ${done.length ? `<section class="block"><h2>Quà đã nhận</h2>${done.map((j) => `<p class="h">${j.ic} ${esc(j.ten)} <small>· ${new Date(j.tTrao).toLocaleDateString('vi-VN')}</small></p>`).join('')}</section>` : ''}</main>`; };
+      ${done.length ? `<section class="block"><h2>Quà đã nhận</h2>${done.map((j) => `<p class="h">${qIc(j.ic, 26)} ${esc(j.ten)} <small>· ${new Date(j.tTrao).toLocaleDateString('vi-VN')}</small></p>`).join('')}</section>` : ''}</main>`; };
   const quaParent = (p) => { const act = HQ.active(p), wait = act.filter((j) => j.tt === 'cho').length, done = HQ.data(p).jars.filter((j) => j.tt === 'trao').slice(-3).reverse();
     return `<div class="kid-jars"><h3>🎁 Hũ quà${wait ? ` <small class="due">${wait} hũ bé đề xuất chờ ba mẹ</small>` : ''}</h3><p class="note">Múi quà chưa chia: <b>${HQ.freeOf(p)}</b>. Bé nhận múi khi bài lên Ra hoa, Chín quả hoặc ôn xong, không theo số câu đúng. Nên chọn trải nghiệm cùng bé hơn đồ vật, hũ nhỏ (3–8 múi, khoảng 1–2 tuần học đều), tối đa ${HQ.MAX_OPEN} hũ cùng lúc.</p>
       <div class="jars">${act.map((j) => jarTile(p, j, true)).join('')}</div>
       ${S.quaAdd === p.id ? quaForm(p, false) : HQ.canNew(p) ? `<button class="ghost small" data-act="qua-add" data-id="${p.id}">+ Tạo hũ quà cho ${esc(p.name)}</button>` : ''}
-      ${done.length ? `<p class="note">Đã trao: ${done.map((j) => `${j.ic} ${esc(j.ten)}`).join(' · ')}</p>` : ''}</div>`; };
+      ${done.length ? `<p class="note">Đã trao: ${done.map((j) => `${qIc(j.ic, 22)} ${esc(j.ten)}`).join(' · ')}</p>` : ''}</div>`; };
   const startReview = () => { const p = me(), ids = dueIds(p).slice(0, 3); if (!ids.length) return go('home');
     const lv = Math.min(3, Math.max(2, ...ids.map((id) => (topicStat(p, id).lv || 2) - 1)));
     return startQuiz(ids, 'Ôn cùng Mít', 'practice', { n: ids.length * 2, level: lv, review: true }); };
-  const yardBg = (d = new Date()) => { const k = { tet: 'tet', 'trung-thu': 'trung-thu', 'mua-mua': 'mua', he: 'he' }[season(d)]; return k ? 'san2d-' + k : 'san2d-nen'; };
-  const CHAO = { tet: 'Chúc mừng năm mới!', 'trung-thu': 'Vui Tết Trung thu!', '20-11': 'Mừng ngày Nhà giáo Việt Nam 20/11', 'khai-giang': 'Chào năm học mới!' };
+  const yardBg = (d = new Date()) => { const md = (d.getMonth() + 1) * 100 + d.getDate(), k = md >= 1215 ? 'noel' : { tet: 'tet', 'trung-thu': 'trung-thu', 'mua-mua': 'mua', he: 'he', 'khai-giang': 'khai-giang', '20-11': '20-11' }[season(d)]; return k ? 'san2d-' + k : 'san2d-nen'; };
+  const CHAO = { noel: 'Giáng sinh vui vẻ!', he: 'Chào hè rực rỡ!', tet: 'Chúc mừng năm mới!', 'trung-thu': 'Vui Tết Trung thu!', '20-11': 'Mừng ngày Nhà giáo Việt Nam 20/11', 'khai-giang': 'Chào năm học mới!' };
   const homePose = (d = new Date()) => { const h = d.getHours(), md = (d.getMonth() + 1) * 100 + d.getDate(), s = season(d);
     if (h >= 21 || h < 5) return 'mit-ngu'; if (md >= 1215) return 'mit-noel';
     if (s) return 'mit-' + (s === 'mua-mua' ? 'mua' : s); return seedPick(['vay-chao', 'chi-tay', 'gio-tay', 'chay', 'om-vo', 'but-chi', 'kinh-lup'], d.getDay()); };
-  const homeBanner = (p, d = new Date()) => { const s = season(d), h = d.getHours();
+  const homeBanner = (p, d = new Date()) => { const s = (d.getMonth() + 1) * 100 + d.getDate() >= 1215 ? 'noel' : season(d), h = d.getHours();
     if (CHAO[s]) return `<div class="chao"><img src="img/ai/chao/${s}.webp" alt="" decoding="async" onerror="this.parentNode.remove()"><b>${CHAO[s]}</b></div>`;
     const k = h >= 20 || h < 5 ? 'chuc-ngu-ngon' : !(p.history || []).length ? 'ngay-dau-tien' : [0, 6].includes(d.getDay()) ? 'on-tap-cuoi-tuan' : '';
     return k ? `<img class="gd-pic home-pic" src="img/ai/gd/${k}.webp" alt="" decoding="async" onerror="this.remove()">` : ''; };
@@ -812,13 +826,14 @@
   const cupCard = (p) => { const c = (p.cups || {})[cupId()] || { best: 0, runs: 0 };
     return cupOpen(p) ? `<button class="topic challenge cup" data-act="start-cup"><span class="t-name">👑 Bài cúp của Mít</span><span class="t-sgk">10 câu khó: 5 dạng, mỗi dạng 2 câu. Đúng cả 2 câu thì cúp dạng đó lên một bậc</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
       : `<button class="topic challenge cup locked" disabled><span class="t-name">🔒 👑 Bài cúp của Mít</span><span class="t-sgk">Đạt từ 2 sao ở ${cupNeed()} dạng thử thách để mở (em đang có ${cupDone(p)})</span></button>`; };
+  const chIco = (t) => (/^z/.test(t.id) ? 'ta-' + passSlug(t.name) : t.id);
   const challengeBox = (p) => {
     const cups = p.cups || {}, locked = chList().filter((t) => !chOpen(p, t)).length + (cupOpen(p) ? 0 : 1);
     return `<section class="topic-group challenge-group" id="thu-thach"><img class="ch-cover" src="img/ai/bia-thu-thach.webp" width="720" height="540" alt="" loading="lazy" decoding="async"><h2>🏆 Thử thách của Mít</h2>${chMap(p)}
       <p class="note">Bài khó hơn một chút, cần suy nghĩ nhiều bước. Mỗi lượt 8 câu, có nút Gợi ý từng bước. Thử thách không tính múi mít và không lên bảng xếp hạng: em nhận cúp theo số sao. Làm vững một nửa số dạng thì mở được Bài cúp của Mít.</p>
       <div class="topics">${chList().map((t) => { const c = cups[t.id] || { best: 0, runs: 0 }; const open = chOpen(p, t);
-        return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
-          : `<button class="topic challenge locked" disabled><img class="t-ico" src="img/ai/bai/${t.id}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}${cupCard(p)}</div>
+        return open ? `<button class="topic challenge" data-act="start-ch" data-t="${t.id}"><img class="t-ico" src="img/ai/bai/${chIco(t)}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">${esc(t.name)}</span><span class="t-stat">${stars(c.best)}<small>${c.runs ? c.runs + ' lượt' : 'Chưa thử'}</small></span></button>`
+          : `<button class="topic challenge locked" disabled><img class="t-ico" src="img/ai/bai/${chIco(t)}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="t-name">🔒 ${esc(t.name)}</span><span class="t-sgk">Đạt 2 sao bài “${esc(t.req.map((r) => (topicById(r) || {}).name).filter(Boolean).join('” hoặc “'))}” để mở</span></button>`; }).join('')}${cupCard(p)}</div>
       ${locked ? '<div class="row"><button class="ghost small" data-act="ch-open-all">Mở hết thử thách (cho bé đã học vững)</button></div>' : ''}</section>`;
   };
 
@@ -946,6 +961,10 @@
     let t = null; if (!moi) try { t = JSON.parse(localStorage.getItem(tlKey(G.id, subj)) || 'null'); } catch (e) { }
     return go('tuluan', { tl: t && t.tasks && t.gr === G.id ? t : tlMoi(subj) });
   };
+  const VD = [['Tiếng Anh giới thiệu bản thân em', 'en-gioi-thieu'], ['Tiếng Anh về đồ dùng', 'en-do-dung'], ['Tiếng Anh về bạn của em', 'en-ban'], ['một ngày của em', 'en-mot-ngay'], ['trường và môn học', 'en-truong'], ['em đến từ đâu', 'en-ve-em'], ['bản thân và nơi em ở', 'en-noi-o'], ['bạn nước ngoài', 'en-ban-nuoc-ngoai'], ['chuyến đi', 'en-chuyen-di'],
+    ['về mẹ của em', 'viet-me'], ['con vật em thích', 'viet-con-vat'], ['lớp học của em', 'viet-lop-hoc'], ['đồ dùng học tập', 'viet-do-dung'], ['cùng người thân', 'viet-viec-nguoi-than'], ['đồ chơi', 'viet-do-choi'], ['người thân trong gia đình', 'viet-nguoi-than'], ['ngôi nhà', 'viet-nha'], ['cùng các bạn ở trường', 'viet-hoat-dong-truong'],
+    ['việc tốt', 'viet-viec-tot'], ['trung thực', 'viet-trung-thuc'], ['miêu tả một con vật', 'viet-ta-con-vat'], ['cảnh đẹp', 'viet-canh-dep'], ['chi tiết sáng tạo', 'viet-ke-chuyen-sang-tao'], ['nhân vật em yêu thích', 'viet-nhan-vat']];
+  const vdImg = (de) => { const r = VD.find(([k]) => String(de).includes(k)); return r ? r[1] : ''; };
   const tlBest = (p, subj) => { const h = (p.tl || []).filter((x) => x.g === G.id && x.s === subj); return h.length ? Math.max(...h.map((x) => x.m)) : null; };
   const tlCard = (p, k) => { const best = tlBest(p, k); return `<button class="exam ${SUBJECTS[k].color}" data-act="tl-mo" data-s="${k}"><img class="t-ico" src="img/ai/bai/de-ck-${k}.webp" width="56" height="56" alt="" loading="lazy" decoding="async" onerror="this.remove()"><b>Tự luận · ${SUBJECTS[k].name}</b><small>${{ toan: 'Trình bày bài giải', tv: G.id === 1 ? 'Chép câu, nghe viết từ, viết câu' : G.id <= 3 ? 'Chính tả và viết đoạn văn' : 'Viết đoạn văn, bài văn', ta: G.id === 1 ? 'Nghe viết từ, viết câu' : 'Nghe viết và viết đoạn ngắn' }[k]}</small><small>${best === null ? 'Chưa làm' : 'Điểm cao nhất: ' + best}</small></button>`; };
   /* Điểm một tiêu chí: máy chấm (khi bé gõ trên máy), hoặc mức người lớn chọn 0 / 0,5 / 1 */
@@ -959,7 +978,8 @@
   const tlNghe = (x, k) => `<div class="tl-nghe">${x.sents.map((_, i) => `<button class="chip" data-act="tl-nghe" data-k="${k}" data-i="${i}">🔊 ${x.kind === 'tu' ? 'Từ' : 'Câu'} ${i + 1}</button>`).join('')}${x.en ? `<button class="chip" data-act="tl-cham">🐢 ${S.tl.cham ? 'Đang đọc chậm' : 'Đọc chậm'}</button>` : ''}</div>`;
   const tlLam = (t, x, k) => {
     const area = (rows, ph) => `<textarea class="tl-bai" data-tl="${k}" rows="${rows}" ${WRITE} lang="${x.en ? 'en' : 'vi'}" placeholder="${ph}" aria-label="Bài làm phần ${k + 1}">${esc(t.bai[k])}</textarea>`;
-    let h = `<p class="tl-de">${esc(x.de)} <button class="link" data-act="tl-doc" data-k="${k}">🔊 Đọc đề</button></p>`;
+    const vk = x.kind === 'viet' && vdImg(x.de), ki = { ct: 'nghe-viet', tu: 'nghe-viet', chep: 'nhin-chep', viet: x.bai || x.max > 4 ? 'viet-doan' : 'viet-cau' }[x.kind];
+    let h = `<p class="tl-de">${ki ? `<img class="tl-ki" src="img/ai/bai/${ki}.webp" width="40" height="40" alt="" loading="lazy">` : ''}${esc(x.de)} <button class="link" data-act="tl-doc" data-k="${k}">🔊 Đọc đề</button></p>${vk ? `<img class="tl-pic" src="img/ai/de-viet/${vk}.webp" alt="Tranh gợi ý" loading="lazy" onerror="this.remove()">` : ''}`;
     if (x.visual) h += `<div class="visual">${x.visual}</div>`;
     if (x.kind === 'chep') h += `<div class="tl-chep">${x.sents.map((y) => `<p>${esc(y)}</p>`).join('')}</div>`;
     if (x.kind === 'ct' || x.kind === 'tu') h += tlNghe(x, k);
@@ -1025,7 +1045,7 @@
         <p class="noprint note" id="print-note"></p>
         <article class="sheet${g1 ? ' g1' : ''}"><header class="sheet-head">${g1 ? `<div class="sheet-mit"><img src="img/ai/mit-in.webp" width="64" height="64" alt=""></div>` : ''}<div><b>${W.fixed ? 'ÔN THI HỌC KÌ 1 MÔN' : 'PHIẾU BÀI TẬP'} ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
         ${g1 ? '<p class="sheet-tip">Làm xong câu nào, em tô màu ngôi sao ☆ của câu đó nhé. Cố lên, Mít tin em làm được!</p>' : ''}
-        <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol>
+        <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol><div class="sheet-stamp"><span>Ba mẹ khen em:</span><img src="img/ai/phieu/${seedPick(['dau-sao', 'dau-mit', 'dau-tim', 'dau-cup', 'dau-ngon-cai', 'dau-mat-troi', 'dau-hoa', 'dau-ong', 'dau-cau-vong'], Math.floor(Date.now() / 864e5))}.webp" width="84" height="84" alt=""></div>
         ${g1 ? '<p class="sheet-end">Em đã tô được ……… ngôi sao. Ba mẹ khen: ……………………………</p>' : ''}
         <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol></section></article></main>`;
     }
