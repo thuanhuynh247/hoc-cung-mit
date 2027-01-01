@@ -60,9 +60,10 @@
     [['toan', S1.toan.topics], ['tv', S1.tv.topics], ['ta', S1.ta.topics.slice(0, half * 2)]].forEach(([k, ts]) => gr.exams.push({ id: `${pre}mt-${k}`, subj: k, name: `Đề cuối học kì 1 theo mức độ · ${S1[k].name}`, topics: idsOf(ts), n: EXAM_N[gr.id], minutes: EXAM_MIN[gr.id], matrix: true, reading: k === 'tv' ? true : undefined }));
     const rank = (e) => ['toan', 'tv', 'ta'].indexOf(e.subj) * 10 + ['gk', 'ck', 'mt', 'hk2'].findIndex((x) => e.id.replace(/^l\d-/, '').startsWith(x));
     gr.exams.sort((a, b) => rank(a) - rank(b));
-    /* Đề thi thử đánh số (2026-12-30): 5 đề mỗi môn, nội dung cố định nên làm lại hay in ra vẫn đúng đề đó. Đề 1-2 nhẹ, 3-4 đúng ma trận 50/30/20, đề 5 khó hơn. */
+    /* Đề thi thử đánh số: 8 đề mỗi môn, nội dung cố định nên làm lại hay in ra vẫn đúng đề đó. Đề 1-2 nhẹ, 3-4 đúng ma trận 50/30/20, đề 5 khó hơn.
+       Đề 6-8 (2027-01-01, hàm deMoi): kho câu mới, bài đọc riêng, ba đề không trùng câu, chia phần A và B, bản in có phần tự luận. */
     gr.hk1 = { toan: S1.toan.topics, tv: S1.tv.topics, ta: S1.ta.topics.slice(0, half * 2) };
-    gr.mocks = Object.keys(gr.hk1).flatMap((k) => [1, 2, 3, 4, 5].map((de) => ({ id: `${pre}ts-${k}-${de}`, de, subj: k, name: `Đề thi thử số ${de} · ${S1[k].name}`, topics: idsOf(gr.hk1[k]), n: EXAM_N[gr.id], minutes: EXAM_MIN[gr.id], matrix: true, reading: k === 'tv' ? true : undefined })));
+    gr.mocks = Object.keys(gr.hk1).flatMap((k) => [1, 2, 3, 4, 5, 6, 7, 8].map((de) => ({ id: `${pre}ts-${k}-${de}`, de, subj: k, name: `Đề thi thử số ${de} · ${S1[k].name}`, topics: idsOf(gr.hk1[k]), n: EXAM_N[gr.id], minutes: EXAM_MIN[gr.id], matrix: true, reading: k === 'tv' ? true : undefined })));
   });
   /* Số có phần thập phân (lớp 5): dùng dấu phẩy, tách lớp phần nguyên bằng dấu cách. */
   const fmtN = (v) => { const [a, b] = String(v).split(/[.,]/); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (b !== undefined ? ',' + b : ''); };
@@ -312,12 +313,12 @@
     q.hints = [esc(window.GOIY_TOAN[t.id]), ...(m && m !== q.explain ? [`Làm mẫu: ${esc(m)}`] : []), `Lời giải: ${esc(q.explain)}`]; q.autoHint = true;
     return q;
   };
-  /* Đang dựng đề đánh số thì chỉ dùng dạng gốc, để thêm bài tập mới không làm đổi đề */
-  let deSo = false;
+  /* Đang dựng đề đánh số thì chỉ dùng kho câu của đợt ra đề đó ('gens0' cho đề 1-5, 'gens1' cho đề 6-8), để thêm bài tập mới không làm đổi đề */
+  let deSo = '';
   const makeQuestion = (topicIds, lv, seen) => {
     for (let k = 0; k < 12; k++) {
       const t = topicById(pick(topicIds));
-      const q = addHints(autoPics(pick(deSo ? t.gens0 || t.gens : t.gens)(lv), t), t);
+      const q = addHints(autoPics(pick((deSo && t[deSo]) || t.gens)(lv), t), t);
       const sig = q.q + JSON.stringify(q.options || q.answer) + (q.visual || '').length;
       if (!seen.has(sig) || k === 11) { seen.add(sig); q.topic = t.id; q.level = lv; return q; }
     }
@@ -337,12 +338,29 @@
     let queue = [];
     const take = (list) => { if (!queue.length) queue = shuffle(list); return queue.pop(); };
     const run = (k, lv, muc) => Array.from({ length: k }, () => Object.assign(makeQuestion([take(ids)], lv, seen), { muc }));
-    const ch = idsOf(G.challenge.filter((t) => t.subj === subj)), off = de ? [0, 0, 2, 4, 8, 12][de] : 0;
+    const ch = idsOf(G.challenge.filter((t) => t.subj === subj && !(de && t.moi))), off = de ? [0, 0, 2, 4, 8, 12][de] : 0;
     const chs = de ? window.ONTHI.seeded(`kho-${G.id}-${subj}`, () => shuffle(ch)) : shuffle(ch);
     return head.map((q) => Object.assign(q, { muc: 2 })).concat(run(easy, 1, 1), run(mid, 2, 2), Array.from({ length: hard }, (_, i) => Object.assign(makeQuestion([chs[(off + i) % chs.length]], 2, seen), { muc: 3 })));
   };
+  /* Đề 6, 7, 8: dựng cả ba một lượt để không trùng câu và ba đề cộng lại phủ nhiều bài nhất. Mỗi đề: bài đọc hiểu (Tiếng Việt; Tiếng Anh lớp 3-5), phần A chọn đáp án, phần B điền và xếp */
+  const deMoi = (topicIds, n, subj, de) => {
+    const seen = new Set(), ids = subj === 'tv' ? topicIds.filter((id) => !G.readTopics.includes(id)) : topicIds, kho = G.challenge.filter((t) => t.subj === subj && (!t.dot || t.dot <= 2));
+    const moi = shuffle(idsOf(kho.filter((t) => t.moi))), cu = shuffle(idsOf(kho.filter((t) => !t.moi))); let queue = [], k = 0;
+    const take = () => { if (!queue.length) queue = shuffle(ids); return queue.pop(); };
+    /* So theo lời câu hỏi, đáp án và hình, không tính thứ tự phương án; dạng nào hết câu mới thì chuyển sang dạng kế tiếp */
+    const daCo = new Set(), khoa = (q) => [q.q.replace(/^Câu \d+ \(đọc hiểu\): /, ''), q.kind === 'mc' ? JSON.stringify(q.options[q.answer]) : q.answer, q.visual || '', q.en || ''].join('|');
+    const cauMoi = (chon, lv) => { let q; for (let t = 0; t < 15; t++) { q = makeQuestion([chon(t)], lv, seen); if (!daCo.has(khoa(q))) break; } daCo.add(khoa(q)); return q; };
+    const heads = [0, 1, 2].map((i) => window.ONTHI_BAI2.deDoc(G.id, subj, i, subj === 'ta' ? 4 : G.readN)); heads.flat().forEach((q) => daCo.add(khoa(q)));
+    return [0, 1, 2].map((i) => {
+      const [pe, ph] = i === 2 ? [0.4, 0.3] : [0.5, 0.2], hard = Math.round(n * ph), easy = Math.round(n * pe);
+      const head = heads[i], run = (m, lv) => Array.from({ length: m }, () => { const id = take(); return Object.assign(cauMoi((t) => (t < 9 ? id : pick(ids)), lv), { muc: lv }); });
+      const qs = run(easy, 1).concat(run(Math.max(0, n - hard - easy - head.length), 2), Array.from({ length: hard }, (_, j) => Object.assign(cauMoi((t) => (!t && !j && moi[i]) || cu[k++ % cu.length], 2), { muc: 3 })));
+      const phan = (xs, p) => xs.map((q) => Object.assign(q, { phan: p }));
+      return phan(head.map((q) => Object.assign(q, { muc: 2 })).concat(qs.filter((q) => q.kind === 'mc')), 'A').concat(phan(qs.filter((q) => q.kind !== 'mc'), 'B'));
+    })[de - 6];
+  };
   const makeSet = (topicIds, n, opt = {}) => {
-    if (opt.de) { deSo = true; try { return window.ONTHI.seeded(`de-${G.id}-${opt.subj}-${opt.de}`, () => matrixSet(topicIds, n, opt.subj, opt.reading, opt.de)); } finally { deSo = false; } }
+    if (opt.de) { deSo = opt.de > 5 ? 'gens1' : 'gens0'; try { return opt.de > 5 ? window.ONTHI.seeded(`bo2-${G.id}-${opt.subj}`, () => deMoi(topicIds, n, opt.subj, opt.de)) : window.ONTHI.seeded(`de-${G.id}-${opt.subj}-${opt.de}`, () => matrixSet(topicIds, n, opt.subj, opt.reading, opt.de)); } finally { deSo = ''; } }
     if (opt.matrix) return matrixSet(topicIds, n, opt.subj, opt.reading);
     if (opt.reading) {
       const head = readingBlock(opt.reading === true ? null : opt.reading);
@@ -766,8 +784,8 @@
       <section class="block"><h2>Ôn theo từng phần</h2><p class="sub">Đọc phần cần nhớ, rồi luyện trộn các bài của phần đó. Sai được thử lại và có lời giải.</p>
         ${chus.map((c) => { const xs = ts.filter((t) => t.chu === c); return `<div class="ot-chu ${sub.color}"><div class="ot-head"><b>${esc(otChu(c))}</b><small>Đã nắm ${otDone(p, xs)}/${xs.length} bài</small></div><button class="btn small" data-act="ot-on" data-s="${s}" data-c="${esc(c)}">Luyện phần này</button>
           <details><summary>Cần nhớ</summary><ul>${xs.map((t) => `<li>${lvIc(topicStat(p, t.id).lv)}<div><button class="link" data-act="start" data-t="${t.id}">${esc(t.name)}</button><p>${otNho(t)}</p></div></li>`).join('')}</ul></details></div>`; }).join('')}</section>
-      <section class="block"><h2>Đề thi thử cuối học kì 1</h2><p class="sub">Mỗi đề ${EXAM_N[G.id]} câu, gợi ý ${EXAM_MIN[G.id]} phút, chấm thang 10. Đề 1 và 2 nhẹ hơn, đề 5 khó nhất.</p>
-        <div class="exam-grid">${G.mocks.filter((m) => m.subj === s).map((m) => { const b = bestMark(p, m.id); return `<div class="ot-de ${sub.color}"><b>Đề số ${m.de}</b><small>${b === null ? 'Chưa làm' : `Cao nhất ${soVN(b)} điểm`}</small><div class="row"><button class="btn small" data-act="exam" data-e="${m.id}">${b === null ? 'Làm bài' : 'Làm lại'}</button><button class="ghost small" data-act="in-de" data-e="${m.id}">In đề</button></div></div>`; }).join('')}</div></section>
+      <section class="block"><h2>Đề thi thử cuối học kì 1</h2><p class="sub">Mỗi đề ${EXAM_N[G.id]} câu, gợi ý ${EXAM_MIN[G.id]} phút, chấm thang 10. Đề 1 và 2 nhẹ hơn, đề 5 và đề 8 khó nhất. Ba đề mới 6, 7, 8 khi in ra có thêm phần tự luận.</p>
+        <div class="exam-grid">${G.mocks.filter((m) => m.subj === s).map((m) => { const b = bestMark(p, m.id); return `<div class="ot-de ${sub.color}"><b>Đề số ${m.de}${m.de > 5 ? ' <span class="ot-moi">Mới</span>' : ''}</b><small>${b === null ? 'Chưa làm' : `Cao nhất ${soVN(b)} điểm`}</small><div class="row"><button class="btn small" data-act="exam" data-e="${m.id}">${b === null ? 'Làm bài' : 'Làm lại'}</button><button class="ghost small" data-act="in-de" data-e="${m.id}">In đề</button></div></div>`; }).join('')}</div></section>
       <section class="block"><h2>Phần viết và tự luận</h2><p class="sub">Có bài mẫu và bảng chấm điểm cho ba mẹ.</p><div class="exam-grid">${tlCard(p, s)}</div></section>
       <section class="block"><h2>Đề trộn ngẫu nhiên</h2><p class="sub">Mỗi lần làm là một đề khác.</p>
         <div class="exam-grid">${other.map((e) => { const b = bestMark(p, e.id); return `<button class="exam ${sub.color}" data-act="exam" data-e="${e.id}">${deIco(e.id)}<b>${e.name}</b><small>${e.n} câu · gợi ý ${e.minutes} phút${b !== null ? ` · cao nhất ${soVN(b)} điểm` : ''}</small></button>`; }).join('')}</div></section></main>`;
@@ -1018,12 +1036,19 @@
     </main>`;
   };
   /* Bản in: đề và dòng kẻ để viết tay; trang cuối là đáp án, bài mẫu, bảng chấm. Chính tả in ở trang cuối để ba mẹ đọc cho bé viết */
-  const tlSheet = (t) => {
+  const tlInDe = (t) => {
     const ke = (n) => `<div class="ke">${'<i></i>'.repeat(n)}</div>`, dong = (x) => (x.kind === 'toan' ? (x.phep ? 2 : 6) : x.kind === 'viet' ? (x.bai ? 26 : x.max <= 2 ? 3 : Math.min(16, x.max * 2)) : x.kind === 'tu' ? 2 : 2 + Math.ceil(x.sents.join(' ').length / 45));
+    return t.tasks.map((x) => `<li class="pq"><div class="q">${esc(x.kind === 'ct' || x.kind === 'tu' ? 'Nghe đọc và viết lại.' : x.de)}</div>${x.visual ? `<div class="visual">${x.visual}</div>` : ''}${x.kind === 'chep' ? `<p>${esc(x.sents.join(' '))}</p>` : ''}${x.goiy ? `<ul class="tl-gy">${x.goiy.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>` : ''}${ke(dong(x))}</li>`).join('');
+  };
+  const tlInDap = (t) => t.tasks.map((x) => `<li>${x.sents && x.kind !== 'chep' ? `<b>Đọc cho bé viết:</b> ${esc(x.sents.join(x.kind === 'tu' ? ', ' : ' '))}` : ''}${x.kind === 'toan' ? x.giai.map(([l, p]) => `${l ? esc(l) + ': ' : ''}${esc(p)}`).join('<br>') + `<br><b>Đáp số: ${esc(x.dapso)}</b>` : ''}${x.mau ? `<b>Bài mẫu:</b> ${doanVan(x.mau)}` : ''}${x.tieu.map((c) => `<div>☐ ${esc(c[0])} (${soVN(c[1])} điểm)</div>`).join('')}</li>`).join('');
+  /* Phần tự luận của đề 6, 7, 8: cố định theo đề, ba đề không trùng bài nếu kho còn đủ */
+  const tlDeMoi = (subj, de) => window.ONTHI.seeded(`tl2-${G.id}-${subj}`, () => { const co = new Set(); let t; for (let i = 6; i <= de; i++) { for (let k = 0; k < 30; k++) { t = TL.make(G.id, subj); if (!t.tasks.some((x) => co.has(tlKhoa(x)))) break; } t.tasks.forEach((x) => co.add(tlKhoa(x))); } return t; });
+  const tlKhoa = (x) => (x.sents ? x.sents.join() : x.de.replace(/\d+/g, '#'));
+  const tlSheet = (t) => {
     return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="tl-in-dong">← Quay lại bài</button><button class="btn" data-act="print">In phiếu</button></div>
       <article class="sheet tl-sheet"><header class="sheet-head"><div><b>${esc(t.name.toUpperCase())}</b><br><span>Thời gian: khoảng ${t.phut} phút</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${t.gr}…… &nbsp; Ngày: ……/……/……</div></header>
-      <ol class="sheet-q">${t.tasks.map((x) => `<li class="pq"><div class="q">${esc(x.kind === 'ct' || x.kind === 'tu' ? 'Nghe đọc và viết lại.' : x.de)}</div>${x.visual ? `<div class="visual">${x.visual}</div>` : ''}${x.kind === 'chep' ? `<p>${esc(x.sents.join(' '))}</p>` : ''}${x.goiy ? `<ul class="tl-gy">${x.goiy.map((y) => `<li>${esc(y)}</li>`).join('')}</ul>` : ''}${ke(dong(x))}</li>`).join('')}</ol>
-      <section class="answers"><h3>Dành cho ba mẹ</h3><ol>${t.tasks.map((x) => `<li>${x.sents && x.kind !== 'chep' ? `<b>Đọc cho bé viết:</b> ${esc(x.sents.join(x.kind === 'tu' ? ', ' : ' '))}` : ''}${x.kind === 'toan' ? x.giai.map(([l, p]) => `${l ? esc(l) + ': ' : ''}${esc(p)}`).join('<br>') + `<br><b>Đáp số: ${esc(x.dapso)}</b>` : ''}${x.mau ? `<b>Bài mẫu:</b> ${doanVan(x.mau)}` : ''}${x.tieu.map((c) => `<div>☐ ${esc(c[0])} (${soVN(c[1])} điểm)</div>`).join('')}</li>`).join('')}</ol><p>Cộng điểm các ô, chia cho ${soVN(t.tasks.reduce((a, x) => a + x.tieu.reduce((b, c) => b + c[1], 0), 0))} rồi nhân 10 để ra điểm thang 10.</p></section></article></main>`;
+      <ol class="sheet-q">${tlInDe(t)}</ol>
+      <section class="answers"><h3>Dành cho ba mẹ</h3><ol>${tlInDap(t)}</ol><p>Cộng điểm các ô, chia cho ${soVN(t.tasks.reduce((a, x) => a + x.tieu.reduce((b, c) => b + c[1], 0), 0))} rồi nhân 10 để ra điểm thang 10.</p></section></article></main>`;
   };
 
   V.worksheet = () => {
@@ -1038,16 +1063,17 @@
         else if (q.kind === 'num') body = g1 ? `<div class="blank">Trả lời: <span class="ans-box"></span>${q.unit ? ' ' + q.unit : ''}</div>` : `<div class="blank">Trả lời: ……………${q.unit ? ' ' + q.unit : ''}</div>`;
         else if (q.kind === 'spell') body = `<div class="order-print">${q.tiles.map((t) => `<span>${esc(t)}</span>`).join(' / ')}</div><div class="blank">→ ${'＿ '.repeat(q.tiles.length)}</div>`;
         else body = `<div class="order-print">${q.parts.map((p) => `<span>${esc(p.t)}</span>`).join(' / ')}</div><div class="blank">→ ……………………………………………………</div>`;
-        return `<li class="pq">${q.passage && !(i && qs[i - 1].passage && qs[i - 1].passage.title === q.passage.title) ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.pq || q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}${g1 ? '<span class="q-star" aria-hidden="true">☆</span>' : ''}</li>`;
+        const dauPhan = q.phan && (!i || qs[i - 1].phan !== q.phan) ? `<h3 class="de-phan">${q.phan === 'A' ? 'Phần A. Khoanh vào chữ cái trước đáp án đúng' : W.subj === 'toan' ? 'Phần B. Viết đáp số' : 'Phần B. Xếp và viết lại cho đúng'}</h3>` : '';
+        return `${dauPhan ? `</ol>${dauPhan}<ol class="sheet-q" start="${i + 1}">` : ''}<li class="pq">${q.passage && !(i && qs[i - 1].passage && qs[i - 1].passage.title === q.passage.title) ? `<div class="passage print"><b>${esc(q.passage.title)}</b><p>${esc(q.passage.text)}</p></div>` : ''}<div class="q">${esc(q.pq || q.q)}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${body}${g1 ? '<span class="q-star" aria-hidden="true">☆</span>' : ''}</li>`;
       };
       const ans = (q) => q.kind === 'mc' ? 'ABCD'[q.answer] + (q.options[q.answer].html ? '' : ` (${esc(q.options[q.answer])})`) : q.kind === 'num' ? ansN(q) : esc(q.answer);
       return `<div class="noprint">${header()}</div><main class="wrap sheet-wrap"><div class="noprint row"><button class="back" data-act="ws-back">← ${W.fixed ? 'Về trang ôn thi' : 'Chọn lại'}</button><button class="btn" data-act="print">In phiếu</button>${W.fixed ? '' : '<button class="ghost" data-act="ws-new">Tạo phiếu khác cùng bài</button>'}</div>
         <p class="noprint note" id="print-note"></p>
         <article class="sheet${g1 ? ' g1' : ''}"><header class="sheet-head">${g1 ? `<div class="sheet-mit"><img src="img/ai/mit-in.webp" width="64" height="64" alt=""></div>` : ''}<div><b>${W.fixed ? 'ÔN THI HỌC KÌ 1 MÔN' : 'PHIẾU BÀI TẬP'} ${sub.name.toUpperCase()} ${G.id}</b><br><span>${esc(W.title)}</span></div><div class="fields">Họ và tên: ……………………………<br>Lớp: ${G.id}…… &nbsp; Ngày: ……/……/……</div></header>
         ${g1 ? '<p class="sheet-tip">Làm xong câu nào, em tô màu ngôi sao ☆ của câu đó nhé. Cố lên, Mít tin em làm được!</p>' : ''}
-        <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol><div class="sheet-stamp"><span>Ba mẹ khen em:</span><img src="img/ai/phieu/${seedPick(['dau-sao', 'dau-mit', 'dau-tim', 'dau-cup', 'dau-ngon-cai', 'dau-mat-troi', 'dau-hoa', 'dau-ong', 'dau-cau-vong'], Math.floor(Date.now() / 864e5))}.webp" width="84" height="84" alt=""></div>
+        <ol class="sheet-q">${qs.map(fmtQ).join('')}</ol>${W.tl ? `<h3 class="de-phan">Phần C. ${W.subj === 'toan' ? 'Giải toán, trình bày đầy đủ' : 'Viết'}</h3><ol class="sheet-q tl-sheet" start="${qs.length + 1}">${tlInDe(W.tl)}</ol>` : ''}<div class="sheet-stamp"><span>Ba mẹ khen em:</span><img src="img/ai/phieu/${seedPick(['dau-sao', 'dau-mit', 'dau-tim', 'dau-cup', 'dau-ngon-cai', 'dau-mat-troi', 'dau-hoa', 'dau-ong', 'dau-cau-vong'], Math.floor(Date.now() / 864e5))}.webp" width="84" height="84" alt=""></div>
         ${g1 ? '<p class="sheet-end">Em đã tô được ……… ngôi sao. Ba mẹ khen: ……………………………</p>' : ''}
-        <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol></section></article></main>`;
+        <section class="answers"><h3>Đáp án (dành cho ba mẹ)</h3><ol>${qs.map((q) => `<li>${ans(q)}</li>`).join('')}</ol>${W.tl ? `<h3>Đáp án và gợi ý chấm phần C</h3><ol class="dap-c" start="${qs.length + 1}">${tlInDap(W.tl)}</ol><p>Phần A và B: lấy số câu đúng nhân 10 rồi chia cho ${qs.length}. Phần C chấm riêng theo các ô ở trên.</p>` : ''}</section></article></main>`;
     }
     return `${header()}<main class="wrap"><button class="back" data-act="home">← Về trang chủ</button><img class="gd-pic" src="img/ai/gd/phieu-in.webp" alt="" decoding="async"><h1 class="page-title">Tạo phiếu bài tập</h1>
       <p class="sub">Chọn môn và các bài muốn luyện. Mỗi lần bấm “Tạo phiếu” là một phiếu mới với số liệu khác.</p>
@@ -1343,7 +1369,7 @@
       case 'exam': return startExam(examById(b.dataset.e));
       case 'onthi': return go('onthi', { s: b.dataset.s });
       case 'ot-on': return startOt(b.dataset.s, b.dataset.c);
-      case 'in-de': { const m = examById(b.dataset.e); return go('worksheet', { ws: { subj: m.subj, picked: [], n: 10, fixed: true, title: m.name, sheet: makeSet(m.topics, m.n, { matrix: true, de: m.de, subj: m.subj, reading: m.reading }) } }); }
+      case 'in-de': { const m = examById(b.dataset.e); return go('worksheet', { ws: { subj: m.subj, picked: [], n: 10, fixed: true, title: m.name, tl: m.de > 5 ? tlDeMoi(m.subj, m.de) : null, sheet: makeSet(m.topics, m.n, { matrix: true, de: m.de, subj: m.subj, reading: m.reading }) } }); }
       case 'quit': return Q && (Q.mode === 'exam' || Q.ot) ? go('onthi', { s: Q.subj }) : go(Q && Q.subj ? 'subject' : 'home', { s: Q && Q.subj });
       case 'speak': return readAll();
       case 'speak-en': { const q = Q.items[Q.i]; return speakEn(Q.answered && q.enAfter ? q.enAfter : q.en, b.dataset.slow === '1'); }

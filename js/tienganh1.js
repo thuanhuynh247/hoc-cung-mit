@@ -100,6 +100,27 @@
         return mc(`Nghe và chọn câu trả lời đúng: “${x.q}”`, x.a, x.w, { visual: x.pic ? hero(x.pic, x.n) : '', en: x.q, explain: `${x.q} → ${x.a}${x.vi ? ' (' + x.vi + ')' : ''}`, keepOrder: x.keep ? [x.a].concat(x.w).sort() : undefined });
       }
     };
+    /* Ba dạng thêm cho ôn thi (2027-01-01), gắn ở js/on-thi-bai-2.js qua t.them */
+    const cauOf = (f, x) => cap(f.t.replace('___', x.en)), viOf = (f, x) => cap(f.vi.replace('___', x.vi));
+    const poolF = (u, f) => u.W.filter((w) => (f.only ? f.only.includes(w.en) : w.core));
+    const THEM = {
+      /* Câu tiếng Anh nào có nghĩa như câu tiếng Việt */
+      viSent: (u) => { const fs = u.fill.filter((f) => f.vi && poolF(u, f).length >= 3); return fs.length && ((lv) => {
+        const f = pick(fs), pool = poolF(u, f), x = pick(pool), wr = distinct(pool, x, nOpt(lv) - 1), full = cauOf(f, x);
+        return mc(`Câu nào có nghĩa là: “${viOf(f, x)}${/[.!?]$/.test(f.vi) ? '' : (f.t.match(/[.!?]$/) || ['.'])[0]}”`, full, (wr.length ? wr : pool.filter((w) => w !== x).slice(0, 2)).map((w) => cauOf(f, w)), { explain: `“${x.en}” nghĩa là ${x.vi}.`, enAfter: full });
+      }); },
+      /* Đọc câu, xem tranh: đúng hay sai */
+      dungSai: (u) => { const fs = /^(r\d|p1$|p7$)/.test(u.id) ? [] : u.fill.filter((f) => poolF(u, f).length >= 2 && !/\?$|can't/.test(f.t)); return fs.length && (() => {
+        const f = pick(fs), pool = poolF(u, f), x = pick(pool), y = distinct(u.W, x, 1)[0], dung = !y || Math.random() < 0.5, full = cauOf(f, x);
+        return mc(`Câu này đúng hay sai với tranh? “${full}”`, dung ? 'Đúng' : 'Sai', ['Đúng', 'Sai'], { visual: hero(dung ? x.pic : y.pic), keepOrder: ['Đúng', 'Sai'], enAfter: full, explain: dung ? `Tranh vẽ ${x.vi}: “${x.en}”.` : `Tranh vẽ ${y.vi} (${y.en}), còn câu nói về ${x.vi} (${x.en}).` });
+      }); },
+      /* Chọn từ viết đúng chính tả (lớp 3-5) */
+      vietDung: (u) => { const ws = u.W.filter((w) => /^[a-zA-Z]{5,}$/.test(w.en)); return ws.length > 1 && ((lv) => {
+        const x = pick(ws), w = x.en, ok = (s) => s !== w && !BAD.test(s.toLowerCase()) && !COMMON.has(s.toLowerCase()) && !ALLW.some((y) => y.en.toLowerCase() === s.toLowerCase()), out = new Set();
+        for (let k = 0; k < 60 && out.size < nOpt(lv) - 1; k++) { const i = 1 + Math.floor(Math.random() * (w.length - 2)); const s = pick([w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2), w.slice(0, i) + w.slice(i + 1), w.slice(0, i) + w[i] + w.slice(i)]); if (ok(s)) out.add(s); }
+        return mc('Nhìn tranh, từ nào viết đúng?', w, [...out], { visual: hero(x.pic), explain: `Từ đúng là “${w}” (${x.vi}).`, enAfter: w });
+      }); }
+    };
     /* mc so sánh đáp án theo chuỗi; đáp án là đối tượng hình nên tự tìm lại vị trí đúng */
     function fixPicAnswer(q, pic) { q.answer = q.options.findIndex((o) => o.key === pic); return q; }
     function fixKeyAnswer(q, key) { q.answer = q.options.findIndex((o) => o.key === key); return q; }
@@ -107,6 +128,7 @@
     return UNITS.map((u) => ({
       id: u.id, chu: u.chu, name: `Unit ${u.n}: ${u.name}`, sgk: `${u.vi} · chữ ${u.letter.length > 1 ? u.letter : u.letter.toUpperCase() + u.letter} · ${u.words.map((w) => w[0]).join(', ')}`,
       gens: [G.listenPic(u), G.lookWord(u), G.meaning(u), G.missing(u), G.phonics(u), G.spell(u), G.fill(u), G.listenSent(u), G.order(u)].concat(u.qa ? [G.qa(u)] : []),
+      them: [THEM.viSent(u), THEM.dungSai(u), /^[pqr]/.test(u.id) ? THEM.vietDung(u) : null].filter(Boolean),
       unit: u
     }));
   };

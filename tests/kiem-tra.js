@@ -3,7 +3,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { window: {}, console };
 ctx.window.window = ctx.window; vm.createContext(ctx);
-for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js', 'hu-qua.js', 'on-thi.js', 'on-thi-bai.js', 'bai-giang.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
+for (const f of ['util.js', 'toan.js', 'tiengviet.js', 'toan1.js', 'tiengviet1.js', 'toan3.js', 'tiengviet3.js', 'toan4.js', 'tiengviet4.js', 'toan5.js', 'tiengviet5.js', 'tienganh1.js', 'tienganh2.js', 'tienganh3.js', 'tienganh4.js', 'tienganh5.js', 'cay-mit.js', 'goi-y-toan.js', 'hu-qua.js', 'on-thi.js', 'on-thi-bai.js', 'on-thi-bai-2.js', 'bai-giang.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 const W = ctx.window, fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 let n = 0; const errs = [];
 const bad = (t, q, m) => { if (errs.length < 30) errs.push(`${t.id}: ${m} | ${q.q}`); };
@@ -44,6 +44,14 @@ const ids = [...W.TOAN.topics, ...W.TV.topics, ...W.TOAN1.topics, ...W.TV1.topic
 for (const k of ['TV1', 'TV', 'TV3', 'TV4', 'TV5']) for (const t of W[k].topics) if (!W.ONTHI.NHO[t.id]) errs.push('thiếu phần cần nhớ ôn thi: ' + t.id);
 for (const [id, xs] of Object.entries(W.ONTHI_BAI.TV)) for (const [q, a, w, e] of xs) if (!e || !w.some((x) => x !== a) || new Set(w).size !== w.length) errs.push(`${id} câu ôn thi bổ sung hỏng: ${q}`);
 for (const [id, title, text, qs] of W.ONTHI_BAI.DOC) for (const [q, a, w] of qs) if (w.includes(a) || !text) errs.push(`${id} ${title}: ${q}`);
+{ /* Bài ôn thi đợt 2 */
+  const B = W.ONTHI_BAI2, trung = new Set();
+  for (const [id, xs] of Object.entries(B.TV)) for (const [q, a, w, e] of xs) if (!e || w.includes(a) || new Set(w).size !== w.length) errs.push(`${id} câu đợt 2 hỏng: ${q}`);
+  for (const [id, xs] of Object.entries(B.XEP)) for (const x of xs) { const ps = x.split('|'); if (ps.length < 3 || new Set(ps).size !== ps.length || trung.has(x)) errs.push(`${id} câu xếp hỏng: ${x}`); trung.add(x); }
+  for (const [id, xs] of Object.entries(B.CHU)) for (const [w, h] of xs) if (fold(h).split(/[^a-z0-9]+/).includes(fold(w))) errs.push(`${id} lời đố lộ đáp án: ${w}`);
+  for (const [id, title, text, qs] of B.DOC.concat(B.DOC_TA)) { if (qs.length < 4) errs.push(`${title}: ít câu hỏi`); for (const [q, a, w, cho] of qs) if (w.includes(a) || new Set(w).size !== w.length) errs.push(`${id} ${title}: ${q}`); }
+  for (const gr of [1, 2, 3, 4, 5]) for (const s of ['tv', 'ta']) for (const i of [0, 1, 2]) { const n = B.deDoc(gr, s, i, 4).length; if (n < (s === 'ta' && gr < 3 ? 0 : 4)) errs.push(`đề mới lớp ${gr} ${s} thiếu bài đọc ${i + 1}`); }
+}
 { const r = () => W.ONTHI.seeded('x', () => [1, 2, 3].map(() => W.U.rnd(1, 1e6)).join()); if (r() !== r()) errs.push('đề đánh số không cố định'); }
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`OK: đã sinh ${n} câu. Lớp 1: ${W.TOAN1.topics.length} chủ đề Toán, ${W.TV1.topics.length} chủ đề Tiếng Việt. Lớp 2: ${W.TOAN.topics.length} Toán, ${W.TV.topics.length} Tiếng Việt. Lớp 3: ${W.TOAN3.topics.length} Toán, ${W.TV3.topics.length} Tiếng Việt. Lớp 4: ${W.TOAN4.topics.length} Toán, ${W.TV4.topics.length} Tiếng Việt. Lớp 5: ${W.TOAN5.topics.length} Toán, ${W.TV5.topics.length} Tiếng Việt. Tiếng Anh: lớp 1 ${W.TA1.topics.length}, lớp 2 ${W.TA2.topics.length}, lớp 3 ${W.TA3.topics.length}, lớp 4 ${W.TA4.topics.length}, lớp 5 ${W.TA5.topics.length} Unit. Không có lỗi.`);

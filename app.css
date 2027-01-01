@@ -210,7 +210,7 @@ select { font: inherit; padding: .4em .6em; border-radius: 10px; border: 1.5px s
 .sheet { background: #fff; color: #111; border-radius: 6px; padding: 28px; border: 1px solid var(--line); }
 .sheet .fig, .sheet .shape, .sheet .visual { color: #111; }
 .sheet-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 14px; font-size: .95rem; }
-.sheet-q { display: flex; flex-direction: column; gap: 16px; padding-left: 1.4em; }
+.sheet-q { display: flex; flex-direction: column; gap: 16px; padding-left: 2em; }
 /* Phiếu lớp 1: chữ to, khung bo tròn, ô trả lời, ngôi sao tự tô */
 .sheet.g1 { font-size: 1.15rem; border: 3px dashed #f3c64b; border-radius: 18px; }
 .sheet.g1 .sheet-head { align-items: center; border-bottom: 3px dotted #2e7a4b; }
@@ -699,3 +699,6 @@ img.talk-pic { width: 220px; height: 220px; object-fit: contain; }
 .sheet-stamp { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; color: #555; font-size: .9rem; }
 .sheet-stamp img { width: 84px; height: 84px; opacity: .9; }
 @media print { img.tl-pic { max-width: 9cm; } .sheet-stamp { break-inside: avoid; } }
+/* Đề thi thử 6-8: nhãn Mới, tiêu đề phần A, B, C khi in */
+.ot-moi { background: #fff2c8; color: #6b4a00; border-radius: 999px; padding: 2px 8px; font-size: .75rem; font-weight: 700; vertical-align: middle; }
+.de-phan { margin: 14px 0 10px; font-size: 1.1rem; break-after: avoid; } .answers ol.dap-c { columns: auto; } .answers .dap-c li { margin-bottom: 12px; }
