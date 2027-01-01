@@ -19,7 +19,7 @@ def main():
     t0 = time.time()
     for i, x in enumerate(todo):
         try:
-            s, sr = k.create(x["t"], voice=VOICE, speed=0.9, lang="en-gb")
+            s, sr = k.create(x["t"].replace("___", "..."), voice=VOICE, speed=0.9, lang="en-gb")
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f: wav = f.name
             sf.write(wav, s, sr)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af",
@@ -32,7 +32,7 @@ def main():
             p = os.path.join(ROOT, "index.json")   # gộp với danh sách cũ, vì bản tải về có thể không kèm tệp mp3
             cu = json.load(open(p)) if os.path.exists(p) else []
             hs = sorted(set(cu) | {f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3")})
-            json.dump(hs, open(p, "w"), separators=(",", ":"))
+            t = f"{p}.{os.getpid()}"; json.dump(hs, open(t, "w"), separators=(",", ":")); os.replace(t, p)   # ghi rồi đổi tên, để chạy song song không đọc phải tệp dở
             print(f"{i + 1}/{len(todo)}  {time.time() - t0:.0f}s", flush=True)
 
 if __name__ == "__main__":

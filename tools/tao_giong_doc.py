@@ -49,7 +49,7 @@ def doc(t):
     t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t); t = re.sub(r"(\d) (?=\d{3}\b)", r"\1", t)   # 36 515 -> 36515
     t = re.sub(r"(\d+),(\d+)", doc_tp, t)                     # số thập phân (dấu phẩy liền số)
     t = re.sub(r"\b(\d+)/(\d+)\b", r"\1 phần \2", t)          # phân số: 3/5 -> 3 phần 5
-    t = re.sub(r"(?<=[\d?]) ha\b", " héc-ta", t)
+    t = re.sub(r"(?:^|(?<=[\d?]) )ha\b", " héc-ta", t)
     t = re.sub(r"\d{4,}", lambda m: doc_so(int(m.group())), t)   # số lớn đọc thành chữ cho đúng cách đọc ở trường
     for a, b in (("km²", " ki-lô-mét vuông"), ("dm²", " đề-xi-mét vuông"), ("cm²", " xăng-ti-mét vuông"), ("mm²", " mi-li-mét vuông"), ("m²", " mét vuông"), ("°", " độ")): t = t.replace(a, b)
     t = re.sub(r"\b1/(\d)", r"một phần \1", t)          # phân số lớp 3: 1/3 đọc là "một phần ba"
@@ -93,7 +93,7 @@ def write_index():
     p = os.path.join(ROOT, "index.json")
     cu = json.load(open(p)) if os.path.exists(p) else []
     hs = sorted(set(cu) | {f[:-4] for f in os.listdir(ROOT) if f.endswith(".mp3")})
-    json.dump(hs, open(p, "w"), separators=(",", ":"))
+    t = f"{p}.{os.getpid()}"; json.dump(hs, open(t, "w"), separators=(",", ":")); os.replace(t, p)   # ghi rồi đổi tên, để chạy song song không đọc phải tệp dở
 
 if __name__ == "__main__":
     main()

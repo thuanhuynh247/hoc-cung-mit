@@ -14,7 +14,8 @@ W.TV1.READINGS.forEach((r) => r.qs.forEach(([q, a, w]) => { cau(q); if (!G.noOpt
 Object.values(B.TOAN).flat().forEach((f) => { for (let k = 0; k < 3000; k++) { const q = f(); [q.q, ...(q.kind === 'mc' ? q.options.map(String) : [])].forEach((s) => { if (G.can(s)) return; if (/\d/.test(s)) G.split(s).forEach((x) => (NUMRE.test(x) ? G.numKeys(x) : [x]).forEach((y) => put(toan, y))); else put(toan, s); }); } });
 /* Đợt 2: mọi dạng gắn thêm sau gens1 cũ (t.gens trừ t.gens0) của đủ 3 môn và các dạng thử thách có cờ moi */
 const anh = new Map(), them = (m, s, ta) => { s = String(s); if (G.can(s)) return;
-  const ps = G.mixParts(s); if (ta && ps.length) { ps.forEach((x) => { if (x.en) { const n = G.norm(x.t), h = G.hash(n); if (!G.en.has(h)) anh.set(h, { h, t: n }); } else if (!G.can(x.t)) put(m, x.t); }); return; }
+  const ps = G.mixParts(s); if (ta && !ps.length && !/[à-ỹđ]/i.test(s)) { const n = G.norm(s), h = G.hash(n); if (/[a-z]{2}/i.test(n) && !G.en.has(h)) anh.set(h, { h, t: n }); return; }
+  if (ta && ps.length) { ps.forEach((x) => { if (x.en) { const n = G.norm(x.t), h = G.hash(n); if (!G.en.has(h)) anh.set(h, { h, t: n }); } else if (!G.can(x.t)) put(m, x.t); }); return; }
   if (/\d/.test(s)) G.split(s).forEach((x) => (NUMRE.test(x) ? G.numKeys(x) : [x]).forEach((y) => put(m, y))); else put(m, s); };
 const moi = []; for (const k of Object.keys(W)) if (W[k] && Array.isArray(W[k].topics)) W[k].topics.forEach((t) => { if (t.gens0) [...new Set(t.gens.filter((g) => !t.gens0.includes(g)))].forEach((g) => moi.push([g, /^TA\d/.test(k)])); });
 Object.values(W.THUTHACH || {}).flat().forEach((t) => { if (t && t.moi) t.gens.forEach((g) => moi.push([g, false])); });
